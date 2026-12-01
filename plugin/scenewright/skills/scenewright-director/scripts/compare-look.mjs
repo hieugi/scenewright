@@ -1,5 +1,5 @@
 // Compare the look of two versions of one scene at the same time t (frame-exact rendering).
-// Usage: node compare-look.mjs <base.html> <new.html> <out_dir> [t1 t2 ...] [--size=640x360] [--warm=3]
+// Usage: node compare-look.mjs <base.html | http URL> <new.html | http URL> <out_dir> [t1 t2 ...] [--size=640x360] [--warm=3]
 // Needs ?manual=1 + window.__renderAt(t[, warm]); without it, falls back to ?t=<t> in real time and shoots at 6 s.
 // Writes: side-<t>.png (left = base, right = new), look.json (mean luma, contrast = luma std dev, ratio to base).
 import { createRequire } from 'node:module';
@@ -16,11 +16,12 @@ const b = await chromium.launch({ executablePath: process.env.TB_CHROME || undef
 async function grab(file, t) {
   const p = await b.newPage({ viewport: { width: W, height: H } }); const errs = [];
   p.on('pageerror', e => errs.push(e.message));
-  await p.goto('file://' + path.resolve(file) + '?manual=1&scale=1');
+  const url = /^https?:\/\//.test(file) ? file : 'file://' + path.resolve(file), sep = url.includes('?') ? '&' : '?';
+  await p.goto(url + sep + 'manual=1&scale=1');
   const manual = await p.waitForFunction(() => window.__ready || typeof window.__renderAt === 'function', null, { timeout: 120000 }).then(() => p.evaluate(() => typeof window.__renderAt === 'function')).catch(() => false);
   let mode = 'manual';
   if (manual) await p.evaluate(([t, w]) => window.__renderAt(t, w), [t, warm]);
-  else { mode = 'realtime'; await p.goto('file://' + path.resolve(file) + `?t=${t}`); await p.waitForTimeout(6000); }
+  else { mode = 'realtime'; await p.goto(url + sep + `t=${t}`); await p.waitForTimeout(6000); }
   const png = await p.screenshot(); await p.close(); return { png, mode, errs };
 }
 const stats = async (pngs) => { const p = await b.newPage(); const r = await p.evaluate(async (urls) => {

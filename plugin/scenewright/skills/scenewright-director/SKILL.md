@@ -19,11 +19,13 @@ scale: no `SCENE-BRIEF.md` is needed, but ask briefly, verify per `references/ve
 
 ## Three habits
 
-1. **Verify with a second pair of eyes.** Capture fixed camera poses and runs of consecutive frames, and hand them to a
-   critic subagent that sees only the images, never the code. Fix and repeat, at most 2 rounds.
+1. **Verify with a second pair of eyes.** Capture fixed camera poses and runs of consecutive frames,
+   measure them (`scripts/measure.mjs`), and hand them to 2–3 critic subagents that see only the images, each with one focus
+   area and a JSON reply, plus a blind old-vs-new judge (`scripts/ab-sheet.mjs`). One budgeted fixer per pass, with the
+   user's standing decisions pasted into every prompt.
    *Why:* whoever wrote the code sees what they meant to draw, not what is on screen. A critic that only sees stills misses
    motion bugs (stretching clouds, sparkling grain) that a viewer notices at once, as in the sky-flight demo.
-   Details: `references/verify.md` §1–3.
+   Details: `references/verify.md` §1–3, §8–10; prompts: `references/critic-prompts.md`.
 2. **Keep the approved look.** When optimising, fixing feedback or adding variants, the approved version is the spec:
    compare A/B at the same `t` and pose against the baseline, keep a "praised" list and re-check every item before delivery.
    *Why:* in the sky-flight demo an optimisation pass went from 12 to 50 fps but was judged "worse than the previous
@@ -57,6 +59,12 @@ stopping to ask. Bundle it into **one round of at most 4 questions**:
   `references/styles.md`.
   *Why:* in the stylized forest-flight demo the user said "cartoon" and pictured Ghibli-like painted backgrounds; the
   delivered low-poly toon was called "a bit off-brief".
+- **Review loop** (whole scenes): **manual rounds** (the user gives notes after each round) or **autopilot** (rounds of
+  build → verify → fix run on their own until a stop rule fires; the user reviews at the end, optionally after round 1).
+  **State the cost and wait for a yes**: show the tokens and time from `scripts/loop.mjs estimate`, the round cap and the
+  time budget, then end your turn. Asking for autopilot is not yet agreeing to its cost; with no answer, use manual. No
+  money amounts unless the user asks (they depend on model and plan). For autopilot, also ask enough to write machine-checkable acceptance checks (mood, density, what must never
+  happen). Details: `references/autopilot.md` §1–2.
 - **Reference photos** (habit 3): ask when the result depends on understanding a real thing (a plant species, a dish, a
   product, a specific place), when realism is the goal, or when the brief is vague. One question; with no photos, carry on
   and list the features yourself.
@@ -114,14 +122,21 @@ After each layer, re-capture the same fixed poses to compare (`references/verify
 | Overlaps, camera | `?check=1`, `?fuzz=1` | `__check()` |
 | Audio | Record per button; peak, length, loop seams | `record-sfx.mjs` |
 | Speed | **The user measures with the HUD on the profile's reference device** | LAN link |
-| Comparing two versions | Blind A/B | `ab-visual.mjs`, `listen-page.mjs` |
-| Visual judgement | Image-only critic, with reference photos if any; at most 2 rounds | — |
+| Exposure, colour, lens, detail | PASS/WARN gates, calibrated from approved frames | `measure.mjs` |
+| Comparing two versions | Blind A/B: a page for people, a sheet for critics | `ab-visual.mjs`, `ab-sheet.mjs`, `listen-page.mjs` |
+| Visual judgement | 2–3 focused critics + a world-logic critic + a regression judge; one budgeted fixer per pass | `references/critic-prompts.md` |
+| Round decision | Record gates, critic scores and the judge; continue / stop / ask by rule | `scripts/loop.mjs`, `references/autopilot.md` §3–5 |
 
 Capturing, briefing the critic, round limits and look comparison: `references/verify.md`. On a machine without a GPU
 (software rendering such as SwiftShader), screenshots only check the image; **fps is always measured on the real device**.
 Tool usage: `scripts/README.md`.
 
 ### 5. Delivery and feedback rounds
+
+- **Manual mode:** after each round, show the round (views, what changed, what the machine could not check) and wait for
+  notes. **Autopilot:** run the next round yourself until `scripts/loop.mjs decide` says STOP or ASK_USER, stopping at the
+  checkpoint if one was agreed, then hand over the best round (`references/autopilot.md` §4–6). Either way the round is
+  the same (§3 there): build or fix by a subagent, hard gates, measured gates, motion and sound, fresh critics run by you.
 
 - Video profile: export frame by frame with a fixed time step and a locked resolution (`scenewright-procedural`
   `references/animation-video.md` §4).
@@ -143,6 +158,10 @@ Tool usage: `scripts/README.md`.
 - **Dropping the critic when time runs out:** shorten it, don't skip it; at least one side-by-side against the baseline at
   the end (`references/verify.md` §3).
 
+- **An autopilot loop nobody agreed to:** never start one without stating its token and time cost and getting a yes;
+  default to manual rounds. A loop that can only check stills misses most of what the user notices: write their intent
+  as acceptance checks first (`references/autopilot.md` §2).
+
 ## Files
 
 | Path | Read when |
@@ -151,6 +170,9 @@ Tool usage: `scripts/README.md`.
 | `references/runtime.md` | Choosing the renderer (hand-written WebGPU, Three.js, hand-written WebGL2, Canvas 2D) and when to let the user choose |
 | `references/styles.md` | The user asks for a stylized look: how to ask for a style line, table of common lines (look, cost, technique), default, traps |
 | `references/verify.md` | Verifying anything: stills and frame runs, image-only critic, lean rounds, fps on the real device, optimising without losing the look, keeping praised items, extending approved content |
+| `references/autopilot.md` | Offering manual rounds or the closed autopilot loop (with its cost), what a round contains, when to continue, stop or ask, state on disk, hand-over |
+| `references/critic-prompts.md` | Spawning a critic, regression judge or fixer: copy-and-fill prompts, focus areas, standing-decisions block, world-logic critic |
+| `references/formats.md` | Video and social formats: shapes, sizes, safe areas, encode |
 | `references/conventions.md` | Building any page: URL parameters, HUD, check API, robust frame loop, deliverable folder, NOTES, LAN viewing, A/B |
 | `templates/scene-brief.md` | Stage 2 |
 | `scripts/` | Running the test toolkit (`scripts/README.md`) |

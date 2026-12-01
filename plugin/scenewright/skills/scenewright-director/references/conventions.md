@@ -1,7 +1,19 @@
 # Shared contract: page conventions, check API, NOTES, LAN viewing
 
+Read this when: you build any page of the suite: URL parameters, HUD, check API, robust frame loop, deliverable folder, NOTES, LAN viewing, A/B and measured gates.
+
 Every page the `scenewright` suite builds follows these conventions, whichever skill builds which part, so the `scripts/` tools work
 on any scene and the user always knows how to view and measure it.
+
+Contents
+1. URL parameters
+2. HUD
+3. Check API on window
+4. Robust frame loop
+5. Deliverable folder
+6. NOTES.md
+7. Viewing over the LAN
+8. Comparing and grading
 
 ## 1. URL parameters
 
@@ -17,6 +29,11 @@ on any scene and the user always knows how to view and measure it.
 | `?clay=1` | **Clay render:** all materials neutral grey clay, light and shadows kept | 3D scenes |
 | `?fuzz=1` | Random camera test, violations in `window.__check()` | If the camera is controllable |
 | `?<part>=0` | Turn one part off to measure its cost (`clouds=0`, `ground=0`, `audio=0`...) | Heavy scenes |
+| `?qset=key:val,...` | Override single fields of the quality tier | If there are levels |
+| `?size=WxH` / `?aspect=9:16` | Output frame of an exact size or shape (`formats.md` §2) | Video, social formats |
+| `?safe=1` | Draw the vertical-video safe box over the frame (preview only) | 9:16 deliverables |
+| `?diag=<name>` | Diagnostic view (`key`: key light only, `coc`: depth-of-field radius...) | When a sibling defines one |
+| `?newgame`, `?save=1`, `?reel=<name>` | Game pages: wipe the save, allow saving under `?manual`, play a scripted run (where they exist) | Playable scenes |
 
 ## 2. HUD
 
@@ -32,13 +49,26 @@ internal / display resolution, quality level and whether it is locked; draw call
 - `window.__check()`: `{ errors: [...], overlaps: [...], fuzz: [...], info: {...} }`: frame-loop errors, overlapping pairs
   (`scenewright-procedural` `references/scene-assembly.md`), camera violations (`scenewright-procedural` `references/camera.md` §9). 3D scenes
   add `light: { regions, ratios, contacts, warnings }` with `?check=1`, defined in `scenewright-lighting` `references/verify.md` §4.
+- With `?check=1`, `__check().info.invariants = [{ name, ok }, ...]`: the acceptance checks of the brief, computed from the
+  running page (counts, positions, projections), not constants. `loop.mjs gates` reads them.
 - `window.__setVariant(...)` for scenes with variants (`scenewright-procedural` `references/variants.md`).
+- `__check().info.render = { calls, triangles, programs }`, read from `renderer.info` **right after the scene pass, before
+  post-processing** (`info.autoReset` clears it on every render call; reading after the post pass gave 1 call, 2 triangles
+  in the paper-diorama build), so every shot carries its
+  cost (`scripts/shot.sh` prints it). Playable scenes add `__check().gameplay` (where they exist).
+- **Warnings name the fix.** When the page detects a known problem (a hidden hero, a missing model, a clipped light, a
+  failed shader link), `console.warn` says what to do and **which reference section to read** ("hero hidden 1.2 s:
+  `scenewright-procedural` `references/camera.md` §5"). *Why:* a warning that points at its fix gets fixed in the next pass
+  instead of being rediscovered by a critic (papercraft's harness does this, MIT).
 
 ## 4. Robust frame loop
 
-`requestAnimationFrame` on the **first line** of the frame function; each subsystem (audio, creatures, HUD) in its own
+`requestAnimationFrame` on the **first line** of the frame function; clamp `dt` to [0, 0.05] s (tab switches, a negative
+first `dt`); each subsystem (audio, creatures, HUD) in its own
 `try/catch`, errors logged to `__check().errors`, a subsystem that keeps failing is disabled alone; block NaN before it
 reaches Web Audio. Details: `scenewright-procedural` `references/perf.md` §1.
+Pausing off screen and in hidden tabs, reduced motion, WebGL context loss, time from `dt` and teardown: `runtime.md`
+"Page lifecycle"; checked by `verify.md` §11.
 
 ## 5. Deliverable folder
 
@@ -73,7 +103,10 @@ When the build machine has no GPU or isn't the target device, the user views and
 
 ## 8. Comparing and grading
 
-- **Blind A/B** for two versions (with and without the skill, or two rounds): `scripts/ab-visual.mjs` (images),
-  `scripts/listen-page.mjs` (audio). Keep the label key outside the served folder.
+- **Blind A/B** for two versions (with and without the skill, or two rounds): `scripts/ab-visual.mjs` (a page for people),
+  `scripts/ab-sheet.mjs` (one PNG for a critic subagent, key in a separate file), `scripts/listen-page.mjs` (audio). Keep
+  the label key outside the served folder and out of every critic prompt; name sheets neutrally.
+- **Measured gates:** `scripts/measure.mjs` (`verify.md` §8); ranges calibrated from approved frames go in
+  `SCENE-RANGES.json` next to the brief.
 - Machine metrics rarely separate two good versions; the user's eyes and ears decide. Record their comments in the grading
   and the CHANGELOG.

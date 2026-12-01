@@ -2,6 +2,9 @@
 
 > Copy this file to `SCENE-BRIEF.md` next to the deliverable and fill it in. Every sibling skill reads it before doing its
 > part. Update it every fix round.
+>
+> **Precedence when sources disagree:** the user's explicit word > standing decisions (§6b) > style line > target image >
+> other references > critics > metrics.
 
 ## 1. Purpose and profile
 
@@ -25,6 +28,11 @@
 - **Camera:** <fixed path / free / orbit / walk> — constraints: <...>
 - **Audio:** <yes / no> — layers: <...>
 - **Constraints:** <one file / offline / CDN allowed ...>
+- **Formats:** <aspect, size, fps, length, platform per deliverable (`director/references/formats.md`)>
+- **Review loop:** <manual rounds / autopilot> — round cap <5>, time budget <180 min>, checkpoint after round 1 <yes/no>;
+  state in `LOOP.json` (`director/references/autopilot.md`)
+- **Target:** <user's image / image generated from our screenshots / written target (style line + palette hexes)>; gates:
+  <profile day/night/flat, or `SCENE-RANGES.json` calibrated from approved frames>
 
 ## 4. Content table and hand-off
 
@@ -39,10 +47,14 @@
 | Camera | | `scenewright-procedural` (`camera.md`) | | |
 | Post-processing | | `scenewright-lighting` | | |
 | Audio | | `scenewright-procedural` (`audio.md`) | | |
+| Gameplay (if playable) | | `scenewright-procedural` | | |
 
 ## 5. Acceptance criteria
 
 - [ ] <criteria the user cares about, measurable where possible>
+- Acceptance checks for the loop (each one a named `__check()` invariant, range or gate; `autopilot.md` §2):
+  - [ ] <e.g. `lampsOffRoad = 0` (lamps only on road verges)>
+  - [ ] <e.g. `sheepAtNight = 0`>
 - [ ] No page errors in a long run of 60–120 s
 - [ ] Speed target met on the reference device (the user measures with the HUD)
 - [ ] Clay render shows no lighting or shadow bugs (3D scenes)
@@ -52,8 +64,13 @@
 
 - <round N: what was praised — how to re-check it>
 
+## 6b. Standing decisions and vetoes (paste into every critic and fixer prompt)
+
+- <decision, in the user's words> (<date>)
+- VETOED: <thing a critic or Claude suggested that the user rejected> (<date>, why)
+
 ## 7. Round log
 
-| Round | Changes | User feedback | Next |
-|---|---|---|---|
-| 1 | | | |
+| Round | Changes (built / assumptions) | Measured (target, value, status) | User feedback | Next |
+|---|---|---|---|---|
+| 1 | | | | |

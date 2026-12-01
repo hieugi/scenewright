@@ -4,6 +4,21 @@ What changed in each version of the `scenewright` skills, why, and which demo it
 plugin (`plugin/scenewright/.claude-plugin/plugin.json`). The review rounds of a demo are in its own `CHANGELOG.md`.
 "Laptop" means an integrated-GPU laptop. Skill files are cited as `file.md §N`.
 
+## v0.23.3
+
+### Added
+- **The review loop** (director `autopilot.md`, `scripts/loop.mjs`): manual rounds, or a closed autopilot loop. A script
+  decides to continue, stop or ask, with a cap on rounds and time.
+- What the loop relies on is held by the script, not by text: the estimate in tokens and time, the user's quoted
+  agreement, gates read from what the page reports, no dropped checks, its own clock. A test run had skipped all of
+  these while the rules were only written down. Malformed or incomplete input is never counted as a pass.
+- Critics with one focus area each, a blind judge that compares every round with the one before, a world-logic critic
+  whose every issue comes with a check that can be measured (`critic-prompts.md`).
+- Measured gates for a frame (`measure.mjs`), blind sheets (`ab-sheet.mjs`), captures at exact times (`frames.mjs`).
+
+### Changed
+- The limit of two critic rounds is replaced by passes with a budget and stop rules (`verify.md` §3).
+
 ## v0.23.2
 
 ### Demos

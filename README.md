@@ -65,6 +65,21 @@ Ask Claude Code for a scene in your own words, for example:
 The director asks about purpose, device and style when they change the result, writes `SCENE-BRIEF.md`, builds the
 scene and checks it before handing it over.
 
+### Review loop: you steer, or it runs on its own
+
+For a whole scene the director offers two ways to get from the first build to delivery:
+
+- **Manual rounds.** It shows you each round and waits for your notes.
+- **Autopilot.** Build, verify and fix rounds run on their own: hard checks, measured gates, fresh critics who see only
+  the images, and a blind judge that compares each round with the one before. A script decides whether to continue, stop
+  or ask you, with a cap on rounds and on time.
+
+Autopilot uses a lot: each round is a build agent plus 3–4 critics. Before it starts, the director is told to show you an
+estimate in tokens and minutes, with the caps, and to wait for your answer; its script does not start a loop without a
+quoted yes. The estimate is rough and counts toward the usage limits of your plan. If you want it as money, ask: that
+depends on your model and billing. Autopilot cannot judge speed on your device, the feel of controls, whether a sound is
+pleasant, or taste.
+
 ## How the skills are organised
 
 Each skill lives in `plugin/scenewright/skills/<name>/`:
@@ -93,7 +108,7 @@ node --test "tests/*.test.mjs"
 ## Credits
 
 Parts of the skills are derived from [abyssal-garden](https://github.com/Noniv/abyssal-garden) by Maksymilian Dendura
-(Noniv), MIT License. Full notices:
+(Noniv) and from [papercraft](https://github.com/xikhar/papercraft) by Shikhar, MIT License. Full notices:
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## License
