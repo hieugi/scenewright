@@ -28,6 +28,7 @@ run in the browser; a laptop with an integrated GPU is the target.
 </tr>
 <tr>
 <td><a href="https://hieugi.github.io/scenewright/05-pizza-studio/"><img src="demos/05-pizza-studio/screenshot.jpg" alt="A pizza on a board in a photo studio"></a><br><b>05 · Pizza studio</b><br>An advertising set to orbit and zoom into. <a href="demos/05-pizza-studio/">notes</a></td>
+<td><a href="https://hieugi.github.io/scenewright/06-desert-island/"><img src="demos/06-desert-island/screenshot.jpg" alt="A small island with a castaway by a campfire"></a><br><b>06 · Desert island</b><br>Five times of day, seven weathers, one castaway. <a href="demos/06-desert-island/">notes</a></td>
 </tr>
 </table>
 

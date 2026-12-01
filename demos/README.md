@@ -11,6 +11,7 @@ back into the skills. Each demo is live at `https://hieugi.github.io/scenewright
 | [03](03-moss-brick-rusted-steel/) | Mossy brick and rusted, peeling steel (Three.js) | procedural → materials | Cause-driven weathering, physical values, why the materials skill was split out |
 | [04](04-daisy-field/) | Daisy field in the wind, insects | procedural, director | Observe the real plant first, darkness under the canopy, layered motion, moments that happen in view |
 | [05](05-pizza-studio/) | Pizza advertising studio (round 1, pure code) | lighting, materials, models | Shadows that stick, glass and food limits of pure code, when to offer models |
+| [06](06-desert-island/) | Desert island, fixed camera, 5 times × 7 weathers, castaway by a campfire built in code at load (SDF → surface nets → skinned meshes) | director, procedural, lighting | Model as mold, then a pure-code person (and its limits up close), fire as a pure function of time and weather, phase integration, surf wider than the mesh, rare visitors as visits |
 
 ## Layout of a demo
 

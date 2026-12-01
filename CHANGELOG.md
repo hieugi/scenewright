@@ -7,6 +7,8 @@ plugin (`plugin/scenewright/.claude-plugin/plugin.json`). The review rounds of a
 ## v0.23.2
 
 ### Demos
+- **06 Desert island**: one view in five times of day and seven weathers, fully in code. Fire is a pure function of time
+  and weather, and rare visitors come as visits.
 - **05 Pizza studio**: shadows that stay attached, and the limits of food and glass in pure code.
 - **04 Daisy field**: the run without the skill won the first round. Observe the real plant before building it.
 - **03 Mossy brick and rusted steel**: weathering that has a cause, and why materials became their own skill.
