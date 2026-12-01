@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2D Game SFX Pack</title>
+<style>
+  :root { --bg:#12151c; --card:#1b202b; --line:#2a3140; --ink:#e7ebf2; --dim:#8d97a8; --acc:#ffcf4a; --acc2:#5fd3a8; --wave:#6fa8ff; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .sub { color: var(--dim); margin: 0 0 18px; }
+  .bar { display:flex; flex-wrap:wrap; gap:12px; align-items:center; background:var(--card); border:1px solid var(--line);
+         border-radius:10px; padding:10px 14px; margin-bottom:16px; }
+  .bar label { display:flex; gap:8px; align-items:center; color:var(--dim); }
+  .status { margin-left:auto; color:var(--dim); font-size:13px; }
+  .status b { color: var(--acc2); font-weight:600; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:10px; }
+  .card h2 { font-size:16px; margin:0; display:flex; justify-content:space-between; align-items:baseline; }
+  .card h2 kbd { font:12px ui-monospace, monospace; color:var(--dim); border:1px solid var(--line); border-radius:4px; padding:0 6px; }
+  .card p { margin:0; color:var(--dim); font-size:13px; min-height: 2.9em; }
+  canvas { width:100%; height:64px; background:#0e1117; border-radius:6px; display:block; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  button { font:inherit; color:#111; background:var(--acc); border:0; border-radius:8px; padding:7px 14px; cursor:pointer; font-weight:600; }
+  button.ghost { background:transparent; color:var(--ink); border:1px solid var(--line); font-weight:500; }
+  button.on { background: var(--acc2); }
+  button:active { transform: translateY(1px); }
+  button:focus-visible, input:focus-visible { outline:2px solid var(--wave); outline-offset:2px; }
+  a.dl { color: var(--dim); font-size:13px; margin-left:auto; }
+  input[type=range] { width:120px; accent-color: var(--acc); }
+  .meta { font: 12px ui-monospace, monospace; color: var(--dim); }
+  section.api { margin-top: 26px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
+  section.api h2 { font-size:16px; margin:0 0 8px; }
+  pre { margin:0; overflow-x:auto; background:#0e1117; border-radius:8px; padding:12px; font:13px/1.55 ui-monospace, "Cascadia Code", Consolas, monospace; color:#cfd6e3; }
+  .note { color:var(--dim); font-size:13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Sound effects for 2D games</h1>
+  <p class="sub">6 sound effects generated entirely in code (Web Audio + hand-written DSP), no audio files. Press a button or a number key to listen. Press repeatedly to hear different variants.</p>
+
+  <div class="bar">
+    <label>Master volume <input id="vol" type="range" min="0" max="1" step="0.01" value="0.8"></label>
+    <button id="mute" class="ghost" title="Key M">Mute (M)</button>
+    <button id="dljs" class="ghost" title="Download the library as a .js file to include in a game">Download gamesfx.js</button>
+    <span class="status" id="status">Synthesizing…</span>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <section class="api">
+    <h2>Calling from game code</h2>
+    <p class="note">Option 1: press “Download gamesfx.js” and include <code>&lt;script src="gamesfx.js"&gt;&lt;/script&gt;</code>. Option 2: copy the whole <code>&lt;script id="gamesfx-lib"&gt;</code> block from this file. The library unlocks audio on the first click or key press (browser autoplay policy).</p>
+<pre>GameSFX.jump();                         // jump
+GameSFX.coin({ pitch: 1 + combo * 0.06 }); // pick up a coin, pitch rises with the combo
+GameSFX.hit({ pan: -0.4 });             // hit, panned left
+GameSFX.explosion({ volume: 0.7 });     // explosion
+GameSFX.step();                         // footstep on grass (variants rotate automatically)
+GameSFX.rain.start({ volume: 0.6 });    // looping background rain, fade-in
+GameSFX.rain.setVolume(0.3);            // quieter (going indoors...)
+GameSFX.rain.stop();                    // fade-out
+
+GameSFX.play('hit', { volume: 1, pitch: 1, pan: 0, variant: 2 }); // generic form
+GameSFX.setVolume(0.8); GameSFX.mute(true); GameSFX.toggleMute();
+await GameSFX.ready;                    // (optional) wait for synthesis to finish
+GameSFX.wav('explosion');               // WAV ArrayBuffer, to export a file</pre>
+  </section>
+</main>
+
+<!-- ======================= LIBRARY: copy this block (or gamesfx.js) into your game ======================= -->
+<script id="gamesfx-lib">
+/* GameSFX — six 2D game sound effects generated in code, no audio files.
+ * Offline DSP into Float32Array at load (jump, coin, hit, explosion, grass step, rain loop), played via Web Audio.
+ * RNG/DSP core based on templates/procgen-core.js of the scenewright-procedural skill (rewritten, free to use).
+ * API: GameSFX.play(name, {volume, pitch, pan, variant}), .jump() .coin() .hit() .explosion() .step(),
+ *      .rain.start({volume, fade}) .rain.stop(fade) .rain.setVolume(v), .setVolume(v) .mute(b) .toggleMute(),
+ *      .unlock() .ready (Promise) .wav(name, variant) .samples(name, variant) .names .context
+ */
+(function (root) {
+  'use strict';
+  var SR = 44100;          // synthesis sample rate; AudioContext resamples if it differs
+  var WORLD_SEED = 7;      // change this for a different set of variants, reproduced identically on every load
+
+  // ---------------------------------------------------------------- seeded RNG (mulberry32 + FNV-1a)
+  function mulberry32(seed) {
+    var s = seed >>> 0;
+    return function () {
+      s = (s + 0x6d2b79f5) | 0;
+      var t = Math.imul(s ^ (s >>> 15), 1 | s);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function fnv1a(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619); return h >>> 0; }
+  function stream(name) { return mulberry32(fnv1a(name) ^ Math.imul(WORLD_SEED, 0x9e3779b1)); }
+  function range(rnd, a, b) { return a + (b - a) * rnd(); }
+  function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
+
+  // ---------------------------------------------------------------- DSP blocks (mono Float32Array, seconds, Hz)
+  function buf(sec) { return new Float32Array(Math.max(1, Math.round(sec * SR))); }
+  function white(sec, rnd) { var b = buf(sec); for (var i = 0; i < b.length; i++) b[i] = rnd() * 2 - 1; return b; }
+  function pink(sec, rnd) { // Paul Kellet (economy): -3 dB/oct, a more natural rain bed than white
+    var b = buf(sec), b0 = 0, b1 = 0, b2 = 0;
+    for (var i = 0; i < b.length; i++) { var w = rnd() * 2 - 1;
+      b0 = 0.99765 * b0 + w * 0.0990460; b1 = 0.96300 * b1 + w * 0.2965164; b2 = 0.57000 * b2 + w * 1.0526913;
+      b[i] = (b0 + b1 + b2 + w * 0.1848) * 0.2; }
+    return b;
+  }
+  function brown(sec, rnd) { var b = buf(sec), v = 0; for (var i = 0; i < b.length; i++) { v = (v + 0.02 * (rnd() * 2 - 1)) / 1.02; b[i] = v * 3.5; } return b; }
+  function coeffs(type, f, Q) { // RBJ Audio EQ Cookbook
+    var w = 2 * Math.PI * clamp(f, 10, SR * 0.47) / SR, c = Math.cos(w), al = Math.sin(w) / (2 * Q), a0 = 1 + al, b0, b1, b2;
+    if (type === 'lp') { b0 = (1 - c) / 2; b1 = 1 - c; b2 = b0; }
+    else if (type === 'hp') { b0 = (1 + c) / 2; b1 = -(1 + c); b2 = b0; }
+    else { b0 = al; b1 = 0; b2 = -al; }
+    return [b0 / a0, b1 / a0, b2 / a0, (-2 * c) / a0, (1 - al) / a0];
+  }
+  // in-place filter; f is a number or a function f(seconds) → frequency sweep, coefficients recomputed every 32 samples
+  function biquad(x, type, f, Q) {
+    var fn = typeof f === 'function', k = coeffs(type, fn ? f(0) : f, Q), z1 = 0, z2 = 0;
+    for (var i = 0; i < x.length; i++) {
+      if (fn && (i & 31) === 0) k = coeffs(type, f(i / SR), Q);
+      var v = x[i], y = k[0] * v + z1; z1 = k[1] * v - k[3] * y + z2; z2 = k[2] * v - k[4] * y; x[i] = y;
+    }
+    return x;
+  }
+  function env(x, attack, decay) { // rises over `attack` seconds, exponential decay with time constant `decay`
+    for (var i = 0; i < x.length; i++) { var t = i / SR; x[i] *= (attack > 0 ? 1 - Math.exp(-t / attack) : 1) * Math.exp(-t / decay); }
+    return x;
+  }
+  function chirp(sec, f0, f1) { // exponential sine sweep f0 → f1
+    var b = buf(sec), ph = 0;
+    for (var i = 0; i < b.length; i++) { ph += 2 * Math.PI * f0 * Math.pow(f1 / f0, i / b.length) / SR; b[i] = Math.sin(ph); }
+    return b;
+  }
+  // additive harmonic oscillator (band-limited, no aliasing): fOf(seconds) → Hz; amps[k] = amplitude of harmonic k; bright = soft cutoff Hz
+  function additive(sec, fOf, amps, bright) {
+    var b = buf(sec), ph = 0;
+    for (var i = 0; i < b.length; i++) {
+      var f = fOf(i / SR), s = 0; ph += 2 * Math.PI * f / SR;
+      for (var k = 1; k < amps.length && k * f < 12000; k++) if (amps[k]) { var r = k * f / bright; s += amps[k] * Math.sin(k * ph) / (1 + r * r); }
+      b[i] = s;
+    }
+    return b;
+  }
+  function modal(sec, modes, rnd) { // [[Hz, decay_sec, amplitude]...] → bells, metal
+    var b = buf(sec);
+    for (var m = 0; m < modes.length; m++) {
+      var f = modes[m][0], tau = modes[m][1], a = modes[m][2];
+      if (f > SR * 0.46) continue;
+      var w = 2 * Math.PI * f / SR, ph = rnd ? rnd() * 6.283 : 0, k = Math.exp(-1 / (tau * SR));
+      for (var i = 0; i < b.length && a > 1e-5; i++, a *= k) b[i] += Math.sin(w * i + ph) * a;
+    }
+    var fade = Math.round(4e-4 * SR); for (var j = 0; j < fade && j < b.length; j++) b[j] *= j / fade;
+    return b;
+  }
+  function crackle(sec, rate, rnd) { // sparse random impulses; rate may be a function rate(seconds)
+    var b = buf(sec), fn = typeof rate === 'function';
+    for (var i = 0; i < b.length; i++) { var r = fn ? rate(i / SR) : rate; if (rnd() < r / SR) b[i] = (rnd() * 2 - 1) * (0.3 + 0.7 * rnd()); }
+    return b;
+  }
+  function mixAt(dst, src, at, gain) {
+    var o = Math.round(at * SR), n = Math.min(src.length, dst.length - o);
+    for (var i = Math.max(0, -o); i < n; i++) dst[o + i] += src[i] * gain;
+    return dst;
+  }
+  function saturate(x, drive) { var n = 1 / Math.tanh(drive); for (var i = 0; i < x.length; i++) x[i] = Math.tanh(x[i] * drive) * n; return x; }
+  function peakOf(x) { var m = 0; for (var i = 0; i < x.length; i++) { var a = x[i] < 0 ? -x[i] : x[i]; if (a > m) m = a; } return m; }
+  function scale(x, g) { for (var i = 0; i < x.length; i++) x[i] *= g; return x; }
+  function normalize(x, peak) { var m = peakOf(x); return m > 0 ? scale(x, peak / m) : x; }
+  function fades(x, inSec, outSec) { // anti-click fades at both ends of the buffer
+    var a = Math.round(inSec * SR), b = Math.round(outSec * SR), n = x.length;
+    for (var i = 0; i < a && i < n; i++) x[i] *= i / a;
+    for (var j = 0; j < b && j < n; j++) { var t = j / b; x[n - 1 - j] *= t * t; }
+    return x;
+  }
+  function removeDC(x) { // 1st-order highpass ~20 Hz: tanh and brown noise can leave a DC offset
+    var R = Math.exp(-2 * Math.PI * 20 / SR), px = 0, py = 0;
+    for (var i = 0; i < x.length; i++) { var y = x[i] - px + R * py; px = x[i]; py = y; x[i] = y; }
+    return x;
+  }
+  // seamless loop: equal-power crossfade (sin/cos) — with uncorrelated noise a linear crossfade
+  // dips ~3 dB mid-seam and you hear a "breathing" on every loop
+  function loopXfade(x, fadeSec) {
+    var n = Math.min(Math.round(fadeSec * SR), x.length >> 1), L = x.length - n, out = x.slice(0, L);
+    for (var i = 0; i < n; i++) { var k = (i / n) * Math.PI / 2; out[i] = x[i] * Math.sin(k) + x[L + i] * Math.cos(k); }
+    return out;
+  }
+
+  // ---------------------------------------------------------------- per-sound recipes
+  var PULSE = (function () { var a = [0], d = 0.3; for (var k = 1; k < 40; k++) a[k] = 2 / (k * Math.PI) * Math.sin(k * Math.PI * d); return a; })();
+  var SQUAREISH = [0, 1, 0, 0.30, 0, 0.14, 0, 0.07, 0, 0.03];
+
+  // JUMP: 30% pulse wave sliding up fast (platformer style), soft brightness cut to tame harshness + a little air whoosh
+  function genJump(rnd) {
+    var dur = 0.26, base = 210 * range(rnd, 0.93, 1.07), top = base * range(rnd, 2.5, 2.9);
+    var out = additive(dur, function (t) { return base + (top - base) * (1 - Math.exp(-t / 0.055)); }, PULSE, 2600);
+    env(out, 0.003, 0.085);
+    var whoosh = white(0.16, rnd);
+    biquad(whoosh, 'bp', function (t) { return 900 + 14000 * t; }, 0.9);
+    mixAt(out, env(whoosh, 0.012, 0.035), 0, 0.5);
+    return fades(out, 0.001, 0.03);
+  }
+  // COIN: two notes B5 → E6 (rising fourth), near-square wave with few harmonics + modal sparkle on the second note
+  function genCoin(rnd) {
+    var dur = 0.55, det = range(rnd, 0.985, 1.015), n1 = 987.8 * det, n2 = 1318.5 * det, sw = 0.072;
+    var out = additive(dur, function (t) { return t < sw ? n1 : n2; }, SQUAREISH, 5000);
+    for (var i = 0; i < out.length; i++) {
+      var t = i / SR, a;
+      if (t < sw) a = 0.75 * (1 - Math.exp(-t / 0.001));
+      else { var u = t - sw; a = (0.75 + 0.25 * Math.min(1, u / 0.002)) * Math.exp(-u / 0.15); }
+      out[i] *= a;
+    }
+    mixAt(out, fades(modal(0.4, [[n2 * 2, 0.09, 0.22], [n2 * 3.01, 0.05, 0.12], [n2 * 4.2, 0.03, 0.06]], rnd), 0.003, 0), sw, 1);
+    return fades(out, 0.0005, 0.05);
+  }
+  // HIT: low thump sliding down + mid-band noise "pop" + saw crunch, saturated for punch
+  function genHit(rnd) {
+    var dur = 0.32, out = buf(dur), r = range(rnd, 0.9, 1.12);
+    mixAt(out, env(chirp(0.3, 170 * r, 50 * r), 0.0008, 0.05), 0, 0.8);
+    mixAt(out, env(biquad(white(0.08, rnd), 'bp', 1300 * r, 0.7), 0, 0.02), 0, 3.0);
+    mixAt(out, env(biquad(white(0.06, rnd), 'bp', 700 * r, 1.0), 0.0005, 0.028), 0, 2.0);
+    mixAt(out, env(biquad(crackle(0.06, 5000, rnd), 'bp', range(rnd, 2600, 3800), 1.1), 0, 0.02), 0.002, 2.2);
+    mixAt(out, env(biquad(white(0.16, rnd), 'lp', 520 * r, 0.7), 0.001, 0.045), 0, 1.0);
+    normalize(out, 1); saturate(out, 2.2); removeDC(out);
+    return fades(out, 0.0005, 0.04);
+  }
+  // EXPLOSION: initial crack + lowpass noise with fast-falling cutoff (closing) + sub sliding 85→28 Hz
+  //     + debris crackle thinning out + long brown rumble; tanh saturation
+  function* genExplosion(rnd) {
+    var dur = 2.6, out = buf(dur), r = range(rnd, 0.88, 1.12);
+    var boom = white(dur, rnd), fc = function (t) { return 110 * r + 5200 * Math.exp(-t / 0.16); };
+    yield; biquad(boom, 'lp', fc, 0.7); yield; biquad(boom, 'lp', fc, 0.7); yield;
+    for (var i = 0; i < boom.length; i++) { var t = i / SR; boom[i] *= (1 - Math.exp(-t / 0.004)) * (0.75 * Math.exp(-t / 0.32) + 0.25 * Math.exp(-t / 1.1)); }
+    mixAt(out, boom, 0, 2.2); yield;
+    mixAt(out, env(chirp(1.8, 85 * r, 28), 0.003, 0.38), 0, 0.9);
+    mixAt(out, env(biquad(white(0.05, rnd), 'hp', 900, 0.7), 0, 0.007), 0, 0.9);
+    yield;
+    var deb = crackle(dur, function (t) { return t < 0.03 ? 0 : 520 * Math.exp(-t / 0.55); }, rnd);
+    yield; mixAt(out, biquad(deb, 'bp', range(rnd, 1800, 2800), 0.9), 0, 1.4);
+    yield; mixAt(out, env(biquad(brown(dur, rnd), 'lp', 200, 0.7), 0.06, 0.85), 0, 0.9);
+    yield; normalize(out, 1); saturate(out, 1.8); removeDC(out);
+    return fades(out, 0.0005, 0.4);
+  }
+  // GRASS STEP: heel then toe, each a cluster of 3–6 short rustles (high-band noise, random center)
+  //          + snapping leaf crackle + a very light thud (soft grass, almost no thump)
+  function genStep(rnd) {
+    var dur = 0.22, out = buf(dur), toe = range(rnd, 0.045, 0.075);
+    function cluster(t0, count, g) {
+      for (var j = 0; j < count; j++) {
+        var len = range(rnd, 0.006, 0.022), b = white(len + 0.01, rnd);
+        biquad(b, 'bp', range(rnd, 900, 4200), range(rnd, 0.7, 1.5));
+        env(b, 0.0006, range(rnd, 0.002, 0.008));
+        mixAt(out, b, t0 + range(rnd, 0, 0.028), g * range(rnd, 0.35, 1));
+      }
+    }
+    cluster(0, 3 + (rnd() * 3 | 0), 1);
+    cluster(toe, 3 + (rnd() * 4 | 0), range(rnd, 0.55, 0.85));
+    var sw = biquad(white(0.14, rnd), 'hp', 1000, 0.7); biquad(sw, 'lp', 5000, 0.7);
+    mixAt(out, env(sw, 0.003, 0.03), 0, 0.4);
+    mixAt(out, env(biquad(crackle(0.1, 600, rnd), 'bp', range(rnd, 2500, 4000), 0.8), 0, 0.035), 0.004, 1.2);
+    mixAt(out, env(biquad(white(0.08, rnd), 'lp', 220, 0.7), 0.0015, 0.022), 0, 2.2);
+    mixAt(out, env(biquad(white(0.06, rnd), 'lp', 200, 0.7), 0.0015, 0.016), toe, 1.2);
+    removeDC(out);
+    return fades(out, 0.0005, 0.04);
+  }
+  // RAIN (stereo, seamless loop): mid-high pink noise bed + thousands of tiny drops + sparse big drops (random pitch)
+  //   + puddle drips (rising sine) + low rumble; one seed per channel for width; equal-power crossfade
+  function* genRainChannel(rnd, sec) {
+    var L = sec + 2, out = buf(L), ph = rnd() * 6.28;
+    var bed = pink(L, rnd); yield; biquad(bed, 'hp', 500, 0.7); yield; biquad(bed, 'lp', 6000, 0.7); yield;
+    for (var i = 0; i < bed.length; i++) { var t = i / SR; bed[i] *= 1 + 0.12 * Math.sin(ph + t * 0.81) + 0.06 * Math.sin(t * 2.3 + ph * 2); }
+    yield; mixAt(out, bed, 0, 0.35); yield;
+    var tick = crackle(L, 700, rnd); yield; mixAt(out, biquad(tick, 'bp', 4200, 0.9), 0, 0.7);
+    yield;
+    var nd = Math.round(90 * L);
+    for (var d = 0; d < nd; d++) {
+      if (d % 150 === 149) yield;
+      var g = 0.12 + 0.88 * Math.pow(rnd(), 3), drop = white(0.014, rnd);
+      biquad(drop, 'bp', range(rnd, 1200, 4800), 1.3); env(drop, 0.0003, range(rnd, 0.0015, 0.005));
+      mixAt(out, drop, rnd() * (L - 0.02), g * 1.6);
+    }
+    var np = Math.round(2.2 * L);
+    for (var p = 0; p < np; p++) {
+      var f = range(rnd, 900, 2600), dd = 0.02 + 20 / f;
+      mixAt(out, env(chirp(dd, f, f * range(rnd, 1.3, 1.7)), 0.002, dd / 4), rnd() * (L - 0.1), range(rnd, 0.025, 0.07));
+    }
+    var rum = brown(L, rnd); yield; mixAt(out, biquad(rum, 'lp', 300, 0.7), 0, 0.15); yield;
+    removeDC(out); yield;
+    return loopXfade(out, 2);
+  }
+  function* genRain(rnd) {
+    var l = yield* genRainChannel(rnd, 12), r = yield* genRainChannel(rnd, 12);
+    var m = Math.max(peakOf(l), peakOf(r)); scale(l, 0.7 / m); scale(r, 0.7 / m);
+    return [l, r];
+  }
+
+  // recipe table: n variants, max simultaneous voices, playback gain (loudness balance between sounds), random pitch jitter
+  var R = {
+    jump:      { gen: genJump,      n: 4, max: 3, peak: 0.9, gain: 0.5, jitter: 0.03 },
+    coin:      { gen: genCoin,      n: 2, max: 6, peak: 0.9, gain: 0.2, jitter: 0 },
+    hit:       { gen: genHit,       n: 4, max: 4, peak: 0.95, gain: 0.75, jitter: 0.05 },
+    explosion: { gen: genExplosion, n: 3, max: 4, peak: 0.97, gain: 0.8, jitter: 0.05 },
+    step:      { gen: genStep,      n: 8, max: 4, peak: 0.9, gain: 0.38, jitter: 0.06 },
+    rain:      { gen: genRain,      n: 1, loop: true, gain: 0.5 }
+  };
+  var NAMES = Object.keys(R);
+  var DATA = {};   // DATA[name][v] = Float32Array (mono) or [L, R]
+
+  // gen returns a buffer, or is a generator (function*) that `yield`s between heavy blocks to split up synthesis
+  var cur = null; // unfinished job in pump: { name, v, it }
+  function isIter(x) { return x && typeof x.next === 'function'; }
+  function store(name, v, x) {
+    if (!Array.isArray(x)) normalize(x, R[name].peak);
+    (DATA[name] || (DATA[name] = []))[v] = x;
+    return x;
+  }
+  function finish(it) { var r; do r = it.next(); while (!r.done); return r.value; }
+  // get a buffer now (game needs to play before synthesis is done ⇒ finish it right away, synchronously)
+  function synth(name, v) {
+    var d = DATA[name]; if (d && d[v]) return d[v];
+    if (cur && cur.name === name && cur.v === v) { var it = cur.it; cur = null; return store(name, v, finish(it)); }
+    var x = R[name].gen(stream(name + '#' + v));
+    return store(name, v, isIter(x) ? finish(x) : x);
+  }
+
+  // synthesize gradually at load: ≤ 8 ms per slice, then yield the main thread so the page/game does not freeze
+  var queue = []; NAMES.forEach(function (n) { for (var v = 0; v < R[n].n; v++) queue.push([n, v]); });
+  var resolveReady, ready = new Promise(function (r) { resolveReady = r; });
+  var now = (root.performance && performance.now) ? function () { return performance.now(); } : Date.now;
+  function pump() {
+    var t0 = now();
+    while (now() - t0 < 8) {
+      if (!cur) {
+        if (!queue.length) break;
+        var q = queue.shift();
+        if (DATA[q[0]] && DATA[q[0]][q[1]]) continue;
+        var x = R[q[0]].gen(stream(q[0] + '#' + q[1]));
+        if (isIter(x)) cur = { name: q[0], v: q[1], it: x }; else store(q[0], q[1], x);
+        continue;
+      }
+      var r = cur.it.next();
+      if (r.done) { store(cur.name, cur.v, r.value); cur = null; }
+    }
+    if (queue.length || cur) setTimeout(pump, 0); else resolveReady();
+  }
+  setTimeout(pump, 0);
+
+  // ---------------------------------------------------------------- playback
+  var AC = root.AudioContext || root.webkitAudioContext, ctx = null, master = null, sfxBus = null, ambBus = null;
+  var volume = 0.8, muted = false, abufs = {}, voices = {}, lastVar = {};
+  var rainState = { want: false, vol: 1, fade: 1.5, nodes: null };
+
+  function unlock() {
+    if (!AC) return null;
+    if (!ctx) {
+      try { ctx = new AC(); } catch (e) { AC = null; return null; }
+      master = ctx.createGain(); master.gain.value = muted ? 0 : volume;
+      var lim = ctx.createDynamicsCompressor(); // limiter: never let the raw signal reach the speakers
+      lim.threshold.value = -6; lim.knee.value = 3; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.2;
+      sfxBus = ctx.createGain(); ambBus = ctx.createGain();
+      sfxBus.connect(master); ambBus.connect(master); master.connect(lim); lim.connect(ctx.destination);
+      if (rainState.want) startRain();
+    }
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+  function getBuffer(name, v) {
+    var key = name + '#' + v;
+    if (!abufs[key]) {
+      var x = synth(name, v), ch = Array.isArray(x) ? x : [x];
+      var ab = ctx.createBuffer(ch.length, ch[0].length, SR);
+      for (var c = 0; c < ch.length; c++) ab.getChannelData(c).set(ch[c]);
+      abufs[key] = ab;
+    }
+    return abufs[key];
+  }
+  function play(name, o) {
+    var rec = R[name]; o = o || {};
+    if (!rec || rec.loop) { if (rec) startRainPublic(o); return null; }
+    if (!ctx || ctx.state === 'closed') return null;
+    if (ctx.state === 'suspended') ctx.resume();
+    var v = o.variant != null ? (o.variant % rec.n) : (rnd01() * rec.n) | 0;
+    if (o.variant == null && rec.n > 1 && v === lastVar[name]) v = (v + 1 + (rnd01() * (rec.n - 1) | 0)) % rec.n; // never repeat the exact sound just played
+    lastVar[name] = v;
+    var list = voices[name] || (voices[name] = []);
+    while (list.length >= rec.max) { var old = list.shift(); try { old.g.gain.setTargetAtTime(0, ctx.currentTime, 0.008); old.s.stop(ctx.currentTime + 0.05); } catch (e) {} }
+    var s = ctx.createBufferSource(); s.buffer = getBuffer(name, v);
+    s.playbackRate.value = (o.pitch || 1) * (1 + (rnd01() * 2 - 1) * rec.jitter);
+    var g = ctx.createGain(); g.gain.value = rec.gain * (o.volume == null ? 1 : o.volume);
+    var tail = g;
+    if (o.pan && ctx.createStereoPanner) { var p = ctx.createStereoPanner(); p.pan.value = clamp(o.pan, -1, 1); g.connect(p); tail = p; }
+    s.connect(g); tail.connect(sfxBus);
+    var voice = { s: s, g: g };
+    list.push(voice);
+    s.onended = function () { var i = list.indexOf(voice); if (i >= 0) list.splice(i, 1); try { tail.disconnect(); } catch (e) {} };
+    s.start();
+    return { stop: function () { try { g.gain.setTargetAtTime(0, ctx.currentTime, 0.01); s.stop(ctx.currentTime + 0.06); } catch (e) {} } };
+  }
+  var uiRnd = mulberry32((Date.now() ^ 0x5bd1e995) >>> 0); // pick variants at runtime: no need to be reproducible
+  function rnd01() { return uiRnd(); }
+
+  // rain: two layers from one buffer — near layer (rate 1) and far layer (rate 0.917, lowpass 2.4 kHz, quieter).
+  // Two loops of different lengths (12 s and 13.1 s), so the combination almost never repeats exactly.
+  function startRain() {
+    if (!ctx || rainState.nodes) { if (rainState.nodes) setRainGain(rainState.fade); return; }
+    var ab = getBuffer('rain', 0), g = ctx.createGain(); g.gain.value = 0; g.connect(ambBus);
+    var near = ctx.createBufferSource(); near.buffer = ab; near.loop = true; near.connect(g);
+    var far = ctx.createBufferSource(); far.buffer = ab; far.loop = true; far.playbackRate.value = 0.917;
+    var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400;
+    var fg = ctx.createGain(); fg.gain.value = 0.5; far.connect(lp); lp.connect(fg); fg.connect(g);
+    near.start(0, 0); far.start(0, ab.duration * 0.43);
+    rainState.nodes = { g: g, near: near, far: far };
+    setRainGain(rainState.fade);
+  }
+  function setRainGain(fade) {
+    var n = rainState.nodes; if (!n) return;
+    var target = rainState.want ? R.rain.gain * rainState.vol : 0;
+    n.g.gain.cancelScheduledValues(ctx.currentTime);
+    n.g.gain.setTargetAtTime(target, ctx.currentTime, Math.max(0.01, fade / 3));
+  }
+  function startRainPublic(o) {
+    o = o || {}; rainState.want = true;
+    if (o.volume != null) rainState.vol = o.volume;
+    rainState.fade = o.fade == null ? 1.5 : o.fade;
+    if (ctx) startRain();
+  }
+  function stopRain(fade) {
+    rainState.want = false; var n = rainState.nodes; if (!n) return;
+    fade = fade == null ? 1 : fade; setRainGain(fade);
+    var t = ctx.currentTime + fade + 0.3;
+    n.near.stop(t); n.far.stop(t); rainState.nodes = null;
+  }
+
+  function applyMaster() { if (master) master.gain.setTargetAtTime(muted ? 0 : volume, ctx.currentTime, 0.03); }
+
+  // auto-unlock on the first interaction; pause when the tab is hidden
+  if (root.addEventListener) {
+    var evs = ['pointerdown', 'keydown', 'touchend'];
+    var once = function () { if (unlock()) evs.forEach(function (e) { root.removeEventListener(e, once, true); }); };
+    evs.forEach(function (e) { root.addEventListener(e, once, true); });
+  }
+  if (root.document && root.document.addEventListener) {
+    root.document.addEventListener('visibilitychange', function () {
+      if (!ctx) return;
+      if (root.document.hidden) ctx.suspend(); else ctx.resume();
+    });
+  }
+
+  var API = {
+    names: NAMES.slice(),
+    ready: ready,
+    unlock: unlock, init: unlock,
+    play: play,
+    jump: function (o) { return play('jump', o); },
+    coin: function (o) { return play('coin', o); },
+    hit: function (o) { return play('hit', o); },
+    explosion: function (o) { return play('explosion', o); },
+    explode: function (o) { return play('explosion', o); },
+    step: function (o) { return play('step', o); },
+    rain: {
+      start: startRainPublic,
+      stop: stopRain,
+      setVolume: function (v) { rainState.vol = v; if (rainState.nodes) setRainGain(0.3); },
+      get playing() { return rainState.want; }
+    },
+    setVolume: function (v) { volume = clamp(v, 0, 1); applyMaster(); },
+    getVolume: function () { return volume; },
+    mute: function (b) { muted = b !== false; applyMaster(); return muted; },
+    toggleMute: function () { muted = !muted; applyMaster(); return muted; },
+    get muted() { return muted; },
+    get context() { return ctx; },
+    variants: function (name) { return R[name] ? R[name].n : 0; },
+    samples: function (name, v) { return synth(name, v || 0); },
+    sampleRate: SR,
+    wav: function (name, v) { // PCM 16 bit
+      var x = synth(name, v || 0), ch = Array.isArray(x) ? x : [x], nc = ch.length, n = ch[0].length;
+      var g = R[name].gain, ab = new ArrayBuffer(44 + n * nc * 2), dv = new DataView(ab);
+      var s = function (o, str) { for (var i = 0; i < str.length; i++) dv.setUint8(o + i, str.charCodeAt(i)); };
+      s(0, 'RIFF'); dv.setUint32(4, 36 + n * nc * 2, true); s(8, 'WAVE'); s(12, 'fmt ');
+      dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, nc, true); dv.setUint32(24, SR, true);
+      dv.setUint32(28, SR * nc * 2, true); dv.setUint16(32, nc * 2, true); dv.setUint16(34, 16, true); s(36, 'data'); dv.setUint32(40, n * nc * 2, true);
+      for (var i = 0, o = 44; i < n; i++) for (var c = 0; c < nc; c++, o += 2) dv.setInt16(o, clamp(ch[c][i] * g, -1, 1) * 32767, true);
+      return ab;
+    }
+  };
+  root.GameSFX = API;
+  if (typeof module === 'object' && module.exports) module.exports = API;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+
+<!-- ======================= PREVIEW PAGE (no need to copy into the game) ======================= -->
+<script>
+(function () {
+  var S = window.GameSFX;
+  var CARDS = [
+    { id: 'jump', key: '1', title: 'Jump', desc: 'Pulse wave sliding up fast, platformer style, with a little air whoosh. 4 variants.' },
+    { id: 'coin', key: '2', title: 'Coin', desc: 'Two rising notes B → E, with sparkle. The “Combo” button raises the pitch step by step.' },
+    { id: 'hit', key: '3', title: 'Hit', desc: 'Solid pop: low thump + mid-band noise + crunch. 4 variants.' },
+    { id: 'explosion', key: '4', title: 'Explosion', desc: 'Initial crack, darkening blast, deep sub and crackling falling debris. 3 variants.' },
+    { id: 'step', key: '5', title: 'Footsteps on grass', desc: 'Heel + toe, rustling grass and snapping leaves. 8 variants, never the same twice in a row.' },
+    { id: 'rain', key: '6', title: 'Background rain (loop)', desc: 'Seamless loop with no audible seam, stereo, near/far layers. Fades in and out.' }
+  ];
+  var grid = document.getElementById('grid');
+  CARDS.forEach(function (c) {
+    var el = document.createElement('div'); el.className = 'card';
+    var extra = '';
+    if (c.id === 'coin') extra = '<button class="ghost" data-act="combo">Combo ×6</button>';
+    if (c.id === 'step') extra = '<button class="ghost" data-act="walk">Auto-walk</button>';
+    if (c.id === 'hit') extra = '<button class="ghost" data-act="pan">Left / right</button>';
+    if (c.id === 'rain') extra = '<label class="meta">Volume <input type="range" min="0" max="1" step="0.01" value="0.7" data-act="rainvol"></label>';
+    el.innerHTML = '<h2>' + c.title + ' <kbd>' + c.key + '</kbd></h2><p>' + c.desc + '</p>' +
+      '<canvas width="560" height="128"></canvas>' +
+      '<div class="row"><button data-act="play">' + (c.id === 'rain' ? 'Start rain' : 'Play') + '</button>' + extra +
+      '<a class="dl" href="#" data-act="wav">.wav</a></div>' +
+      '<div class="meta" data-meta></div>';
+    el.dataset.id = c.id; grid.appendChild(el); c.el = el;
+  });
+
+  function draw(c) {
+    var cv = c.el.querySelector('canvas'), g = cv.getContext('2d'), W = cv.width, H = cv.height;
+    var x = S.samples(c.id, 0), ch = Array.isArray(x) ? x : [x];
+    var n = c.id === 'rain' ? Math.min(ch[0].length, S.sampleRate * 3) : ch[0].length;  // rain: draw the first 3 seconds
+    g.fillStyle = '#0e1117'; g.fillRect(0, 0, W, H);
+    g.strokeStyle = '#232a38'; g.beginPath(); g.moveTo(0, H / 2); g.lineTo(W, H / 2); g.stroke();
+    g.fillStyle = c.id === 'rain' ? '#5fd3a8' : '#6fa8ff';
+    var step = n / W;
+    for (var px = 0; px < W; px++) {
+      var lo = 0, hi = 0, a = (px * step) | 0, b = Math.min(n, ((px + 1) * step) | 0);
+      for (var i = a; i < b; i++) { var v = ch[0][i]; if (v < lo) lo = v; if (v > hi) hi = v; }
+      g.fillRect(px, H / 2 - hi * H / 2, 1, Math.max(1, (hi - lo) * H / 2));
+    }
+    var dur = ch[0].length / S.sampleRate;
+    c.el.querySelector('[data-meta]').textContent = (c.id === 'rain' ? 'loop ' : '') + dur.toFixed(2) + ' s · ' +
+      S.variants(c.id) + ' variants · ' + (ch.length === 2 ? 'stereo' : 'mono') + (c.id === 'rain' ? ' (first 3 s shown)' : '');
+  }
+
+  var status = document.getElementById('status');
+  S.ready.then(function () {
+    CARDS.forEach(draw);
+    status.innerHTML = '<b>Ready</b> · keys 1–6, M to mute';
+    window.__sfxReady = true;
+  });
+
+  var walkTimer = null;
+  function rainBtn() { return CARDS[5].el.querySelector('[data-act=play]'); }
+  function act(id, what, target) {
+    S.unlock();
+    if (what === 'play') {
+      if (id === 'rain') {
+        if (S.rain.playing) S.rain.stop(); else S.rain.start({ volume: +CARDS[5].el.querySelector('[data-act=rainvol]').value });
+        rainBtn().textContent = S.rain.playing ? 'Stop rain' : 'Start rain';
+        rainBtn().classList.toggle('on', S.rain.playing);
+      } else S.play(id);
+    } else if (what === 'combo') {
+      for (var i = 0; i < 6; i++) (function (i) { setTimeout(function () { S.coin({ pitch: 1 + i * 0.06 }); }, i * 110); })(i);
+    } else if (what === 'pan') {
+      S.hit({ pan: -0.7 }); setTimeout(function () { S.hit({ pan: 0.7 }); }, 300);
+    } else if (what === 'walk') {
+      if (walkTimer) { clearInterval(walkTimer); walkTimer = null; target.classList.remove('on'); target.textContent = 'Auto-walk'; }
+      else { var k = 0; S.step({ pan: -0.15 });
+        walkTimer = setInterval(function () { k++; S.step({ pan: k % 2 ? 0.15 : -0.15, volume: 0.85 + Math.random() * 0.15 }); }, 380);
+        target.classList.add('on'); target.textContent = 'Stop'; }
+    } else if (what === 'wav') {
+      var blob = new Blob([S.wav(id, 0)], { type: 'audio/wav' }), a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = id + '.wav'; a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+    }
+  }
+  grid.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-act]'); if (!t || t.dataset.act === 'rainvol') return;
+    e.preventDefault(); act(t.closest('.card').dataset.id, t.dataset.act, t);
+  });
+  grid.addEventListener('input', function (e) { if (e.target.dataset.act === 'rainvol') S.rain.setVolume(+e.target.value); });
+  document.getElementById('vol').addEventListener('input', function (e) { S.setVolume(+e.target.value); });
+  var muteBtn = document.getElementById('mute');
+  function syncMute() { muteBtn.textContent = S.muted ? 'Unmute (M)' : 'Mute (M)'; muteBtn.classList.toggle('on', S.muted); }
+  muteBtn.addEventListener('click', function () { S.unlock(); S.toggleMute(); syncMute(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.tagName === 'INPUT') return;
+    var c = CARDS.filter(function (c) { return c.key === e.key; })[0];
+    if (c) { act(c.id, 'play'); return; }
+    if (e.key === 'm' || e.key === 'M') { S.toggleMute(); syncMute(); }
+  });
+  document.getElementById('dljs').addEventListener('click', function () {
+    var src = document.getElementById('gamesfx-lib').textContent;
+    var blob = new Blob([src], { type: 'text/javascript' }), a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'gamesfx.js'; a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+  });
+})();
+</script>
+</body>
+</html>

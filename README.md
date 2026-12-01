@@ -20,6 +20,7 @@ run in the browser; a laptop with an integrated GPU is the target.
 <table>
 <tr>
 <td width="50%"><a href="https://hieugi.github.io/scenewright/01-sky-flight-sunset/"><img src="demos/01-sky-flight-sunset/screenshot.jpg" alt="Flying above a sea of clouds at sunset"></a><br><b>01 · Sky flight at sunset</b><br>Ray-marched clouds, six times of day, five weathers. <a href="demos/01-sky-flight-sunset/">notes</a></td>
+<td width="50%"><a href="https://hieugi.github.io/scenewright/02-game-sfx-pack/"><img src="demos/02-game-sfx-pack/screenshot.jpg" alt="Six sound cards with waveforms"></a><br><b>02 · Game sound effects</b><br>Six effects synthesized with Web Audio. <a href="demos/02-game-sfx-pack/">notes</a></td>
 </tr>
 </table>
 

@@ -7,6 +7,7 @@ plugin (`plugin/scenewright/.claude-plugin/plugin.json`). The review rounds of a
 ## v0.23.2
 
 ### Demos
+- **02 Game sound effects**: short, harsh impacts, variants you can hear apart, loops without a seam.
 - **01 Sky flight at sunset**: stability over time beats detail; keep the approved look while optimizing.
 
 ### Added

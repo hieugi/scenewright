@@ -7,6 +7,7 @@ back into the skills. Each demo is live at `https://hieugi.github.io/scenewright
 | # | Scene | Main skills | What it taught |
 |---|---|---|---|
 | [01](01-sky-flight-sunset/) | Sky flight at sunset (WebGL2, one file) | procedural, director | Temporal stability beats detail; keep the approved look when optimizing; variants without breaking the baseline |
+| [02](02-game-sfx-pack/) | Six 2D game sound effects (Web Audio) | procedural | Synthesized SFX recipes, seamless loops, auditioning with blind A/B listening |
 
 ## Layout of a demo
 
