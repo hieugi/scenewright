@@ -1,0 +1,959 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daisy Field</title>
+<style>
+html,body{margin:0;height:100%;background:#8fb3dc;overflow:hidden;font:14px/1.45 system-ui,sans-serif;color:#fff}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab}
+canvas:active{cursor:grabbing}
+#ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(20,40,70,.35);backdrop-filter:blur(3px);z-index:3}
+#ov .b{background:rgba(10,20,30,.72);padding:22px 28px;border-radius:12px;max-width:520px}
+#ov h1{font-size:20px;margin:0 0 8px}
+#ov kbd{background:#fff2;border-radius:4px;padding:0 5px}
+#bar{height:4px;background:#fff3;border-radius:2px;margin:12px 0 4px;overflow:hidden}
+#bar i{display:block;height:100%;width:100%;background:#fff;transform-origin:left;transform:scaleX(0)}
+#hud{position:fixed;left:8px;top:8px;background:#0008;padding:4px 8px;border-radius:6px;font:12px monospace;white-space:pre;display:none;z-index:2}
+#hint{position:fixed;right:10px;bottom:8px;font-size:12px;opacity:.75;text-shadow:0 1px 2px #000;z-index:2}
+#err{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#223;z-index:4;padding:20px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ov"><div class="b">
+<h1>Daisy field — autumn sun</h1>
+<div id="bar"><i id="bari"></i></div><div id="msg">Compiling shaders…</div>
+<p>Click to start (turns on wind and bee sounds).</p>
+<div><kbd>W A S D</kbd>/<kbd>arrows</kbd> walk · <kbd>drag</kbd> look around · <kbd>Space</kbd>/<kbd>E</kbd> fly up · <kbd>C</kbd>/<kbd>Q</kbd> go down · <kbd>Shift</kbd> fast · <kbd>scroll</kbd> slow forward/back<br>
+<kbd>F</kbd> close-up of the flower at screen center · <kbd>1</kbd> flower height · <kbd>2</kbd> high up · <kbd>3</kbd> close-up · <kbd>H</kbd> HUD · <kbd>M</kbd> mute</div>
+</div></div>
+<div id="hud"></div>
+<div id="hint">drag: look · WASD: walk · Space/C: up/down · F: flower close-up · H: HUD</div>
+<div id="err"></div>
+<script>
+(() => {
+'use strict';
+// =====================================================================================
+// Daisy field — hand-written WebGL2, no assets. Every plant/flower is generated from its grid-cell hash
+// (same seed for every level of detail), wind is a pure function of (position, t), insects live in a ring
+// around the camera. The hash/noise/wind functions are written twice (GLSL + JS) so the CPU knows where each flower is.
+// =====================================================================================
+const Q = new URLSearchParams(location.search);
+const cv = document.getElementById('c');
+const gl = cv.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
+const errBox = document.getElementById('err');
+function fail(m){ errBox.style.display='flex'; errBox.textContent = m; throw new Error(m); }
+if (!gl) fail('This browser does not support WebGL2.');
+
+// ---------------------------------------------------------------- shared constants
+const CELL = 0.20, NH = 8, NB = 12, OFF = 1048576;
+const SUN = norm3([0.62, 0.60, -0.50]);           // autumn sun: ~37° high, behind-right of the opening camera
+const WD = [0.8, 0.6];                            // wind direction
+const LOD0 = 3.0;                                 // < LOD0 m: flowers are real geometry
+
+// ---------------------------------------------------------------- GLSL chung
+const COMMON = `#version 300 es
+precision highp float; precision highp int;
+uniform mat4 uVP; uniform vec3 uCam; uniform float uT; uniform vec3 uSun; uniform float uPix; uniform float uExp;
+uniform ivec2 uTileC; uniform int uTileN; uniform float uDbg;
+#define CELL ${CELL.toFixed(3)}
+#define OFF ${OFF}
+#define LOD0 ${LOD0.toFixed(2)}
+const vec2 WD = vec2(${WD[0]}, ${WD[1]});
+uint hu(uint x){ x^=x>>16; x*=0x7feb352du; x^=x>>15; x*=0x846ca68bu; x^=x>>16; return x; }
+uint hc(ivec2 c, uint s){ return hu(uint(c.x+OFF)*0x8da6b343u ^ hu(uint(c.y+OFF)*0xd8163841u ^ s)); }
+float hf(uint h){ return float(h>>8u)/16777216.; }
+float vn(vec2 p, uint s){ vec2 i=floor(p); vec2 f=p-i; f=f*f*(3.-2.*f); ivec2 c=ivec2(i);
+  return mix(mix(hf(hc(c,s)),hf(hc(c+ivec2(1,0),s)),f.x), mix(hf(hc(c+ivec2(0,1),s)),hf(hc(c+ivec2(1,1),s)),f.x), f.y); }
+float terrH(vec2 p){ return 1.1*sin(p.x*0.011+1.3)*sin(p.y*0.009+0.4) + 0.45*sin(p.x*0.031-p.y*0.022+2.0) + 0.18*sin(p.x*0.07+p.y*0.053); }
+float bloomF(vec2 p){ return clamp(vn(p*0.11,11u)*0.75+vn(p*0.31,12u)*0.25, 0., 1.); }
+float densF(vec2 p){ float v=vn(p*0.14,13u)*0.7+vn(p*0.47,14u)*0.3; return 0.2+0.8*smoothstep(0.10,0.40,v); }
+float moundF(vec2 p){ return vn(p*0.9,15u); }
+vec3 windAt(vec2 p, float t){
+  vec2 q=vec2(-WD.y,WD.x); float s=dot(p,WD)-t*3.0;
+  float g=0.5+0.5*sin(s*0.23+1.6*sin(dot(p,q)*0.037+0.7)); g=g*g*(0.65+0.35*sin(s*0.9+dot(p,q)*0.21));
+  float sw=0.25+0.85*g;
+  vec2 b=WD*sw*(0.55+0.45*sin(t*2.1+s*1.3)) + q*0.18*sin(t*1.37+dot(p,q)*0.8);
+  return vec3(b,g);
+}
+struct Plant { vec3 b; float H; float ok; uint h; float bloom; float dens; };
+Plant plant(ivec2 c){
+  Plant P; uint h=hc(c,1u); P.h=h;
+  vec2 xz=(vec2(c)+0.15+0.7*vec2(hf(h),hf(hu(h^0x51u))))*CELL;
+  float d=densF(xz); P.dens=d;
+  P.ok=step(hf(hu(h^0x77u)), d*0.93+0.04);
+  P.H=(0.34+0.2*hf(hu(h^0x99u)))*(0.72+0.5*moundF(xz))*(0.8+0.25*d);
+  P.b=vec3(xz.x, terrH(xz), xz.y); P.bloom=bloomF(xz); return P;
+}
+struct Head { vec3 p; vec3 n; vec3 rest; float R; float stage; float ok; uint h; float y; vec2 off; };
+Head head(Plant P, int k, float t){
+  Head H; uint h=hu(P.h ^ uint(k*7919+13)); H.h=h;
+  float a=float(k)*2.39996+hf(P.h)*6.2831853;
+  float rr=(k==0?0.0:0.03+0.09*hf(hu(h^1u)))*(0.6+P.H);
+  float y=P.H*(k==0?1.0:0.70+0.27*hf(hu(h^2u)));
+  float u=hf(hu(h^3u)); float bud=mix(0.48,0.10,P.bloom);
+  H.stage = u<bud ? 0. : (u<bud+0.15 ? 1. : 2.);
+  H.ok = P.ok*step(0.12, hf(hu(h^4u)));
+  float r5=hf(hu(h^5u));
+  H.R = H.stage<0.5 ? 0.0055+0.003*r5 : (H.stage<1.5 ? 0.013+0.004*r5 : 0.020+0.010*r5);
+  H.rest = P.b+vec3(cos(a)*rr, y, sin(a)*rr);
+  vec3 n = vec3(cos(a)*rr*2.5+(hf(hu(h^6u))-.5)*0.8, 1., sin(a)*rr*2.5+(hf(hu(h^7u))-.5)*0.8);
+  n += vec3(uSun.x,0.,uSun.z)*0.35*step(0.6,hf(hu(h^8u)));   // some flowers turn toward the sun
+  vec3 w=windAt(P.b.xz,t); float ph=hf(h)*6.2831853;
+  vec2 off = w.xy*0.16*y*(1.0+0.2*sin(t*3.1+ph)) + 0.010*vec2(sin(t*3.7+ph),cos(t*3.3+ph*1.3))*(0.4+w.z);
+  H.off=off;
+  vec3 p=H.rest+vec3(off.x,0.,off.y); p.y-=0.5*dot(off,off)/max(y,0.1);
+  H.n=normalize(normalize(n)+vec3(off.x,0.,off.y)*3.0);
+  H.p=p; H.y=y; return H;
+}
+// clouds: thin layer at 1500 m, drifting with the wind; used for the sky and cloud shadows
+float cloudN(vec2 p, int oct){ p=p/900.+vec2(uT*0.0045,uT*0.0022); float a=0.,s=0.5; for(int i=0;i<5;i++){ if(i>=oct)break; a+=s*vn(p,uint(30+i)); p=p*2.03+vec2(1.7,9.2); s*=0.5; } return a; }
+float cloudD(vec2 p, int oct){ float c=cloudN(p,oct); float m=vn(p/5200.+0.3,40u); return smoothstep(0.50,0.78,c+0.22*(m-0.5)); }
+float cloudSh(vec2 xz){ vec2 p=xz+uSun.xz/max(uSun.y,0.2)*1500.; return 1.-0.42*cloudD(p,3); }
+vec3 srgb(vec3 c){ return c*c; }
+vec3 SUNC(){ return vec3(1.0,0.91,0.76)*3.1; }
+vec3 SKYA(){ return vec3(0.30,0.43,0.68)*0.62; }
+vec3 skyCol(vec3 rd){
+  float y=max(rd.y,0.); float mu=max(dot(rd,uSun),0.);
+  vec3 zen=vec3(0.045,0.16,0.50), hor=vec3(0.48,0.62,0.80);
+  vec3 c=mix(hor,zen,pow(smoothstep(0.,0.75,y),0.55));
+  c += vec3(1.,0.86,0.62)*(0.10*pow(mu,5.)+0.28*pow(mu,48.));
+  return c;
+}
+vec3 fogC(vec3 rd){ return skyCol(vec3(rd.x,max(rd.y,0.)*0.3,rd.z)); }
+vec3 fogApply(vec3 col, vec3 wp){ vec3 v=wp-uCam; float d=length(v); float f=1.-exp(-d*0.00042); return mix(col, fogC(v/max(d,1e-3)), f); }
+float canopyAO(float y){ return mix(0.30,1.0,smoothstep(0.0,0.45,y)); }
+float canopySun(float y){ return mix(0.14,1.,smoothstep(0.06,0.40,y)); }
+float headSun(float y, float H){ return mix(0.3,1.,smoothstep(0.55,0.92,y/H)); }
+`;
+const FSHEAD = `
+out vec4 o;
+vec3 tone(vec3 c){ c*=uExp; c=(c*(2.51*c+0.03))/(c*(2.43*c+0.59)+0.14); c=sqrt(clamp(c,0.,1.));
+  return c+(hf(hu(uint(gl_FragCoord.x)*1973u+uint(gl_FragCoord.y)*9277u+uint(uT*60.)*26699u))-0.5)/255.; }
+`;
+const HIDE = 'gl_Position=vec4(2.,2.,2.,1.); return;';
+
+// ---------------------------------------------------------------- program: ground
+const VS_GROUND = COMMON + `
+uniform int uRings, uSegs;
+out vec3 vW; out float vD; out float vLift;
+void main(){
+  int i=gl_VertexID/ (uSegs+1); int j=gl_VertexID-i*(uSegs+1);
+  float r = 2600.*pow(float(i)/float(uRings),2.4);
+  float a = float(j)/float(uSegs)*6.2831853;
+  vec2 xz = uCam.xz + vec2(cos(a),sin(a))*r;
+  float lift = 0.38*smoothstep(7.,30.,r)*(0.7+0.6*vn(xz*0.25,16u))*densF(xz);
+  vec3 w=vec3(xz.x, terrH(xz)+lift, xz.y);
+  vW=w; vD=r; vLift=lift; gl_Position=uVP*vec4(w,1.);
+}`;
+const FS_GROUND = COMMON + FSHEAD + `
+in vec3 vW; in float vD; in float vLift;
+void main(){
+  vec2 xz=vW.xz; vec3 v=vW-uCam; float d=length(v); vec3 rd=v/d;
+  float de=densF(xz), bl=bloomF(xz);
+  float fwc=length(fwidth(xz));                       // m per pixel: filter noise smaller than a pixel to avoid grain
+  float clump=mix(vn(xz*3.0,17u),0.5,smoothstep(0.07,0.22,fwc));
+  vec3 w=windAt(xz,uT);
+  float cs=cloudSh(xz);
+  float mnd=mix(moundF(xz),0.5,smoothstep(0.12,0.45,fwc));   // round bushes ~1 m, same function as plant height
+  // near: dark soil under the canopy, sparse patches browner
+  float nz=mix(vn(xz*9.,18u),0.5,smoothstep(0.025,0.08,fwc));
+  vec3 soil=srgb(mix(vec3(0.20,0.18,0.10),vec3(0.15,0.21,0.08),de))*(0.7+0.5*nz);
+  // mid: foliage mass
+  float cl2=vn((xz+uSun.xz*0.12)*3.0,17u); float relief=mix(clamp(0.5+(clump-cl2)*3.0,0.,1.),0.5,smoothstep(0.07,0.22,fwc));
+  vec3 fol=srgb(mix(vec3(0.20,0.30,0.10),vec3(0.27,0.38,0.13),smoothstep(10.,40.,d)))*(0.35+0.85*clump)*(0.85+0.3*nz)*(0.45+0.55*de);
+  // far: flower mass — white coverage grows at grazing angles (flowers hide the gaps between leaves)
+  float gz=max(abs(rd.y),0.17);
+  float cO=de*mix(0.10,0.40,bl)*(0.35+1.1*clump)*(0.7+0.6*mnd)*(1.-0.22*w.z);
+  float cB=de*mix(0.28,0.08,bl)*(0.4+1.0*clump);
+  float fO=1.-pow(1.-clamp(cO*0.42,0.,0.95),1./gz);
+  float fB=(1.-pow(1.-clamp(cB*0.4,0.,0.95),1./gz))*(1.-fO);
+  vec3 white=srgb(vec3(0.93,0.93,0.87)), bud=srgb(vec3(0.62,0.66,0.22));
+  vec3 avg=mix(mix(fol,bud,0.6*fB/(1.-fO+1e-3)),white,fO);
+  // flower-head dots at 28–60 m, filtered gradually to the mean color below pixel size
+  vec2 q=xz*14.; ivec2 ci=ivec2(floor(q)); uint hh=hc(ci,21u); float rr=hf(hh);
+  vec2 fq=fract(q)-0.5-0.25*(vec2(hf(hu(hh^3u)),hf(hu(hh^5u)))-0.5);
+  float fw=length(fwidth(q));
+  float rad=0.30+0.18*(1.-gz);
+  float dm=1.-smoothstep(rad-fw*0.5,rad+fw*0.5,length(fq));
+  float pO=clamp(cO*1.1,0.,1.), pB=clamp(cB*1.2,0.,1.);
+  vec3 dotc = rr<pO ? white : (rr<pO+pB ? bud : fol);
+  vec3 det = mix(fol, dotc, dm);
+  vec3 mass = mix(det, avg, smoothstep(0.10,0.45,fw));
+  float far=smoothstep(28.,45.,d), mid=smoothstep(6.,22.,d);
+  vec3 alb = mix(mix(soil,fol,mid), mass, far);
+  // lighting: canopy mass with bright tops, dark gaps; wind sends light/dark waves across the field
+  float top = mix(mix(0.9,0.12,de), (0.45+0.55*clump)*(0.65+0.7*relief)*(0.8+0.4*mnd), max(mid,far));
+  float sun = (0.55+0.45*uSun.y)*top*cs*(1.+0.16*(w.z-0.4)*far);
+  float ao = mix(mix(0.9,0.25,de), 0.65+0.35*clump, max(mid,far));
+  vec3 col = alb*(SUNC()*sun + SKYA()*ao);
+  col=fogApply(col,vW);
+  o=vec4(tone(col),1.);
+  if(uDbg>0.5) o=vec4(fO,fB,min(fw,1.),1.);
+}`;
+
+// ---------------------------------------------------------------- distant hill ring + tree lines
+const VS_RING = COMMON + `
+uniform float uR; uniform int uSegs; uniform float uKind;
+out vec3 vW; out float vH; out float vA;
+void main(){
+  int j=gl_VertexID>>1; float top=float(gl_VertexID&1);
+  float a=float(j)/float(uSegs)*6.2831853;
+  vec2 dir=vec2(cos(a),sin(a));
+  float h;
+  if(uKind<0.5){ // low hills
+    h = 15.+95.*pow(vn(vec2(a*2.2,1.),50u),1.6)+55.*vn(vec2(a*7.,3.),51u)*vn(vec2(a*1.3,5.),52u)+8.*vn(vec2(a*25.,7.),53u);
+  } else {       // tree lines: only in a few arcs, round crowns
+    float m=smoothstep(0.45,0.55,vn(vec2(a*3.1,2.),54u));
+    float cr=abs(sin(a*240.+3.*vn(vec2(a*40.,1.),55u)));
+    h = m*(9.+7.*vn(vec2(a*18.,4.),56u)+4.*sqrt(cr)) - (1.-m)*8.;
+  }
+  vec3 w=vec3(uCam.x+dir.x*uR, top>0.5? h : -60., uCam.z+dir.y*uR);
+  vW=w; vH=top; vA=a; gl_Position=uVP*vec4(w,1.);
+}`;
+const FS_RING = COMMON + FSHEAD + `
+uniform float uKind;
+in vec3 vW; in float vH; in float vA;
+void main(){
+  vec3 base = uKind<0.5 ? srgb(vec3(0.16,0.27,0.17)) : srgb(vec3(0.07,0.13,0.05));
+  float side=0.5+0.5*dot(normalize(vec2(cos(vA),sin(vA))), -normalize(uSun.xz));
+  float lit = 0.35+0.65*side;
+  float tex = uKind<0.5 ? 1. : 0.75+0.5*vn(vec2(vA*900., vW.y*0.6),57u);
+  vec3 col = base*tex*(SUNC()*0.35*lit*smoothstep(-5.,12.,vW.y) + SKYA()*0.7);
+  vec3 v=vW-uCam; float d=length(v);
+  float f = 1.-exp(-d*(uKind<0.5?0.00036:0.00045));
+  col = mix(col, fogC(v/d), f);
+  o=vec4(tone(col),1.);
+}`;
+
+// ---------------------------------------------------------------- leaves + grass (filler layer)
+const VS_BLADE = COMMON + `
+out vec2 vUV; out vec3 vL; out float vCov, vKind, vF; out vec3 vFC;
+void main(){
+  int id=gl_InstanceID; int pi=id/${NB}; int j=id-pi*${NB};
+  ivec2 c=uTileC+ivec2(pi%uTileN, pi/uTileN);
+  Plant P=plant(c);
+  uint h=hu(P.h ^ uint(j*1543+77));
+  bool leaf=j<5;
+  if(leaf && P.ok<0.5){ ${HIDE} }
+  if(!leaf && hf(hu(h^9u))>0.35+0.65*P.dens){ ${HIDE} }
+  vec3 root; float len, wid, e0, ec; vec2 az;
+  float a=hf(hu(h^1u))*6.2831853; az=vec2(cos(a),sin(a));
+  vec3 w=windAt(P.b.xz,uT);
+  if(leaf){
+    float y0=P.H*(0.04+0.42*hf(hu(h^2u)));
+    root=P.b+vec3(w.x*0.16*y0*y0/P.H,y0,w.y*0.16*y0*y0/P.H);
+    len=(0.07+0.08*hf(hu(h^3u)))*(P.H/0.45); wid=len*0.42; e0=0.75-0.5*hf(hu(h^4u)); ec=1.3;
+  } else {
+    vec2 xz=(vec2(c)+vec2(hf(hu(h^5u)),hf(hu(h^6u))))*CELL;
+    root=vec3(xz.x,terrH(xz),xz.y);
+    len=0.10+0.32*hf(hu(h^3u))*(0.5+P.dens*0.6); wid=0.0075; e0=1.30+0.22*hf(hu(h^4u)); ec=0.7;
+  }
+  int row=gl_VertexID>>1; float side=float(gl_VertexID&1)*2.-1.;
+  float s=float(row)/4.;
+  // build a curved strip (5 rows): lift angle decreases along its length
+  vec3 pos=root; float ds=len/4.;
+  for(int r=0;r<4;r++){ if(r>=row)break; float ss=(float(r)+0.5)/4.; float e=e0-ec*ss*ss; pos+=vec3(az.x*cos(e),sin(e),az.y*cos(e))*ds; }
+  float bend=(leaf?0.5:1.4)*len*pow(s,1.5);
+  pos.xz += w.xy*0.22*bend + 0.02*bend*vec2(sin(uT*4.1+a*5.),cos(uT*3.7+a*3.));
+  vec3 sideV=normalize(vec3(-az.y,0.,az.x));
+  float d=length(pos-uCam);
+  float fade=1.-smoothstep(12.,17.,d);
+  float wd=wid*(leaf?1.:(1.-0.85*s))*fade;
+  float px=d*uPix*0.8; float we=max(wd,px); vCov=wd/we;
+  if(fade<=0.){ ${HIDE} }
+  pos+=sideV*side*we*0.5;
+  vec3 dc=pos-uCam; float dl=length(dc); if(dl<0.05) pos=uCam+dc/dl*0.05;
+  vUV=vec2(side,s); vKind=leaf?1.:0.;
+  float yr=pos.y-P.b.y;
+  vec3 nrm=normalize(vec3(0.,1.,0.)*(leaf?1.:0.3)+vec3(az.x,0.,az.y)*(leaf?-0.3:0.6));
+  float sh=canopySun(yr)*cloudSh(P.b.xz);
+  vL = SUNC()*sh*(max(dot(nrm,uSun),0.)*0.55+0.25) + SKYA()*canopyAO(yr)*0.8;
+  vec3 v=pos-uCam; vF=1.-exp(-length(v)*0.00042); vFC=fogC(normalize(v));
+  gl_Position=uVP*vec4(pos,1.);
+}`;
+const FS_BLADE = COMMON + FSHEAD + `
+in vec2 vUV; in vec3 vL; in float vCov, vKind, vF; in vec3 vFC;
+void main(){
+  float v=vUV.y, u=abs(vUV.x);
+  float sh;
+  if(vKind>0.5){ sh=pow(sin(3.14159*min(v*1.05,1.)),0.6)*(0.62+0.38*abs(sin(v*3.14159*3.5))); }
+  else sh=1.-v*0.9;
+  float fw=fwidth(u)+1e-3;
+  float a=(1.-smoothstep(sh-fw,sh+fw,u))*vCov;
+  if(a<0.02) discard;
+  vec3 alb = vKind>0.5 ? srgb(vec3(0.17,0.31,0.09))*(0.8+0.3*v) : srgb(vec3(0.26,0.36,0.11))*(0.7+0.5*v);
+  vec3 col=mix(alb*vL, vFC, vF);
+  o=vec4(tone(col),a);
+}`;
+
+// ---------------------------------------------------------------- stems / flower stalks
+const VS_STEM = COMMON + `
+out vec3 vL; out float vCov, vF; out vec3 vFC;
+void main(){
+  int id=gl_InstanceID; int pi=id/${NH}; int k=id-pi*${NH};
+  ivec2 c=uTileC+ivec2(pi%uTileN, pi/uTileN);
+  Plant P=plant(c); Head H=head(P,k,uT);
+  if(H.ok<0.5){ ${HIDE} }
+  float dH=length(H.p-uCam);
+  float fade=1.-smoothstep(8.5,13.,dH);
+  if(fade<=0.){ ${HIDE} }
+  vec3 p0=P.b;
+  if(k>0){ Head H0=head(P,0,uT); float yb=P.H*(0.18+0.4*hf(hu(H.h^11u))); float f=yb/H0.y; p0=mix(P.b,H0.p,f*f*0.4+f*0.6); p0.y=P.b.y+yb; }
+  vec3 p2=H.p-H.n*H.R*(H.stage<0.5?0.5:0.2);
+  vec3 p1=vec3(mix(p0.x,p2.x,0.25), mix(p0.y,p2.y,0.65), mix(p0.z,p2.z,0.25));
+  int row=gl_VertexID>>1; float side=float(gl_VertexID&1)*2.-1.;
+  float s=float(row)/5.;
+  vec3 pos=(1.-s)*(1.-s)*p0+2.*s*(1.-s)*p1+s*s*p2;
+  vec3 tg=normalize(2.*(1.-s)*(p1-p0)+2.*s*(p2-p1));
+  vec3 tc=uCam-pos; float d=length(tc);
+  vec3 sv=normalize(cross(tg,tc/d));
+  float wd=(k==0?0.0024:0.0017)*(1.25-0.45*s)*fade;
+  float px=d*uPix*0.8; float we=max(wd,px); vCov=wd/we;
+  pos+=sv*side*we*0.5;
+  vec3 dc=pos-uCam; float dl=length(dc); if(dl<0.05) pos=uCam+dc/dl*0.05;
+  float yr=pos.y-P.b.y;
+  float sh=canopySun(yr)*cloudSh(P.b.xz);
+  vL = srgb(vec3(0.26,0.40,0.12))*(SUNC()*sh*(0.25+0.45*max(dot(normalize(cross(sv,tg)),uSun),0.)) + SKYA()*canopyAO(yr)*0.8);
+  vec3 v=pos-uCam; vF=1.-exp(-length(v)*0.00042); vFC=fogC(normalize(v));
+  gl_Position=uVP*vec4(pos,1.);
+}`;
+const FS_STEM = COMMON + FSHEAD + `
+in vec3 vL; in float vCov, vF; in vec3 vFC;
+void main(){ if(vCov<0.02) discard; o=vec4(tone(mix(vL,vFC,vF)),vCov); }`;
+
+// ---------------------------------------------------------------- quad flower heads (mid range)
+const VS_HQ = COMMON + `
+uniform int uKN;   // flower heads drawn per plant: 8 near, 3 far (heads k>=3 have faded out past 26 m)
+out vec2 vUV; out vec3 vL; out float vStage, vSeed, vCov, vF; out vec3 vFC;
+void main(){
+  int id=gl_InstanceID; int pi=id/uKN; int k=id-pi*uKN;
+  ivec2 c=uTileC+ivec2(pi%uTileN, pi/uTileN);
+  Plant P=plant(c); Head H=head(P,k,uT);
+  vec3 toC=uCam-H.p; float d=length(toC); toC/=max(d,1e-4);
+  float hl=hf(hu(H.h^9u));
+  float wGeo=1.-smoothstep(LOD0-0.6,LOD0,d);
+  float sc=H.ok*step(wGeo,hl);
+  float fr=smoothstep(16.,26.,d);
+  sc *= k>=3 ? 1.-fr : 1.+0.35*fr;
+  sc *= 1.-smoothstep(34.,46.,d);
+  if(sc<=0.001){ ${HIDE} }
+  vec3 nq = H.stage<0.5 ? toC : normalize(H.n + toC*mix(0.35,1.1,smoothstep(2.,20.,d)));
+  sc *= 1.+(0.45+1.1*abs(toC.y))*smoothstep(4.,30.,d);   // compensate coverage when heads are smaller than a few pixels (needed more when viewed from above)
+  vec3 t=normalize(cross(nq, abs(nq.y)<0.95?vec3(0,1,0):vec3(1,0,0))); vec3 b=cross(nq,t);
+  vec2 q=vec2(float(gl_VertexID&1),float(gl_VertexID>>1))*2.-1.;
+  float R=H.R*sc; float px=d*uPix*0.9; float Rq=max(R,px); vCov=min(1.,(R*R)/(Rq*Rq));
+  vec3 pos=H.p+(t*q.x+b*q.y)*Rq*1.05+toC*0.004;
+  vUV=q*1.05; vStage=H.stage; vSeed=hf(H.h);
+  float yr=H.p.y-P.b.y;
+  float sh=headSun(H.y,P.H)*cloudSh(P.b.xz);
+  vL = SUNC()*sh*(max(dot(H.n,uSun),0.)*0.6+0.38) + SKYA()*mix(0.4,1.,sh);
+  vec3 v=H.p-uCam; vF=1.-exp(-length(v)*0.00042); vFC=fogC(normalize(v));
+  gl_Position=uVP*vec4(pos,1.);
+}`;
+const FS_HQ = COMMON + FSHEAD + `
+in vec2 vUV; in vec3 vL; in float vStage, vSeed, vCov, vF; in vec3 vFC;
+void main(){
+  float r=length(vUV); float fw=fwidth(r)+1e-4; float edge=max(fw,0.03);
+  vec3 col; float a;
+  if(vStage<0.5){
+    a=1.-smoothstep(0.85-edge,0.85+edge,r);
+    col=mix(srgb(vec3(0.36,0.45,0.10)), srgb(vec3(0.70,0.72,0.26)), smoothstep(0.9,0.,length(vUV-vec2(-0.2,0.35))));
+  } else {
+    bool hlf=vStage<1.5;
+    float th=atan(vUV.y,vUV.x); float NP=17.+floor(vSeed*6.);
+    float pa=th*NP/6.2831853+vSeed*7.; float pid=floor(pa); float f=fract(pa);
+    float tip=(hlf?0.62:0.80)+0.18*fract(sin(pid*12.9898+vSeed*78.)*43758.5);
+    float cen=hlf?0.42:0.30;
+    float pr=cen+(tip-cen)*pow(sin(f*3.14159),0.35);
+    float pm=1.-smoothstep(pr-edge,pr+edge,r);
+    float am=(1.-smoothstep(0.8*tip-edge,0.8*tip+edge,r))*0.85;
+    a=mix(pm,am,smoothstep(0.08,0.3,fw));
+    float cm=1.-smoothstep(cen-edge,cen+edge,r);
+    vec3 pet=srgb(vec3(0.93,0.93,0.87))*(0.82+0.18*smoothstep(cen,cen+0.25,r));
+    vec3 disc=mix(srgb(vec3(0.90,0.66,0.10)), srgb(vec3(0.72,0.74,0.22)), clamp(vSeed*0.7+(hlf?0.5:0.),0.,1.));
+    col=mix(pet,disc,cm); a=max(a,cm);
+  }
+  a*=vCov; if(a<0.02) discard;
+  o=vec4(tone(mix(col*vL,vFC,vF)),a);
+}`;
+
+// ---------------------------------------------------------------- real-geometry flower heads (near)
+const VS_HG = COMMON + `
+in vec4 aG;
+out vec3 vN; out vec3 vWp; out vec2 vP; out float vPart, vStage, vSeed, vSh, vAO;
+void main(){
+  int id=gl_InstanceID; int pi=id/${NH}; int k=id-pi*${NH};
+  ivec2 c=uTileC+ivec2(pi%uTileN, pi/uTileN);
+  Plant P=plant(c); Head H=head(P,k,uT);
+  float d=length(uCam-H.p);
+  float hl=hf(hu(H.h^9u));
+  float wGeo=1.-smoothstep(LOD0-0.6,LOD0,d);
+  if(H.ok<0.5 || hl>=wGeo){ ${HIDE} }
+  vec3 n=H.n; vec3 t=normalize(cross(n, abs(n.y)<0.95?vec3(0,1,0):vec3(1,0,0))); vec3 b=cross(n,t);
+  float seed=hf(H.h); float wg=windAt(P.b.xz,uT).z;
+  vec3 pos=H.p, nrm=n; float part=aG.x;
+  bool hlf=H.stage>0.5&&H.stage<1.5;
+  if(part<0.5){
+    float NP=17.+floor(seed*6.); float i=aG.y;
+    if(H.stage<0.5 || i>=NP){ pos=H.p; }
+    else {
+      float hp=fract(sin(i*12.9898+seed*78.233)*43758.5453);
+      float th=(i+(hp-0.5)*0.35)*6.2831853/NP+seed*6.2831853;
+      vec3 dr=t*cos(th)+b*sin(th); vec3 cr=cross(n,dr);
+      float L=H.R*(0.66+0.28*hp)*(hlf?0.62:1.);
+      float r0=H.R*(hlf?0.38:0.26);
+      float u=aG.z, v=aG.w;
+      float e0= hlf ? 0.95+0.35*hp : 0.10-0.32*hp;
+      float e = e0-(hlf?0.3:0.5)*v*v + 0.09*sin(uT*7.3+i*1.7+seed*40.)*(0.3+wg)*v;
+      float wdt=H.R*(0.105+0.035*hp)*(0.55+0.45*smoothstep(0.,0.3,v))*sqrt(max(0.,1.-pow(max(v-0.55,0.)/0.45,2.)));
+      vec3 al=dr*cos(e)+n*sin(e);
+      nrm=normalize(n*cos(e)-dr*sin(e));
+      pos=H.p+dr*r0+n*(H.R*0.03+mod(i,2.)*H.R*0.02)+al*(L*v)+cr*u*wdt+nrm*abs(u)*wdt*0.35;
+      vP=vec2(u,v);
+    }
+  } else {
+    float ring=aG.y, seg=aG.z; float phi=ring/8.*3.14159; float al=seg/14.*6.2831853;
+    float Rd = H.stage<0.5 ? H.R : (hlf? H.R*0.40 : H.R*0.29);
+    float hT = H.stage<0.5 ? H.R*0.9 : Rd*0.42;
+    float hB = H.stage<0.5 ? H.R*0.85 : Rd*0.9;
+    float cp=cos(phi); float hh=cp>0.? hT*cp : hB*cp;
+    vec3 rad=t*cos(al)+b*sin(al);
+    pos=H.p+rad*Rd*sin(phi)+n*hh;
+    nrm=normalize(rad*sin(phi)/Rd+n*cp/(cp>0.?hT:hB));
+    vP=vec2(phi,al);
+  }
+  vec3 dc=pos-uCam; float dl=length(dc); if(dl<0.03) pos=uCam+dc/max(dl,1e-4)*0.03;
+  vPart=part; vStage=H.stage; vSeed=seed; vN=nrm; vWp=pos;
+  vSh=headSun(H.y,P.H)*cloudSh(P.b.xz); vAO=mix(0.4,1.,vSh);
+  gl_Position=uVP*vec4(pos,1.);
+}`;
+const FS_HG = COMMON + FSHEAD + `
+in vec3 vN; in vec3 vWp; in vec2 vP; in float vPart, vStage, vSeed, vSh, vAO;
+void main(){
+  vec3 N=normalize(vN); vec3 V=normalize(uCam-vWp);
+  if(dot(N,V)<0.) N=-N;
+  vec3 alb; float trans;
+  if(vPart<0.5){
+    float v=vP.y, u=vP.x;
+    alb=srgb(vec3(0.94,0.94,0.89))*(0.93+0.07*cos(u*9.4));
+    alb=mix(srgb(vec3(0.75,0.80,0.45)),alb,smoothstep(0.0,0.18,v));
+    trans=0.45;
+  } else {
+    float phi=vP.x, al=vP.y;
+    vec2 q=vec2(cos(al),sin(al))*phi*16.;
+    float dots=smoothstep(0.15,0.42,length(fract(q)-0.5));
+    if(vStage<0.5){
+      alb=mix(srgb(vec3(0.66,0.70,0.24)), srgb(vec3(0.25,0.40,0.10)), smoothstep(0.9,1.7,phi));
+      alb*= 0.85+0.15*abs(sin(al*7.));
+    } else {
+      bool hlf=vStage<1.5;
+      vec3 y=mix(srgb(vec3(0.95,0.70,0.10)), srgb(vec3(0.75,0.76,0.24)), clamp(vSeed*0.7+(hlf?0.5:0.),0.,1.));
+      y=mix(srgb(vec3(0.62,0.65,0.15)), y, smoothstep(0.0,0.6,phi));
+      alb=mix(y*(0.7+0.3*dots), srgb(vec3(0.22,0.36,0.09)), smoothstep(1.45,1.65,phi));
+    }
+    trans=0.12;
+  }
+  float nd=dot(N,uSun);
+  vec3 col=alb*(SUNC()*vSh*(max(nd,0.)*0.8+trans) + SKYA()*vAO*(0.55+0.45*N.y));
+  col=fogApply(col,vWp);
+  o=vec4(tone(col),1.);
+}`;
+
+// ---------------------------------------------------------------- insects
+const VS_INS = COMMON + `
+in vec4 aG;            // local x,y,z (body) or u,v (wing); w = part: 0 body, 1 left wing, 2 right wing
+uniform vec4 uIP[8]; uniform vec4 uIR[8];
+out vec3 vN; out vec3 vWp; out vec2 vUV; out float vPart, vType;
+void main(){
+  vec4 ip=uIP[gl_InstanceID], ir=uIR[gl_InstanceID];
+  float type=ip.w; float yaw=ir.x, pitch=ir.y, flap=ir.z, sc=ir.w;
+  vec3 f=vec3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch));
+  vec3 r=normalize(cross(vec3(0,1,0),f)); vec3 u=cross(f,r);
+  bool bee=type>2.5;
+  vec3 lp; vec3 ln;
+  if(aG.w<0.5){
+    vec3 g=aG.xyz;   // unit sphere, x axis = along the body
+    vec3 s = bee ? vec3(0.0075,0.0045,0.0045) : vec3(0.011,0.0018,0.0018);
+    lp=g*s; ln=normalize(g/s);
+    lp.x+= bee?0.0:0.002;
+    vUV=vec2(g.x,0.);
+  } else {
+    float side=aG.w<1.5?-1.:1.;
+    vec2 w=aG.xy;    // u: along the wingspan 0..1, v: along the body -1..1
+    float span = bee?0.0085:0.028;
+    float chord= bee?0.004:0.016;
+    float ang = bee? 0.35+flap*0.9 : flap;  // wing lift angle
+    lp = vec3(w.y*chord+(bee?0.001:0.), sin(ang)*w.x*span, side*cos(ang)*w.x*span);
+    if(bee) lp.x -= w.x*span*0.35;
+    ln=normalize(vec3(0., cos(ang), -side*sin(ang)));
+    vUV=w;
+  }
+  lp*=sc;
+  vec3 wp=ip.xyz + f*lp.x + u*lp.y + r*lp.z;
+  vN=f*ln.x+u*ln.y+r*ln.z; vWp=wp; vPart=aG.w; vType=type;
+  gl_Position=uVP*vec4(wp,1.);
+}`;
+const FS_INS = COMMON + FSHEAD + `
+in vec3 vN; in vec3 vWp; in vec2 vUV; in float vPart, vType;
+void main(){
+  vec3 N=normalize(vN); if(dot(N,uCam-vWp)<0.) N=-N;
+  bool bee=vType>2.5; vec3 alb; float a=1.;
+  if(vPart<0.5){
+    alb = bee ? mix(srgb(vec3(0.85,0.62,0.12)), srgb(vec3(0.07,0.05,0.03)), step(0.5,fract(vUV.x*2.2+0.3))*step(-0.6,vUV.x)) : srgb(vec3(0.12,0.11,0.10));
+  } else {
+    float u=vUV.x, v=vUV.y;
+    if(bee){
+      float m=length(vec2(u-0.5,v*0.9)*vec2(2.,1.));
+      a=(1.-smoothstep(0.85,1.,m))*0.5; alb=vec3(0.85,0.9,0.95);
+    } else {
+      // two lobes: forewing and hindwing
+      float fore=length(vec2((u-0.55)*1.05,(v-0.32)*1.25));
+      float hind=length(vec2((u-0.38)*1.3,(v+0.42)*1.5));
+      float m=min(fore,hind*1.05);
+      float fw=fwidth(m)+1e-3;
+      a=1.-smoothstep(0.5-fw,0.5+fw,m);
+      vec3 base = vType<0.5 ? srgb(vec3(0.95,0.95,0.92)) : (vType<1.5 ? srgb(vec3(0.98,0.86,0.30)) : srgb(vec3(0.95,0.50,0.10)));
+      float tipD = smoothstep(0.30,0.48,fore)*step(fore,hind);
+      vec3 dark = vType<1.5 ? srgb(vec3(0.25,0.25,0.25)) : srgb(vec3(0.08,0.06,0.05));
+      alb=mix(base,dark, vType<0.5 ? tipD*step(0.75,u) : tipD*0.9);
+      if(vType>1.5) alb=mix(alb,dark,smoothstep(0.035,0.0,abs(fract(u*4.)-0.5)*0.4)*0.8);
+      if(vType<0.5) alb=mix(alb,dark,(1.-smoothstep(0.05,0.08,length(vec2(u-0.62,v-0.25))))*0.9);
+    }
+  }
+  if(a<0.02) discard;
+  vec3 col=alb*(SUNC()*(max(dot(N,uSun),0.)*0.7+0.3)+SKYA()*0.8);
+  col=fogApply(col,vWp);
+  o=vec4(tone(col),a);
+}`;
+
+// ---------------------------------------------------------------- sky + clouds (drawn last, only on empty pixels)
+const VS_SKY = `#version 300 es
+out vec2 vN; void main(){ vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2))*2.-1.; vN=p; gl_Position=vec4(p,1.,1.); }`;
+const FS_SKY = COMMON + FSHEAD + `
+uniform mat4 uInv; in vec2 vN;
+void main(){
+  vec4 w=uInv*vec4(vN,1.,1.); vec3 rd=normalize(w.xyz/w.w-uCam);
+  vec3 col=skyCol(rd);
+  float mu=dot(rd,uSun);
+  col+=vec3(1.,0.93,0.8)*12.*smoothstep(0.99985,0.99995,mu);
+  if(rd.y>0.003){
+    float tt=(1500.-uCam.y)/rd.y; vec2 p=uCam.xz+rd.xz*tt;
+    float dd=cloudD(p,5);
+    if(dd>0.002){
+      float d2=cloudD(p+uSun.xz*140.,4);
+      float lit=clamp(0.55+(dd-d2)*2.2,0.15,1.15);
+      vec3 cc=mix(srgb(vec3(0.62,0.68,0.78)), srgb(vec3(1.0,0.99,0.96))*1.25, lit);
+      cc += vec3(1.,0.9,0.7)*0.35*pow(max(mu,0.),8.)*(1.-dd);
+      float hz=smoothstep(0.0,0.10,rd.y);
+      cc=mix(fogC(rd),cc,0.35+0.65*hz);
+      col=mix(col,cc,dd*smoothstep(0.003,0.04,rd.y));
+    }
+  }
+  o=vec4(tone(col),1.);
+}`;
+
+// ---------------------------------------------------------------- WebGL helpers
+function sh(type, src){ const s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s);
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){ const lg=gl.getShaderInfoLog(s); console.error(lg, src.split('\n').map((l,i)=>(i+1)+': '+l).join('\n')); fail('Shader error: '+lg); } return s; }
+function prog(vs, fs){ const p=gl.createProgram(); gl.attachShader(p,sh(gl.VERTEX_SHADER,vs)); gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));
+  gl.bindAttribLocation(p,0,'aG'); gl.linkProgram(p); if(!gl.getProgramParameter(p,gl.LINK_STATUS)) fail('Link error: '+gl.getProgramInfoLog(p));
+  const U={}; const n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS); for(let i=0;i<n;i++){ const inf=gl.getActiveUniform(p,i); U[inf.name.replace('[0]','')]=gl.getUniformLocation(p,inf.name); }
+  return {p,U}; }
+
+// ---------------------------------------------------------------- small math
+function norm3(v){ const l=Math.hypot(v[0],v[1],v[2]); return [v[0]/l,v[1]/l,v[2]/l]; }
+function persp(o,fy,asp,n,f){ const t=1/Math.tan(fy/2); o.fill(0); o[0]=t/asp; o[5]=t; o[10]=(f+n)/(n-f); o[11]=-1; o[14]=2*f*n/(n-f); return o; }
+function look(o,e,f){ // f = view direction (unit)
+  const s=norm3([-f[2], 0, f[0]]); // cross(f, up) = right
+  const u=[s[1]*f[2]-s[2]*f[1], s[2]*f[0]-s[0]*f[2], s[0]*f[1]-s[1]*f[0]];
+  o[0]=s[0];o[4]=s[1];o[8]=s[2];o[1]=u[0];o[5]=u[1];o[9]=u[2];o[2]=-f[0];o[6]=-f[1];o[10]=-f[2];o[3]=0;o[7]=0;o[11]=0;
+  o[12]=-(s[0]*e[0]+s[1]*e[1]+s[2]*e[2]); o[13]=-(u[0]*e[0]+u[1]*e[1]+u[2]*e[2]); o[14]=(f[0]*e[0]+f[1]*e[1]+f[2]*e[2]); o[15]=1; return o; }
+function mul(o,a,b){ for(let c=0;c<4;c++)for(let r=0;r<4;r++){ let s=0; for(let k=0;k<4;k++) s+=a[k*4+r]*b[c*4+k]; o[c*4+r]=s; } return o; }
+function inv(o,m){ const a=m, b=new Float64Array(16);
+  b[0]=a[5]*a[10]*a[15]-a[5]*a[11]*a[14]-a[9]*a[6]*a[15]+a[9]*a[7]*a[14]+a[13]*a[6]*a[11]-a[13]*a[7]*a[10];
+  b[4]=-a[4]*a[10]*a[15]+a[4]*a[11]*a[14]+a[8]*a[6]*a[15]-a[8]*a[7]*a[14]-a[12]*a[6]*a[11]+a[12]*a[7]*a[10];
+  b[8]=a[4]*a[9]*a[15]-a[4]*a[11]*a[13]-a[8]*a[5]*a[15]+a[8]*a[7]*a[13]+a[12]*a[5]*a[11]-a[12]*a[7]*a[9];
+  b[12]=-a[4]*a[9]*a[14]+a[4]*a[10]*a[13]+a[8]*a[5]*a[14]-a[8]*a[6]*a[13]-a[12]*a[5]*a[10]+a[12]*a[6]*a[9];
+  b[1]=-a[1]*a[10]*a[15]+a[1]*a[11]*a[14]+a[9]*a[2]*a[15]-a[9]*a[3]*a[14]-a[13]*a[2]*a[11]+a[13]*a[3]*a[10];
+  b[5]=a[0]*a[10]*a[15]-a[0]*a[11]*a[14]-a[8]*a[2]*a[15]+a[8]*a[3]*a[14]+a[12]*a[2]*a[11]-a[12]*a[3]*a[10];
+  b[9]=-a[0]*a[9]*a[15]+a[0]*a[11]*a[13]+a[8]*a[1]*a[15]-a[8]*a[3]*a[13]-a[12]*a[1]*a[11]+a[12]*a[3]*a[9];
+  b[13]=a[0]*a[9]*a[14]-a[0]*a[10]*a[13]-a[8]*a[1]*a[14]+a[8]*a[2]*a[13]+a[12]*a[1]*a[10]-a[12]*a[2]*a[9];
+  b[2]=a[1]*a[6]*a[15]-a[1]*a[7]*a[14]-a[5]*a[2]*a[15]+a[5]*a[3]*a[14]+a[13]*a[2]*a[7]-a[13]*a[3]*a[6];
+  b[6]=-a[0]*a[6]*a[15]+a[0]*a[7]*a[14]+a[4]*a[2]*a[15]-a[4]*a[3]*a[14]-a[12]*a[2]*a[7]+a[12]*a[3]*a[6];
+  b[10]=a[0]*a[5]*a[15]-a[0]*a[7]*a[13]-a[4]*a[1]*a[15]+a[4]*a[3]*a[13]+a[12]*a[1]*a[7]-a[12]*a[3]*a[5];
+  b[14]=-a[0]*a[5]*a[14]+a[0]*a[6]*a[13]+a[4]*a[1]*a[14]-a[4]*a[2]*a[13]-a[12]*a[1]*a[6]+a[12]*a[2]*a[5];
+  b[3]=-a[1]*a[6]*a[11]+a[1]*a[7]*a[10]+a[5]*a[2]*a[11]-a[5]*a[3]*a[10]-a[9]*a[2]*a[7]+a[9]*a[3]*a[6];
+  b[7]=a[0]*a[6]*a[11]-a[0]*a[7]*a[10]-a[4]*a[2]*a[11]+a[4]*a[3]*a[10]+a[8]*a[2]*a[7]-a[8]*a[3]*a[6];
+  b[11]=-a[0]*a[5]*a[11]+a[0]*a[7]*a[9]+a[4]*a[1]*a[11]-a[4]*a[3]*a[9]-a[8]*a[1]*a[7]+a[8]*a[3]*a[5];
+  b[15]=a[0]*a[5]*a[10]-a[0]*a[6]*a[9]-a[4]*a[1]*a[10]+a[4]*a[2]*a[9]+a[8]*a[1]*a[6]-a[8]*a[2]*a[5];
+  const det=a[0]*b[0]+a[1]*b[4]+a[2]*b[8]+a[3]*b[12]; for(let i=0;i<16;i++) o[i]=b[i]/det; return o; }
+const clamp=(x,a,b)=>x<a?a:x>b?b:x, mix=(a,b,t)=>a+(b-a)*t, ss=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
+
+// ---------------------------------------------------------------- JS copy of hash/plant/wind (so insects land on the flower as it sways)
+const imul=Math.imul;
+function hu(x){ x>>>=0; x^=x>>>16; x=imul(x,0x7feb352d)>>>0; x^=x>>>15; x=imul(x,0x846ca68b)>>>0; x^=x>>>16; return x>>>0; }
+function hc(cx,cz,s){ return hu(imul((cx+OFF)>>>0,0x8da6b343) ^ hu((imul((cz+OFF)>>>0,0xd8163841) ^ s)>>>0)); }
+const hf=h=>(h>>>8)/16777216;
+function vn(x,z,s){ const ix=Math.floor(x), iz=Math.floor(z); let fx=x-ix, fz=z-iz; fx=fx*fx*(3-2*fx); fz=fz*fz*(3-2*fz);
+  return mix(mix(hf(hc(ix,iz,s)),hf(hc(ix+1,iz,s)),fx), mix(hf(hc(ix,iz+1,s)),hf(hc(ix+1,iz+1,s)),fx), fz); }
+const terrH=(x,z)=>1.1*Math.sin(x*0.011+1.3)*Math.sin(z*0.009+0.4)+0.45*Math.sin(x*0.031-z*0.022+2.0)+0.18*Math.sin(x*0.07+z*0.053);
+const bloomF=(x,z)=>clamp(vn(x*0.11,z*0.11,11)*0.75+vn(x*0.31,z*0.31,12)*0.25,0,1);
+const densF=(x,z)=>0.2+0.8*ss(0.10,0.40,vn(x*0.14,z*0.14,13)*0.7+vn(x*0.47,z*0.47,14)*0.3);
+const moundF=(x,z)=>vn(x*0.9,z*0.9,15);
+const WND=new Float64Array(3);
+function windAt(x,z,t){ const qx=-WD[1], qz=WD[0]; const s=x*WD[0]+z*WD[1]-t*3.0, pq=x*qx+z*qz;
+  let g=0.5+0.5*Math.sin(s*0.23+1.6*Math.sin(pq*0.037+0.7)); g=g*g*(0.65+0.35*Math.sin(s*0.9+pq*0.21));
+  const sw=0.25+0.85*g, k=sw*(0.55+0.45*Math.sin(t*2.1+s*1.3)), l=0.18*Math.sin(t*1.37+pq*0.8);
+  WND[0]=WD[0]*k+qx*l; WND[1]=WD[1]*k+qz*l; WND[2]=g; return WND; }
+function plantJS(cx,cz){ const h=hc(cx,cz,1); const x=(cx+0.15+0.7*hf(h))*CELL, z=(cz+0.15+0.7*hf(hu(h^0x51)))*CELL;
+  const d=densF(x,z); return { h, x, z, y:terrH(x,z), ok: hf(hu(h^0x77))<=d*0.93+0.04, H:(0.34+0.2*hf(hu(h^0x99)))*(0.72+0.5*moundF(x,z))*(0.8+0.25*d), bloom:bloomF(x,z) }; }
+function headJS(P,k,t,out){ const h=hu((P.h ^ (k*7919+13))>>>0);
+  const a=k*2.39996+hf(P.h)*6.2831853, rr=(k===0?0:0.03+0.09*hf(hu(h^1)))*(0.6+P.H), y=P.H*(k===0?1:0.70+0.27*hf(hu(h^2)));
+  const u=hf(hu(h^3)), bud=mix(0.48,0.10,P.bloom); const stage=u<bud?0:(u<bud+0.15?1:2);
+  const ok=P.ok && hf(hu(h^4))>=0.12; const r5=hf(hu(h^5));
+  const R=stage===0?0.0055+0.003*r5:(stage===1?0.013+0.004*r5:0.020+0.010*r5);
+  const rx=P.x+Math.cos(a)*rr, ry=P.y+y, rz=P.z+Math.sin(a)*rr;
+  let nx=Math.cos(a)*rr*2.5+(hf(hu(h^6))-0.5)*0.8, ny=1, nz=Math.sin(a)*rr*2.5+(hf(hu(h^7))-0.5)*0.8;
+  if(hf(hu(h^8))>=0.6){ nx+=SUN[0]*0.35; nz+=SUN[2]*0.35; }
+  let l=Math.hypot(nx,ny,nz); nx/=l; ny/=l; nz/=l;
+  const w=windAt(P.x,P.z,t), ph=hf(h)*6.2831853, gw=w[2];
+  const ox=w[0]*0.16*y*(1+0.2*Math.sin(t*3.1+ph))+0.010*Math.sin(t*3.7+ph)*(0.4+gw);
+  const oz=w[1]*0.16*y*(1+0.2*Math.sin(t*3.1+ph))+0.010*Math.cos(t*3.3+ph*1.3)*(0.4+gw);
+  nx+=ox*3; nz+=oz*3; l=Math.hypot(nx,ny,nz);
+  out.x=rx+ox; out.y=ry-0.5*(ox*ox+oz*oz)/Math.max(y,0.1); out.z=rz+oz; out.nx=nx/l; out.ny=ny/l; out.nz=nz/l;
+  out.R=R; out.stage=stage; out.ok=ok; return out; }
+
+// ---------------------------------------------------------------- programs + meshes
+const bar=document.getElementById('bari'), msg=document.getElementById('msg');
+let barAnim=null;
+function say(text, frac, ms){ msg.textContent=text; if(barAnim) barAnim.pause();
+  barAnim=bar.animate([{transform:getComputedStyle(bar).transform==='none'?'scaleX(0)':getComputedStyle(bar).transform},{transform:`scaleX(${frac})`}],{duration:ms,fill:'forwards',easing:'ease-out'}); }
+say('Compiling shaders…',0.8,2500);
+
+const PR={};
+const P_GROUND=()=>prog(VS_GROUND,FS_GROUND), list=[['ground',VS_GROUND,FS_GROUND],['ring',VS_RING,FS_RING],['blade',VS_BLADE,FS_BLADE],['stem',VS_STEM,FS_STEM],['hq',VS_HQ,FS_HQ],['hg',VS_HG,FS_HG],['ins',VS_INS,FS_INS],['sky',VS_SKY,FS_SKY]];
+for(const [n,v,f] of list) PR[n]=prog(v,f);
+
+const vaoEmpty=gl.createVertexArray();
+// flower-head mesh: petals (22 × 6 rows × 2) + disk cap (9 rings × 15)
+const HG = (()=>{ const v=[], idx=[]; const NPM=22, ROWS=8;
+  for(let i=0;i<NPM;i++){ const b=v.length/4; for(let r=0;r<ROWS;r++){ const vv=r/(ROWS-1); v.push(0,i,-1,vv, 0,i,1,vv); }
+    for(let r=0;r<ROWS-1;r++){ const a=b+r*2; idx.push(a,a+1,a+2, a+1,a+3,a+2); } }
+  const b=v.length/4, RG=9, SG=15; for(let r=0;r<RG;r++) for(let s=0;s<SG;s++) v.push(1,r,s,0);
+  for(let r=0;r<RG-1;r++) for(let s=0;s<SG-1;s++){ const a=b+r*SG+s; idx.push(a,a+SG,a+1, a+1,a+SG,a+SG+1); }
+  return {v:new Float32Array(v), i:new Uint16Array(idx)}; })();
+function meshVAO(data, ind){ const vao=gl.createVertexArray(); gl.bindVertexArray(vao); const vb=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,vb); gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,4,gl.FLOAT,false,16,0);
+  if(ind){ const ib=gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,ind,gl.STATIC_DRAW); }
+  gl.bindVertexArray(null); return vao; }
+const vaoHG=meshVAO(HG.v,HG.i), nHG=HG.i.length;
+// insect mesh: body (8×6 sphere) + 2 wings (2×2 grid → quad)
+const INS=(()=>{ const v=[], idx=[]; const LA=7, LO=9;
+  for(let a=0;a<LA;a++) for(let o=0;o<LO;o++){ const th=a/(LA-1)*Math.PI, ph=o/(LO-1)*Math.PI*2; v.push(Math.cos(th), Math.sin(th)*Math.cos(ph), Math.sin(th)*Math.sin(ph), 0); }
+  for(let a=0;a<LA-1;a++) for(let o=0;o<LO-1;o++){ const q=a*LO+o; idx.push(q,q+LO,q+1, q+1,q+LO,q+LO+1); }
+  for(const side of [1,2]){ const b=v.length/4; v.push(0,-1,0,side, 1,-1,0,side, 0,1,0,side, 1,1,0,side); idx.push(b,b+1,b+2, b+1,b+3,b+2); }
+  return {v:new Float32Array(v), i:new Uint16Array(idx)}; })();
+const vaoINS=meshVAO(INS.v,INS.i), nINS=INS.i.length;
+// polar ground grid around the camera
+const G_RINGS=90, G_SEGS=180;
+const gIdx=(()=>{ const a=[]; const W=G_SEGS+1; for(let i=0;i<G_RINGS;i++) for(let j=0;j<G_SEGS;j++){ const p=i*W+j; a.push(p,p+1,p+W, p+1,p+W+1,p+W); } return new Uint32Array(a); })();
+const vaoGround=gl.createVertexArray(); gl.bindVertexArray(vaoGround); { const ib=gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,gIdx,gl.STATIC_DRAW); } gl.bindVertexArray(null);
+
+// ---------------------------------------------------------------- camera
+const cam={ x:3.1, z:5.3, h:0.52, yaw:0.35, pitch:-0.07, vx:0, vz:0, vh:0, tyaw:0.35, tpitch:-0.07, focus:null };
+const FOV=55*Math.PI/180;
+const keys={};
+let audioOn=false, started=false, muted=false, hudOn=Q.get('hud')==='1';
+const t0=performance.now(); const tOff=parseFloat(Q.get('t')||'0');
+const camPos=[0,0,0], camF=[0,0,1];
+function groundAt(x,z){ return terrH(x,z); }
+function setView(v){ cam.focus=null;
+  if(v==='top'){ cam.h=16; cam.tpitch=cam.pitch=-0.95; }
+  else if(v==='mid'){ cam.h=2.4; cam.tpitch=cam.pitch=-0.28; }
+  else if(v==='eye'){ cam.h=0.52; cam.tpitch=cam.pitch=-0.07; }
+  else if(v==='close'){ cam.h=0.52; cam.tpitch=cam.pitch=-0.07; focusFlower(true); }
+}
+// F: find an open flower near screen center within 4 m, move the camera to ~13 cm from it
+const TMPH={};
+function findFlower(maxD, ndcBox, preferNear){ const VP=M.vp; let best=null, bs=1e9;
+  const ex=camPos[0], ey=camPos[1], ez=camPos[2];
+  const fx=Math.sin(cam.yaw), fz=Math.cos(cam.yaw);
+  const R=Math.ceil(maxD/CELL); const ccx=Math.floor((ex+fx*maxD*0.5)/CELL), ccz=Math.floor((ez+fz*maxD*0.5)/CELL); const rr=Math.ceil(R*0.6);
+  const tt=simT();
+  for(let i=-rr;i<=rr;i++) for(let j=-rr;j<=rr;j++){ const P=plantJS(ccx+i,ccz+j); if(!P.ok) continue;
+    for(let k=0;k<NH;k++){ const H=headJS(P,k,tt,TMPH); if(!H.ok||H.stage!==2) continue;
+      const dx=H.x-ex, dy=H.y-ey, dz=H.z-ez, d=Math.hypot(dx,dy,dz); if(d<0.25||d>maxD) continue;
+      const cx=VP[0]*H.x+VP[4]*H.y+VP[8]*H.z+VP[12], cy=VP[1]*H.x+VP[5]*H.y+VP[9]*H.z+VP[13], cw=VP[3]*H.x+VP[7]*H.y+VP[11]*H.z+VP[15];
+      if(cw<=0) continue; const nx=cx/cw, ny=cy/cw; if(Math.abs(nx)>ndcBox[0]||ny<ndcBox[1]||ny>ndcBox[2]) continue;
+      // must be an upper-layer flower (clearly visible, not buried in the foliage)
+      if(H.y-P.y < P.H*0.82) continue;
+      const sc=(nx*nx+ny*ny)*2+(preferNear? d*0.3 : Math.abs(d-0.95)*0.5)+hf(hu(P.h^k))*0.3;
+      if(sc<bs){ bs=sc; best={cx:ccx+i, cz:ccz+j, k}; } } }
+  return best; }
+function focusFlower(instant){ updateMatrices(); const f=findFlower(4,[0.6,-0.8,0.6],true); if(!f) return;
+  const P=plantJS(f.cx,f.cz), H=headJS(P,f.k,simT(),{});
+  // look slightly down from above, from the camera side
+  let hx=camPos[0]-H.x, hz=camPos[2]-H.z; const hl=Math.hypot(hx,hz)||1; hx/=hl; hz/=hl;
+  const dir=norm3([hx*0.75+H.nx*0.4, 0.55+H.ny*0.35, hz*0.75+H.nz*0.4]);
+  const D=0.12; const px=H.x+dir[0]*D, py=H.y+dir[1]*D, pz=H.z+dir[2]*D;
+  const yaw=Math.atan2(H.x-px,H.z-pz), pitch=Math.atan2(H.y-py, Math.hypot(H.x-px,H.z-pz));
+  const tgt={x:px,z:pz,h:py-groundAt(px,pz),yaw,pitch};
+  if(instant){ Object.assign(cam,{x:tgt.x,z:tgt.z,h:tgt.h,yaw,pitch,tyaw:yaw,tpitch:pitch}); }
+  else cam.focus={from:{x:cam.x,z:cam.z,h:cam.h,yaw:cam.yaw,pitch:cam.pitch},to:tgt,t:0};
+}
+
+// ---------------------------------------------------------------- input
+let drag=null;
+cv.addEventListener('pointerdown',e=>{ drag={x:e.clientX,y:e.clientY}; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove',e=>{ if(!drag) return; const dx=e.clientX-drag.x, dy=e.clientY-drag.y; drag.x=e.clientX; drag.y=e.clientY;
+  cam.tyaw-=dx*0.0032; cam.tpitch=clamp(cam.tpitch-dy*0.0032,-1.5,1.4); cam.focus=null; });
+cv.addEventListener('pointerup',()=>{ drag=null; });
+cv.addEventListener('wheel',e=>{ e.preventDefault(); const s=-Math.sign(e.deltaY)*Math.max(0.04,cam.h*0.15); const f=[Math.sin(cam.yaw)*Math.cos(cam.pitch),Math.sin(cam.pitch),Math.cos(cam.yaw)*Math.cos(cam.pitch)];
+  cam.x+=f[0]*s; cam.z+=f[2]*s; cam.h+=f[1]*s; cam.focus=null; },{passive:false});
+addEventListener('keydown',e=>{ keys[e.code]=true; if(e.code==='KeyH'){ hudOn=!hudOn; } if(e.code==='KeyM'){ muted=!muted; if(A) A.master.gain.value=muted?0:0.9; }
+  if(e.code==='KeyF') focusFlower(false); if(e.code==='Digit1') setView('eye'); if(e.code==='Digit2') setView('top'); if(e.code==='Digit3') focusFlower(false);
+  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault(); });
+addEventListener('keyup',e=>{ keys[e.code]=false; });
+const ov=document.getElementById('ov');
+ov.addEventListener('click',()=>{ ov.style.display='none'; started=true; startAudio(); });
+
+// ---------------------------------------------------------------- audio: rustling wind + positioned bee buzz
+let A=null;
+function startAudio(){ if(A) return; try{
+  const ctx=new (window.AudioContext||window.webkitAudioContext)(); const sr=ctx.sampleRate;
+  const master=ctx.createGain(); master.gain.value=muted?0:0.9; master.connect(ctx.destination);
+  const nb=ctx.createBuffer(1,sr*6,sr), d=nb.getChannelData(0); let last=0, s=12345;
+  const rnd=()=>{ s=(s*1664525+1013904223)>>>0; return s/4294967296; };
+  for(let i=0;i<d.length;i++){ const w=rnd()*2-1; last=(last+0.02*w)/1.02; d[i]=last*3.5; }
+  const fade=sr; for(let i=0;i<fade;i++){ const a=i/fade; d[i]=d[i]*a+d[d.length-fade+i]*(1-a); }  // seamless loop
+  const wb=ctx.createBuffer(1,sr*4,sr), wd=wb.getChannelData(0); for(let i=0;i<wd.length;i++) wd[i]=rnd()*2-1;
+  const src=ctx.createBufferSource(); src.buffer=nb; src.loop=true;
+  const bp=ctx.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=420; bp.Q.value=0.7;
+  const wg=ctx.createGain(); wg.gain.value=0.3; src.connect(bp).connect(wg).connect(master); src.start();
+  const src2=ctx.createBufferSource(); src2.buffer=wb; src2.loop=true;     // rustling leaves
+  const hp=ctx.createBiquadFilter(); hp.type='bandpass'; hp.frequency.value=3800; hp.Q.value=0.6;
+  const rg=ctx.createGain(); rg.gain.value=0.02; src2.connect(hp).connect(rg).connect(master); src2.start();
+  A={ctx,master,bp,wg,rg,hp,bees:[]};
+  for(let i=0;i<3;i++){ const o1=ctx.createOscillator(), o2=ctx.createOscillator(); o1.type='sawtooth'; o2.type='sawtooth';
+    o1.frequency.value=215; o2.frequency.value=218;
+    const f=ctx.createBiquadFilter(); f.type='bandpass'; f.frequency.value=900; f.Q.value=1.2;
+    const g=ctx.createGain(); g.gain.value=0;
+    const pn=ctx.createPanner(); pn.panningModel='HRTF'; pn.distanceModel='inverse'; pn.refDistance=0.35; pn.rolloffFactor=1.4;
+    o1.connect(f); o2.connect(f); f.connect(g).connect(pn).connect(master); o1.start(); o2.start();
+    A.bees.push({o1,o2,g,pn,f}); }
+ }catch(err){ console.warn('No Web Audio:',err); A=null; } }
+function updateAudio(t,dt){ if(!A) return; const c=A.ctx, now=c.currentTime;
+  const w=windAt(camPos[0],camPos[2],t); const g=w[2]; const hi=clamp(cam.h/30,0,1);
+  A.wg.gain.setTargetAtTime(0.10+0.55*g+0.15*hi,now,0.15); A.bp.frequency.setTargetAtTime(300+380*g+200*Math.sin(t*0.13),now,0.3);
+  A.rg.gain.setTargetAtTime((0.004+0.05*g*g)*(1-hi*0.8),now,0.1); A.hp.frequency.setTargetAtTime(3000+1500*g,now,0.2);
+  const L=c.listener; const f=camF;
+  if(L.positionX){ L.positionX.value=camPos[0]; L.positionY.value=camPos[1]; L.positionZ.value=camPos[2]; L.forwardX.value=f[0]; L.forwardY.value=f[1]; L.forwardZ.value=f[2]; L.upX.value=0; L.upY.value=1; L.upZ.value=0; }
+  else { L.setPosition(camPos[0],camPos[1],camPos[2]); L.setOrientation(f[0],f[1],f[2],0,1,0); }
+  let bi=0;
+  for(const I of insects){ if(!I.active||I.type!==3||bi>=A.bees.length) continue; const B=A.bees[bi++];
+    const dx=I.px-camPos[0], dy=I.py-camPos[1], dz=I.pz-camPos[2], d=Math.hypot(dx,dy,dz)||1;
+    const vr=(I.vx*dx+I.vy*dy+I.vz*dz)/d;     // Doppler (slightly exaggerated)
+    const base=(I.mode==='perch'?175:215)*(1-vr*0.05)*(1+0.03*Math.sin(t*9+I.seed*7));
+    B.o1.frequency.setTargetAtTime(base,now,0.05); B.o2.frequency.setTargetAtTime(base*1.012,now,0.05);
+    B.g.gain.setTargetAtTime((I.mode==='perch'?0.03*(Math.sin(t*1.3+I.seed)>0.3?1:0.2):0.16)*I.vis,now,0.08);
+    if(B.pn.positionX){ B.pn.positionX.value=I.px; B.pn.positionY.value=I.py; B.pn.positionZ.value=I.pz; } else B.pn.setPosition(I.px,I.py,I.pz); }
+  for(;bi<A.bees.length;bi++) A.bees[bi].g.gain.setTargetAtTime(0,now,0.1); }
+
+// ---------------------------------------------------------------- insects: ring around the camera + landing rhythm director
+const insects=[]; for(let i=0;i<6;i++) insects.push({active:false});
+let nextLand=3.0, nextPass=6.0, still=0, seedN=1;
+function rndI(){ seedN=hu(seedN+0x9e3779b9); return hf(seedN); }
+function camBasis(){ const fx=Math.sin(cam.yaw), fz=Math.cos(cam.yaw); return {fx,fz,rx:-fz,rz:fx}; }  // right = (−fz, fx)? (see below)
+function spawn(kind,t){ const I=insects.find(i=>!i.active); if(!I) return false;
+  const type = rndI()<0.4 ? 3 : (rndI()<0.45?0:(rndI()<0.6?1:2));
+  const B=camBasis(); const side=rndI()<0.5?-1:1;
+  // camera right in our frame: cross(f, up) = (-fz?)...
+  const rx=-B.fz, rz=B.fx; // horizontal perpendicular
+  Object.assign(I,{active:true,type,mode:'fly',seed:rndI()*10,t0:t,vis:1,flap:0, vx:0,vy:0,vz:0});
+  const ey=camPos[1];
+  I.sx=camPos[0]+B.fx*1.2+rx*side*2.6; I.sz=camPos[2]+B.fz*1.2+rz*side*2.6; I.sy=Math.max(ey+0.25, groundAt(I.sx,I.sz)+0.6);
+  if(kind==='land'){
+    const f=findFlower(2.0,[0.45,-0.6,0.35],false); if(!f){ I.active=false; return false; }
+    I.target=f; I.P=plantJS(f.cx,f.cz); I.mode='approach';
+    const H=headJS(I.P,f.k,t,{}); const dist=Math.hypot(H.x-I.sx,H.y-I.sy,H.z-I.sz);
+    I.dur=dist/(type===3?1.1:0.75); I.perch=type===3?3.5+rndI()*3:4+rndI()*4;
+  } else {
+    I.mode='pass'; const dep=1.8+rndI()*4; I.ex=camPos[0]+B.fx*dep-rx*side*(dep*1.3+1); I.ez=camPos[2]+B.fz*dep-rz*side*(dep*1.3+1);
+    I.sx=camPos[0]+B.fx*dep+rx*side*(dep*1.3+1); I.sz=camPos[2]+B.fz*dep+rz*side*(dep*1.3+1); I.sy=groundAt(I.sx,I.sz)+0.55+rndI()*0.4; I.ey=groundAt(I.ex,I.ez)+0.5+rndI()*0.5;
+    I.dur=Math.hypot(I.ex-I.sx,I.ez-I.sz)/(type===3?1.4:0.8);
+  }
+  return true; }
+const HT={};
+function updateInsects(t,dt){
+  const low=cam.h<3.5;
+  if(low){
+    if(t>nextLand && !insects.some(i=>i.active&&(i.mode==='approach'||i.mode==='perch'))){ if(spawn('land',t)) nextLand=t+10+rndI()*8; else nextLand=t+1; }
+    if(t>nextPass){ spawn('pass',t); nextPass=t+5+rndI()*7; }
+  }
+  for(const I of insects){ if(!I.active) continue;
+    const ox=I.px, oy=I.py, oz=I.pz; const bee=I.type===3;
+    const tl=t-I.t0;
+    if(I.mode==='approach'||I.mode==='perch'){
+      const H=headJS(I.P,I.target.k,t,HT); const top=H.R*(H.stage===2?0.18:0.5);
+      const lx=H.x+H.nx*top, ly=H.y+H.ny*top, lz=H.z+H.nz*top;
+      if(I.mode==='approach'){
+        const u=clamp(tl/I.dur,0,1), e=u*u*(3-2*u);
+        const mx=mix(I.sx,lx,0.5), my=Math.max(I.sy,ly)+0.25, mz=mix(I.sz,lz,0.5);
+        const a=(1-e)*(1-e), b=2*e*(1-e), c=e*e;
+        I.px=a*I.sx+b*mx+c*lx; I.py=a*I.sy+b*my+c*ly; I.pz=a*I.sz+b*mz+c*lz;
+        const wob=(1-e)*(bee?0.015:0.04); I.py+=wob*Math.sin(t*(bee?11:6)+I.seed); I.px+=wob*Math.sin(t*3.1+I.seed);
+        if(u>=1){ I.mode='perch'; I.t0=t; I.hx=0; }
+        I.flap = bee ? Math.sin(t*120) : Math.sin(t*14+I.seed)*0.9+0.2;
+      } else {
+        const crawl=bee?0.35*H.R*Math.sin(tl*0.9):0;
+        I.px=lx+crawl*Math.cos(tl*0.7); I.py=ly; I.pz=lz+crawl*Math.sin(tl*0.7);
+        I.flap = bee ? 0.9+0.05*Math.sin(t*90) : 1.35-1.1*Math.pow(0.5+0.5*Math.sin(tl*1.6+I.seed),3);
+        if(tl>I.perch){ I.mode='leave'; I.t0=t; const B=camBasis(); const sd=rndI()<0.5?-1:1;
+          I.sx=I.px; I.sy=I.py; I.sz=I.pz; I.ex=I.px+(-B.fz)*sd*3+B.fx*1.5; I.ez=I.pz+B.fx*sd*3+B.fz*1.5; I.ey=I.py+0.9; I.dur=bee?2.2:3.5; }
+      }
+    } else if(I.mode==='hold'){ I.flap=0.6;   // verification only
+    } else {
+      const u=clamp(tl/I.dur,0,1), e=I.mode==='leave'?u*u:u;
+      I.px=mix(I.sx,I.ex,e); I.pz=mix(I.sz,I.ez,e); I.py=mix(I.sy,I.ey,e)+(bee?0.03:0.08)*Math.sin(t*(bee?8:5)+I.seed)+(I.mode==='pass'?0.15*Math.sin(u*3.14):0);
+      I.px+= (bee?0.02:0.05)*Math.sin(t*2.3+I.seed*3);
+      I.flap = bee ? Math.sin(t*120) : Math.sin(t*13+I.seed)*0.9+0.15;
+      if(u>=1) I.active=false;
+    }
+    if(dt>0){ I.vx=(I.px-ox)/dt; I.vy=(I.py-oy)/dt; I.vz=(I.pz-oz)/dt; }
+    const sp=Math.hypot(I.vx,I.vz);
+    if(I.mode!=='perch' && sp>0.05){ const ty=Math.atan2(I.vx,I.vz); let dy=ty-(I.yaw||0); dy=Math.atan2(Math.sin(dy),Math.cos(dy)); I.yaw=(I.yaw||0)+dy*Math.min(1,dt*6); I.pitch=clamp(Math.atan2(I.vy,sp),-0.5,0.5)*0.5; }
+    else if(I.mode==='perch'){ I.pitch=0; }
+  } }
+const insP=new Float32Array(32), insR=new Float32Array(32);
+
+// ---------------------------------------------------------------- frame loop
+const M={ p:new Float64Array(16), v:new Float64Array(16), vp:new Float64Array(16), inv:new Float64Array(16), vp32:new Float32Array(16), inv32:new Float32Array(16), planes:new Float64Array(20) };
+let near=0.01;
+let manualT=null;
+function simT(){ if(manualT!==null) return manualT; return Q.get('freeze')==='1' ? tOff : (performance.now()-t0)/1000+tOff; }
+function updateMatrices(){
+  const gy=groundAt(cam.x,cam.z); camPos[0]=cam.x; camPos[1]=gy+cam.h; camPos[2]=cam.z;
+  camF[0]=Math.sin(cam.yaw)*Math.cos(cam.pitch); camF[1]=Math.sin(cam.pitch); camF[2]=Math.cos(cam.yaw)*Math.cos(cam.pitch);
+  near=clamp(cam.h*0.02,0.006,0.4);
+  persp(M.p,FOV,cv.width/cv.height,near,9000); look(M.v,camPos,camF); mul(M.vp,M.p,M.v); inv(M.inv,M.vp);
+  for(let i=0;i<16;i++){ M.vp32[i]=M.vp[i]; M.inv32[i]=M.inv[i]; }
+  const m=M.vp, P=M.planes; const r=(i)=>[m[i],m[4+i],m[8+i],m[12+i]]; const r0=r(0),r1=r(1),r2=r(2),r3=r(3);
+  const pl=[[r3[0]+r0[0],r3[1]+r0[1],r3[2]+r0[2],r3[3]+r0[3]],[r3[0]-r0[0],r3[1]-r0[1],r3[2]-r0[2],r3[3]-r0[3]],[r3[0]+r1[0],r3[1]+r1[1],r3[2]+r1[2],r3[3]+r1[3]],[r3[0]-r1[0],r3[1]-r1[1],r3[2]-r1[2],r3[3]-r1[3]],[r3[0]+r2[0],r3[1]+r2[1],r3[2]+r2[2],r3[3]+r2[3]]];
+  for(let i=0;i<5;i++) for(let j=0;j<4;j++) P[i*4+j]=pl[i][j];
+}
+function boxVisible(x0,y0,z0,x1,y1,z1){ const P=M.planes; for(let i=0;i<5;i++){ const a=P[i*4],b=P[i*4+1],c=P[i*4+2],d=P[i*4+3];
+  if(a*(a>0?x1:x0)+b*(b>0?y1:y0)+c*(c>0?z1:z0)+d<0) return false; } return true; }
+let drawCalls=0;
+function drawTiles(pr, T, maxD, mode, count, inst){ // draw by T m tiles, cull by distance + frustum
+  const N=Math.round(T/CELL); gl.useProgram(pr.p); setCommon(pr); gl.uniform1i(pr.U.uTileN,N);
+  const cx=Math.floor(camPos[0]/T), cz=Math.floor(camPos[2]/T), R=Math.ceil(maxD/T)+1;
+  for(let i=-R;i<=R;i++) for(let j=-R;j<=R;j++){ const x0=(cx+i)*T, z0=(cz+j)*T;
+    const dx=Math.max(x0-camPos[0],0,camPos[0]-x0-T), dz=Math.max(z0-camPos[2],0,camPos[2]-z0-T);
+    const gy=terrH(x0+T/2,z0+T/2); const dy=Math.max(gy-0.3-camPos[1],0,camPos[1]-gy-0.9);
+    if(dx*dx+dz*dz+dy*dy>maxD*maxD) continue;
+    if(!boxVisible(x0-0.2,gy-0.6,z0-0.2,x0+T+0.2,gy+1.0,z0+T+0.2)) continue;
+    gl.uniform2i(pr.U.uTileC,(cx+i)*N,(cz+j)*N);
+    let per=inst.per; if(inst.kFar){ per = (dx*dx+dz*dz+dy*dy > 26*26) ? 3 : NH; gl.uniform1i(pr.U.uKN,per); }
+    if(inst.arr) gl.drawArraysInstanced(mode,0,count,N*N*per); else gl.drawElementsInstanced(mode,count,gl.UNSIGNED_SHORT,0,N*N*inst.per);
+    drawCalls++; } }
+let T=0, pixUnit=1;
+function setCommon(pr){ const U=pr.U; gl.uniformMatrix4fv(U.uVP,false,M.vp32); gl.uniform3f(U.uCam,camPos[0],camPos[1],camPos[2]); gl.uniform1f(U.uT,T);
+  gl.uniform3f(U.uSun,SUN[0],SUN[1],SUN[2]); gl.uniform1f(U.uPix,pixUnit); gl.uniform1f(U.uExp,0.82); gl.uniform1f(U.uDbg,Q.get('dbg')==='1'?1:0); }
+
+// resolution: based on the display size; auto down/up with hysteresis, only changes pixel count (not how things are drawn)
+const SCALES=[1,0.85,0.72,0.6]; let sIdx=Q.has('scale')?SCALES.indexOf(parseFloat(Q.get('scale'))):0; if(sIdx<0) sIdx=0;
+let dispH=1;
+function resize(){ const dpr=Math.min(devicePixelRatio||1,1.25); const w=Math.round(innerWidth*dpr), h=Math.round(innerHeight*dpr); dispH=h;
+  const s=SCALES[sIdx]; const W=Math.round(w*s), H=Math.round(h*s); if(cv.width!==W||cv.height!==H){ cv.width=W; cv.height=H; } }
+addEventListener('resize',resize); resize();
+let ftAcc=0, ftN=0, ftWorst=0, lastChange=0, hudTxt='';
+const ftHist=new Float32Array(120); let ftI=0;
+let last=performance.now();
+const hud=document.getElementById('hud');
+const view=Q.get('view')||'eye';
+
+function frame(){
+  const now=performance.now(); let dt=Math.min(0.1,(now-last)/1000); last=now;
+  T=simT();
+  // ---- camera control (velocity eases toward the target, no jitter)
+  if(cam.focus){ const F=cam.focus; F.t=Math.min(1,F.t+dt/1.6); const e=F.t*F.t*(3-2*F.t);
+    cam.x=mix(F.from.x,F.to.x,e); cam.z=mix(F.from.z,F.to.z,e); cam.h=mix(F.from.h,F.to.h,e);
+    let dy=F.to.yaw-F.from.yaw; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); cam.yaw=F.from.yaw+dy*e; cam.pitch=mix(F.from.pitch,F.to.pitch,e); cam.tyaw=cam.yaw; cam.tpitch=cam.pitch;
+    if(F.t>=1) cam.focus=null; }
+  else {
+    const fwd=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0), str=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
+    const up=(keys.Space||keys.KeyE?1:0)-(keys.KeyC||keys.KeyQ?1:0);
+    const sp=(keys.ShiftLeft||keys.ShiftRight?3.5:1)*(0.9+cam.h*0.6);
+    const fx=Math.sin(cam.yaw), fz=Math.cos(cam.yaw);
+    const tvx=(fx*fwd - fz*str)*sp, tvz=(fz*fwd + fx*str)*sp, tvh=up*(0.6+cam.h*0.9)*(keys.ShiftLeft||keys.ShiftRight?3:1);
+    const k=1-Math.exp(-dt*6); cam.vx+=(tvx-cam.vx)*k; cam.vz+=(tvz-cam.vz)*k; cam.vh+=(tvh-cam.vh)*k;
+    cam.x+=cam.vx*dt; cam.z+=cam.vz*dt;
+    // soft bound: slow down near the virtual horizon (radius 1500 m)
+    const rr=Math.hypot(cam.x,cam.z); if(rr>1500){ cam.x*=1500/rr; cam.z*=1500/rr; }
+    // height: soft bounds below (3 cm camera sphere) and above (150 m)
+    let nh=cam.h+cam.vh*dt; const lo=0.05, hi=150;
+    if(nh<lo+0.1&&cam.vh<0) cam.vh*=ss(lo,lo+0.1,nh); nh=clamp(nh,lo,hi); cam.h=nh;
+    const kl=1-Math.exp(-dt*14); let dy=cam.tyaw-cam.yaw; cam.yaw+=dy*kl; cam.pitch+=(cam.tpitch-cam.pitch)*kl;
+  }
+  const moving=Math.hypot(cam.vx,cam.vz)>0.05||drag; still = moving?0:still+dt;
+  updateMatrices();
+  updateInsects(T,dt);
+  // Fix after the review round (example build): a NaN in the bee audio once made setTargetAtTime throw before requestAnimationFrame
+  // ⇒ frozen frame. Subsystems are wrapped in try/catch, errors logged only once (perf.md §1).
+  try{ updateAudio(T,dt); }catch(err){ if(!window.__audioErr){ window.__audioErr=String(err); console.error('audio:',err); } }
+  pixUnit=2*Math.tan(FOV/2)/dispH;
+  // ---- draw
+  drawCalls=0;
+  gl.viewport(0,0,cv.width,cv.height);
+  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.CULL_FACE);
+  gl.clearColor(0.5,0.62,0.8,1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  // ground
+  let pr=PR.ground; gl.useProgram(pr.p); setCommon(pr); gl.uniform1i(pr.U.uRings,G_RINGS); gl.uniform1i(pr.U.uSegs,G_SEGS);
+  gl.bindVertexArray(vaoGround); gl.drawElements(gl.TRIANGLES,gIdx.length,gl.UNSIGNED_INT,0); drawCalls++;
+  // hill ring + tree lines
+  gl.bindVertexArray(vaoEmpty); pr=PR.ring; gl.useProgram(pr.p); setCommon(pr);
+  gl.uniform1f(pr.U.uR,2300); gl.uniform1i(pr.U.uSegs,256); gl.uniform1f(pr.U.uKind,0); gl.drawArrays(gl.TRIANGLE_STRIP,0,2*257);
+  gl.uniform1f(pr.U.uR,1150); gl.uniform1i(pr.U.uSegs,1024); gl.uniform1f(pr.U.uKind,1); gl.drawArrays(gl.TRIANGLE_STRIP,0,2*1025); drawCalls+=2;
+  // vegetation (alpha-to-coverage with MSAA: soft edges, no flicker)
+  gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
+  if(camPos[1]-groundAt(camPos[0],camPos[2])<40){
+    drawTiles(PR.blade,4,17,gl.TRIANGLE_STRIP,10,{per:NB,arr:1});
+    drawTiles(PR.stem,4,13,gl.TRIANGLE_STRIP,12,{per:NH,arr:1});
+  }
+  drawTiles(PR.hq,4,46,gl.TRIANGLE_STRIP,4,{per:NH,arr:1,kFar:1});
+  gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
+  gl.bindVertexArray(vaoHG); drawTiles(PR.hg,1,LOD0+0.3,gl.TRIANGLES,nHG,{per:NH});
+  // insects
+  let n=0; for(const I of insects){ if(!I.active||n>=8) continue; insP[n*4]=I.px; insP[n*4+1]=I.py; insP[n*4+2]=I.pz; insP[n*4+3]=I.type;
+    insR[n*4]=I.yaw||0; insR[n*4+1]=I.pitch||0; insR[n*4+2]=I.flap; insR[n*4+3]=1; n++; }
+  if(n){ gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); pr=PR.ins; gl.useProgram(pr.p); setCommon(pr); gl.uniform4fv(pr.U.uIP,insP); gl.uniform4fv(pr.U.uIR,insR);
+    gl.bindVertexArray(vaoINS); gl.drawElementsInstanced(gl.TRIANGLES,nINS,gl.UNSIGNED_SHORT,0,n); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); drawCalls++; }
+  // sky (only on remaining empty pixels)
+  gl.bindVertexArray(vaoEmpty); pr=PR.sky; gl.useProgram(pr.p); setCommon(pr); gl.uniformMatrix4fv(pr.U.uInv,false,M.inv32); gl.depthMask(false); gl.drawArrays(gl.TRIANGLES,0,3); gl.depthMask(true); drawCalls++;
+  // ---- measure + dynamic resolution (pixel count only, with hysteresis, at most every 3 s)
+  const ft=dt*1000; ftHist[ftI++%120]=ft; ftAcc+=ft; ftN++; ftWorst=Math.max(ftWorst,ft);
+  if(ftN>=40){ const avg=ftAcc/ftN; const nowS=now/1000;
+    if(!Q.has('scale') && nowS-lastChange>3 && started){ if(avg>38&&sIdx<SCALES.length-1){ sIdx++; lastChange=nowS; resize(); } else if(avg<20&&sIdx>0&&nowS-lastChange>8){ sIdx--; lastChange=nowS; resize(); } }
+    const srt=Array.from(ftHist).filter(x=>x>0).sort((a,b)=>a-b);
+    hudTxt=`fps ${(1000/avg).toFixed(1)}  ms ${avg.toFixed(1)}  p99 ${srt[Math.floor(srt.length*0.99)]?.toFixed(1)}  max ${ftWorst.toFixed(1)}\nres ${cv.width}x${cv.height} (x${SCALES[sIdx]})  draws ${drawCalls}\ncam h ${cam.h.toFixed(2)} m  insects ${insects.filter(i=>i.active).length}`;
+    ftAcc=0; ftN=0; ftWorst=0; }
+  hud.style.display=hudOn?'block':'none'; if(hudOn) hud.textContent=hudTxt;
+  if(!MANUAL) requestAnimationFrame(frame);
+}
+// verification mode: ?manual=1 — draw only when called (machine without GPU)
+const MANUAL=Q.get('manual')==='1';
+// startup: compile, draw the first frame, then allow clicking
+updateMatrices(); setView(view);
+if(Q.get('insect')==='1'){ nextLand=0.5; }
+say('Ready',1,300); msg.textContent='Ready.';
+if(Q.get('autostart')==='1'){ ov.style.display='none'; started=true; }
+if(Q.get('manual')==='1') document.getElementById('hint').style.display='none';
+setTimeout(()=>{ document.getElementById('hint').style.opacity='0'; document.getElementById('hint').style.transition='opacity 2s'; },20000);
+window.__scene={gl,PR,cam,setView,focusFlower,insects,spawn:(k)=>spawn(k,simT()),step:()=>{ frame(); gl.finish(); }, setT:(v)=>{ manualT=v; }};
+if(!MANUAL) requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

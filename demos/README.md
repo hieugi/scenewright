@@ -9,6 +9,7 @@ back into the skills. Each demo is live at `https://hieugi.github.io/scenewright
 | [01](01-sky-flight-sunset/) | Sky flight at sunset (WebGL2, one file) | procedural, director | Temporal stability beats detail; keep the approved look when optimizing; variants without breaking the baseline |
 | [02](02-game-sfx-pack/) | Six 2D game sound effects (Web Audio) | procedural | Synthesized SFX recipes, seamless loops, auditioning with blind A/B listening |
 | [03](03-moss-brick-rusted-steel/) | Mossy brick and rusted, peeling steel (Three.js) | procedural → materials | Cause-driven weathering, physical values, why the materials skill was split out |
+| [04](04-daisy-field/) | Daisy field in the wind, insects | procedural, director | Observe the real plant first, darkness under the canopy, layered motion, moments that happen in view |
 
 ## Layout of a demo
 

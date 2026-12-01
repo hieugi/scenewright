@@ -24,6 +24,7 @@ run in the browser; a laptop with an integrated GPU is the target.
 </tr>
 <tr>
 <td><a href="https://hieugi.github.io/scenewright/03-moss-brick-rusted-steel/"><img src="demos/03-moss-brick-rusted-steel/screenshot.jpg" alt="Mossy brick wall and rusted painted steel"></a><br><b>03 · Mossy brick and rusted steel</b><br>Procedural materials with moss and rust. <a href="demos/03-moss-brick-rusted-steel/">notes</a></td>
+<td><a href="https://hieugi.github.io/scenewright/04-daisy-field/"><img src="demos/04-daisy-field/screenshot.jpg" alt="A field of daisies in the wind"></a><br><b>04 · Daisy field</b><br>Plants, wind and insects. <a href="demos/04-daisy-field/">notes</a></td>
 </tr>
 </table>
 
