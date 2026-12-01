@@ -1,0 +1,681 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mossy Brick and Rusted Steel</title>
+<!--
+  Two PBR materials generated entirely in code for Three.js (no image files):
+    - createMossyBrickMaterial  : old brick wall covered in moss
+    - createRustyPaintedSteelMaterial : rusted steel plate with peeling paint
+  The library lives in <script type="text/plain" id="procmat-src"> below: copy that whole block into
+  a procedural-materials.js file (or press the "Download procedural-materials.js" button), then import it into your scene.
+  Three.js pinned to 0.170.0 via CDN (import map).
+  URL: ?az=<deg>&el=<deg>&cam=0..3&res=512|1024|2048&view=full|albedo|normal|rough|metal|ao|height&spin=1&ui=0
+-->
+<style>
+  :root { --bg:#0e1013; --panel:rgba(18,20,24,.86); --fg:#e6e3dc; --mut:#9a978f; --acc:#d9a35b; --line:rgba(255,255,255,.09); }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--fg); font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif; overflow:hidden; }
+  canvas#c { display:block; width:100vw; height:100vh; touch-action:none; }
+  #load { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; background:var(--bg); z-index:10; transition:opacity .4s; }
+  #load .bar { width:240px; height:3px; background:#24272c; overflow:hidden; border-radius:2px; }
+  #load .bar i { display:block; width:40%; height:100%; background:var(--acc); animation:slide 1.1s ease-in-out infinite; }
+  @keyframes slide { from { transform:translateX(-100%); } to { transform:translateX(250%); } }
+  #load .msg { color:var(--mut); }
+  #ui { position:fixed; top:12px; right:12px; width:270px; max-height:calc(100vh - 24px); overflow:auto; background:var(--panel);
+        border:1px solid var(--line); border-radius:10px; padding:10px 12px; backdrop-filter:blur(6px); }
+  #ui h1 { font-size:14px; margin:0 0 2px; font-weight:600; }
+  #ui h2 { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--acc); margin:12px 0 4px; font-weight:600; }
+  #ui .hint { color:var(--mut); font-size:12px; margin:0 0 4px; }
+  #ui label { display:grid; grid-template-columns:96px 1fr 38px; align-items:center; gap:6px; margin:3px 0; color:#cfcac0; }
+  #ui label.row2 { grid-template-columns:96px 1fr; }
+  #ui input[type=range] { width:100%; accent-color:var(--acc); }
+  #ui output { text-align:right; color:var(--mut); font-variant-numeric:tabular-nums; }
+  #ui select, #ui button, #ui input[type=color] { background:#23262b; color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:4px 6px; font:inherit; }
+  #ui input[type=color] { padding:0; height:24px; width:100%; }
+  #ui button { cursor:pointer; width:100%; margin-top:6px; }
+  #ui button:hover { border-color:var(--acc); }
+  #stats { margin-top:10px; color:var(--mut); font-size:11px; font-variant-numeric:tabular-nums; white-space:pre-line; }
+  #toggle { position:fixed; top:12px; right:12px; display:none; z-index:2; background:var(--panel); color:var(--fg); border:1px solid var(--line); border-radius:8px; padding:6px 10px; cursor:pointer; }
+  @media (max-width:640px) { #ui { width:auto; left:12px; max-height:45vh; } }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="load"><div class="bar"><i></i></div><div class="msg">Baking materials on the GPU…</div></div>
+<button id="toggle">Control panel</button>
+<div id="ui">
+  <h1>Mossy brick · Rusted steel, peeling paint</h1>
+  <p class="hint">Drag: orbit the camera. <b>Shift + drag</b>: rotate the light. All textures are generated in code.</p>
+
+  <h2>Light</h2>
+  <label>Azimuth <input id="az" type="range" min="0" max="360" step="1"><output></output></label>
+  <label>Elevation <input id="el" type="range" min="2" max="88" step="1"><output></output></label>
+  <label>Intensity <input id="li" type="range" min="0" max="8" step="0.1"><output></output></label>
+  <label>Environment <input id="env" type="range" min="0" max="2" step="0.05"><output></output></label>
+  <label>Exposure <input id="exp" type="range" min="0.3" max="2.5" step="0.05"><output></output></label>
+  <label class="row2">Spin light <input id="spin" type="checkbox"></label>
+  <label class="row2">View channel
+    <select id="view">
+      <option value="full">Full (PBR)</option><option value="albedo">Albedo</option><option value="normal">Normal</option>
+      <option value="rough">Roughness</option><option value="metal">Metalness</option><option value="ao">AO</option><option value="height">Height</option>
+    </select></label>
+
+  <h2>Mossy brick wall</h2>
+  <label>Moss <input id="b_moss" type="range" min="0" max="1" step="0.01"><output></output></label>
+  <label>Age, dirt <input id="b_dirt" type="range" min="0" max="1" step="0.01"><output></output></label>
+  <label>Seed <input id="b_seed" type="range" min="1" max="999" step="1"><output></output></label>
+
+  <h2>Rusted steel, peeling paint</h2>
+  <label>Damage <input id="s_damage" type="range" min="0" max="1" step="0.01"><output></output></label>
+  <label>Rust <input id="s_rust" type="range" min="0" max="1" step="0.01"><output></output></label>
+  <label>Seed <input id="s_seed" type="range" min="1" max="999" step="1"><output></output></label>
+  <label class="row2">Paint color <input id="s_paint" type="color"></label>
+
+  <h2>Bake</h2>
+  <label class="row2">Resolution
+    <select id="res"><option>512</option><option>1024</option><option>2048</option></select></label>
+  <button id="dl">Download procedural-materials.js</button>
+  <button id="hide">Hide panel</button>
+  <div id="stats"></div>
+</div>
+
+<!-- ============================================================================================
+     REUSABLE LIBRARY — procedural-materials.js (ES module, depends only on 'three' >= r163)
+     Copy this block's contents into a .js file. The demo page loads this exact block via a Blob URL.
+     ============================================================================================ -->
+<script type="text/plain" id="procmat-src">
+// procedural-materials.js — two code-generated PBR materials for Three.js (no image files).
+// Written for scenewright; free to use. Tested with three@0.170.0.
+//
+//   import { createMossyBrickMaterial, createRustyPaintedSteelMaterial, withRepeat, repeatFor } from './procedural-materials.js';
+//   const brick = createMossyBrickMaterial(renderer, { moss: 0.6, seed: 7 });    // 1 tile = 1.8 m
+//   const steel = createRustyPaintedSteelMaterial(renderer, { damage: 0.6 });    // 1 tile = 1.0 m
+//   wall.material = withRepeat(brick, ...repeatFor(brick, 2.7, 1.8));   // wall 2.7 m x 1.8 m -> repeat 1.5 x 1
+//
+// Each material is a regular MeshStandardMaterial: map (sRGB), aoMap/roughnessMap/metalnessMap (one shared
+// ORM texture: R=AO, G=roughness, B=metalness), normalMap (OpenGL, +Y up), displacementMap (R = height, off by default).
+// Seamless textures (all noise is periodic over the tile), with mipmaps and anisotropy.
+// Baked once on the GPU (WebGL2): 1 height pass, 1 albedo pass, 1 ORM pass, 1 Sobel normal pass; read back to the CPU as
+// DataTexture, so render targets are freed at once and textures can be cloned (per-object repeat).
+import * as THREE from 'three';
+
+export const BRICK_DEFAULTS = Object.freeze({
+  seed: 7, resolution: 1024, moss: 0.55, dirt: 0.6,
+  tileSize: 1.8,      // meters per tile (8 bricks x 24 courses, brick 21.5 x 6.5 cm, mortar joint ~1 cm)
+  depth: 0.03,        // meters: max height difference in height (mortar recessed ~1.5–2 cm) -> normal slope
+  normalScale: 1.0,
+});
+export const STEEL_DEFAULTS = Object.freeze({
+  seed: 11, resolution: 1024, damage: 0.6, rust: 0.65,
+  paint: '#2e4e4b',   // topcoat color (sRGB)
+  primer: '#5e2a1c',  // red-oxide anti-rust primer
+  tileSize: 1.0, depth: 0.008, normalScale: 1.0,
+});
+
+// ---------------------------------------------------------------------------------------------
+// Shared GLSL: PCG3D hash, PERIODIC gradient noise / fbm / Voronoi (param per = cells per period).
+// bake pass uv lies in [0,1) = exactly one tile; all frequencies are integers, so the left edge matches the right.
+const COMMON = /* glsl */`
+precision highp float; precision highp int;
+uniform float uSeed; uniform int uOut; uniform vec4 uP; uniform vec3 uC0; uniform vec3 uC1;
+in vec2 vUv; layout(location = 0) out vec4 outColor;
+uvec3 pcg3d(uvec3 v){ v = v*1664525u + 1013904223u; v.x += v.y*v.z; v.y += v.z*v.x; v.z += v.x*v.y;
+  v ^= v >> 16u; v.x += v.y*v.z; v.y += v.z*v.x; v.z += v.x*v.y; return v; }
+vec3 hash3(vec2 c){ uvec3 u = pcg3d(uvec3(uvec2(ivec2(floor(c)) + 65536), uint(uSeed)));
+  return vec3(u) * (1.0/4294967295.0); }
+vec2 grd(vec2 c, vec2 per, float salt){ float a = hash3(mod(c, per) + salt*131.0).x * 6.2831853; return vec2(cos(a), sin(a)); }
+float gnoise(vec2 p, vec2 per, float salt){
+  vec2 i = floor(p), f = p - i; vec2 u = f*f*f*(f*(f*6.0 - 15.0) + 10.0);
+  float a = dot(grd(i, per, salt), f), b = dot(grd(i + vec2(1,0), per, salt), f - vec2(1,0));
+  float c = dot(grd(i + vec2(0,1), per, salt), f - vec2(0,1)), d = dot(grd(i + vec2(1,1), per, salt), f - vec2(1,1));
+  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y); }
+// periodic fbm: freq is an integer vec2 (allows stretching one axis: vec2(64,2) = vertical streaks)
+float fbm(vec2 uv, vec2 freq, int oct, float salt){
+  float s = 0.0, a = 0.5, w = 0.0; vec2 f = freq;
+  for (int i = 0; i < 8; i++){ if (i >= oct) break; s += a*gnoise(uv*f, f, salt + float(i)*7.0); w += a; a *= 0.5; f *= 2.0; }
+  return 0.5 + 0.9*s/w; }
+// periodic Voronoi: (F1, F2, nearest cell id)
+vec3 voro(vec2 uv, vec2 freq, float salt){
+  vec2 p = uv*freq, i = floor(p), f = p - i; float F1 = 9.0, F2 = 9.0, id = 0.0;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++){
+    vec2 g = vec2(x, y); vec3 h = hash3(mod(i + g, freq) + salt*131.0); vec2 d = g + h.xy - f; float dd = dot(d, d);
+    if (dd < F1){ F2 = F1; F1 = dd; id = h.z; } else if (dd < F2) F2 = dd; }
+  return vec3(sqrt(F1), sqrt(F2), id); }
+float lum(vec3 c){ return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+vec3 L(float r, float g, float b){ return pow(vec3(r, g, b), vec3(2.2)); }   // input sRGB color, compute in linear
+struct S { vec3 alb; float h; float ao; float rough; float metal; };
+`;
+
+const MAIN = /* glsl */`
+vec3 toSRGB(vec3 c){ c = clamp(c, 0.0, 1.0);
+  return mix(c*12.92, 1.055*pow(c, vec3(1.0/2.4)) - 0.055, step(vec3(0.0031308), c)); }
+void main(){
+  S s = surf(vUv);
+  if (uOut == 0) outColor = vec4(toSRGB(s.alb), 1.0);
+  else if (uOut == 1) outColor = vec4(clamp(s.ao, 0.0, 1.0), clamp(s.rough, 0.04, 1.0), clamp(s.metal, 0.0, 1.0), 1.0);
+  else { float h = floor(clamp(s.h, 0.0, 1.0)*65535.0 + 0.5); float hi = floor(h/256.0);
+         outColor = vec4(hi/255.0, (h - hi*256.0)/255.0, 0.0, 1.0); }   // 16-bit height in two 8-bit channels
+}`;
+
+// ---------------------------------------------------------------------------------------------
+// OLD MOSSY BRICK. uP = (moss, dirt, -, -)
+const BRICK = /* glsl */`
+S surf(vec2 uv){
+  const vec2 GRID = vec2(8.0, 24.0);          // one tile: 8 bricks x 24 courses (even course count so the half-brick offset still tiles)
+  const vec2 MODU = vec2(0.225, 0.075);       // brick + joint module, meters
+  float moss = uP.x, dirt = uP.y;
+  vec2 w = vec2(fbm(uv, vec2(6), 3, 1.0), fbm(uv, vec2(6), 3, 2.0)) - 0.5;
+  vec2 p = uv*GRID + w*vec2(0.08, 0.12);      // courses wave slightly, not ruler-straight
+  float row = floor(p.y);
+  p.x += 0.5*mod(row, 2.0);                   // odd courses offset by half a brick
+  vec2 cell = floor(p), f = p - cell;
+  vec2 cid = vec2(mod(cell.x, GRID.x), mod(row, GRID.y));
+  vec3 h = hash3(cid + 400.0), h2 = hash3(cid + 900.0);
+
+  // rounded-box SDF of the brick, in meters; chipped edges via noise
+  vec2 q = (f - 0.5)*MODU;
+  float mortar = 0.0042 + 0.0026*fbm(uv, vec2(48), 3, 3.0);
+  float r = 0.003 + 0.005*h.y;
+  vec2 qq = abs(q) - (MODU*0.5 - mortar - r);
+  float d = length(max(qq, 0.0)) + min(max(qq.x, qq.y), 0.0) - r;
+  float edgeN = fbm(uv, vec2(128), 4, 4.0);
+  d += (edgeN - 0.5)*0.007;
+  vec3 ch = voro(uv, vec2(80, 240), 5.0);     // large corner chips in a few places
+  d += 0.004*(1.0 - smoothstep(0.0, 0.35, ch.x))*step(0.8, ch.z);
+  float inside = smoothstep(0.0007, -0.0007, d);
+  float bevel = smoothstep(0.0, -0.008, d);   // brick edges rounded ~8 mm
+
+  // brick face
+  float grain = fbm(uv, vec2(96), 5, 6.0);
+  float pits = smoothstep(0.68, 0.78, fbm(uv, vec2(300), 3, 7.0));
+  float spall = smoothstep(0.56, 0.60, fbm(uv + h.xy, vec2(20), 4, 8.0))*step(0.75, h2.y);   // spalled brick faces
+  float brickH = 0.62 + h.z*0.10 + (q.x/MODU.x)*(h2.x - 0.5)*0.10 + (grain - 0.5)*0.10 - pits*0.07 - spall*0.14;
+  float mortarG = fbm(uv, vec2(192), 4, 9.0);
+  float mortarH = 0.10 + 0.12*mortarG;
+  float hgt = mix(mortarH, brickH, bevel*inside);
+
+  // brick color: 3 red-brown tones, occasional dark overfired or faded bricks
+  vec3 c1 = L(0.43, 0.23, 0.17), c2 = L(0.51, 0.30, 0.22), c3 = L(0.37, 0.20, 0.16);
+  vec3 bc = mix(mix(c1, c2, smoothstep(0.3, 0.7, h.x)), c3, smoothstep(0.75, 0.95, h.x));
+  if (h2.z > 0.95) bc = L(0.27, 0.16, 0.13);
+  else if (h2.z < 0.05) bc = L(0.55, 0.42, 0.34);
+  bc *= 0.74 + 0.5*fbm(uv, vec2(32), 4, 10.0);
+  bc *= 1.0 - 0.30*smoothstep(0.62, 0.78, fbm(uv, vec2(256), 2, 11.0));     // dark spots
+  bc *= 0.85 + 0.15*grain;
+  bc = mix(bc, bc*vec3(1.25, 1.12, 1.0), spall);                             // exposed brick core is lighter
+  vec3 mc = L(0.58, 0.55, 0.49)*(0.65 + 0.45*mortarG);
+  vec3 col = mix(mc, bc, inside);
+
+  // age: soot patches, vertical water streaks, white efflorescence spreading from the mortar
+  float soot = smoothstep(0.38, 0.72, fbm(uv, vec2(3), 5, 12.0))*dirt;
+  float streak = smoothstep(0.50, 0.72, fbm(uv, vec2(48, 3), 4, 13.0))*dirt;
+  float salts = smoothstep(0.58, 0.78, fbm(uv, vec2(8, 4), 5, 14.0))*smoothstep(-0.022, 0.002, d)*dirt;
+  col *= 1.0 - 0.50*soot;
+  col *= 1.0 - 0.35*streak;
+  col *= 1.0 - 0.25*dirt*(1.0 - smoothstep(0.3, 0.7, grain))*inside;               // dust caught in the pores
+  col = mix(col, L(0.74, 0.73, 0.68), salts*0.5);
+
+  float ao = mix(0.68, 1.0, smoothstep(0.12, 0.62, hgt)) * (1.0 - 0.25*pits);
+  float rough = mix(0.95, 0.80 + 0.12*grain, inside) - 0.12*streak;
+
+  // MOSS: grows in clusters (zones), favoring mortar joints and brick top edges (where water collects); heavy moss spills onto brick faces
+  vec2 zw = (vec2(fbm(uv, vec2(3), 4, 23.0), fbm(uv, vec2(3), 4, 24.0)) - 0.5)*0.35;   // warp the mask so patches do not form an X shape
+  float zone = smoothstep(0.36, 0.72, fbm(uv + zw, vec2(3), 5, 15.0)*0.7 + fbm(uv - zw, vec2(7), 4, 25.0)*0.3);
+  float fine = fbm(uv, vec2(120), 4, 16.0);
+  float tuft = fbm(uv, vec2(300), 3, 17.0);
+  float jointP = smoothstep(-0.016, 0.001, d);
+  float topEdge = smoothstep(0.15, 0.5, q.y/MODU.y)*(1.0 - inside*0.3);
+  float mv = zone*0.95 + (moss - 0.5)*0.7 + jointP*0.26 + topEdge*0.10 + (fine - 0.5)*0.55 + (tuft - 0.5)*0.18;
+  float m = smoothstep(0.76, 0.84, mv)*step(0.001, moss);
+  vec3 cv = voro(uv, vec2(180), 19.0);                                       // moss grows as small round cushions
+  float dome = sqrt(max(1.0 - cv.x*cv.x*1.6, 0.0));
+  float mossH = 0.40 + 0.22*dome + 0.22*fine + 0.08*tuft;
+  vec3 mcol = mix(L(0.09, 0.15, 0.035), L(0.27, 0.37, 0.08), clamp(smoothstep(0.35, 0.75, fine)*0.6 + dome*0.5, 0.0, 1.0));
+  mcol = mix(mcol, L(0.42, 0.47, 0.12), smoothstep(0.62, 0.80, tuft)*0.5);   // bright tips
+  float hue = fbm(uv, vec2(10), 3, 26.0);
+  mcol = mix(mcol, mcol*vec3(1.25, 1.1, 0.6), smoothstep(0.5, 0.75, hue)*0.7); // patches shifting to olive yellow
+  mcol *= mix(0.75, 1.1, smoothstep(0.3, 0.7, fbm(uv, vec2(20), 3, 27.0)));
+  float mEdge = smoothstep(0.76, 0.79, mv)*(1.0 - smoothstep(0.79, 0.83, mv));
+  mcol = mix(mcol, L(0.30, 0.27, 0.12), mEdge*0.6);                          // dry, browning cluster edges
+  col = mix(col, mcol, m);
+  hgt = mix(hgt, max(hgt, mossH), m);
+  rough = mix(rough, 0.97, m);
+  ao = mix(ao, ao*(0.7 + 0.3*fine), m);
+
+  // lichen: round gray-green spots on brick faces
+  vec3 lv = voro(uv, vec2(36), 18.0);
+  float lich = (1.0 - smoothstep(0.10, 0.22, lv.x + (fine - 0.5)*0.35))*step(0.88, lv.z)*inside*(1.0 - m)*smoothstep(0.0, 0.3, moss)*zone;
+  col = mix(col, L(0.50, 0.52, 0.42), lich*0.55);
+  hgt += lich*0.015; rough = mix(rough, 0.9, lich);
+
+  return S(col, hgt, ao, rough, 0.0);
+}`;
+
+// ---------------------------------------------------------------------------------------------
+// RUSTED STEEL WITH PEELING PAINT. uP = (damage, rust, -, -), uC0 = topcoat color (linear), uC1 = primer
+// Layers: bare steel (metal) -> rust -> red-oxide primer -> topcoat. Damage clusters in zones; most of the plate stays clean.
+const STEEL = /* glsl */`
+float scratches(vec2 uv, vec2 freq, float baseA, float spread, float salt){
+  vec2 p = uv*freq, i = floor(p), f = p - i; float m = 0.0;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++){
+    vec2 g = vec2(x, y); vec2 c0 = mod(i + g, freq);
+    vec3 a = hash3(c0 + salt*131.0), b = hash3(c0 + salt*131.0 + 7.0);
+    if (a.z > 0.14) continue;
+    float ang = baseA + (b.z - 0.5)*spread; vec2 dir = vec2(cos(ang), sin(ang));
+    float hl = 0.25 + 0.9*b.x; vec2 pd = f - (g + a.xy);
+    float t = clamp(dot(pd, dir), -hl, hl); float dist = length(pd - dir*t);
+    float wd = (0.6 + 1.4*b.y)/(1024.0/freq.x);       // 0.6–2 px at 1024
+    float s = 1.0 - smoothstep(wd*0.5, wd, dist);
+    m = max(m, s*smoothstep(hl, hl*0.5, abs(t))*(0.45 + 0.55*b.z)); }
+  return m; }
+float peelField(vec2 uv, float zone, int oct){
+  vec2 wp = uv + (vec2(fbm(uv, vec2(5), 3, 4.0), fbm(uv, vec2(5), 3, 5.0)) - 0.5)*0.07;
+  return fbm(wp, vec2(9), oct, 6.0)*0.62 + zone*0.62; }
+S surf(vec2 uv){
+  float dmg = uP.x, rst = uP.y;
+  float brush = fbm(uv, vec2(2, 300), 3, 1.0);                 // rolling/brushing grain along the horizontal axis
+  float mill = fbm(uv, vec2(6), 5, 2.0);                       // faint mill scale
+  vec3 steel = L(0.50, 0.50, 0.52)*(0.82 + 0.3*brush)*mix(0.6, 1.0, mill);
+
+  float zoneN = fbm(uv, vec2(2), 5, 3.0);
+  float zone = smoothstep(0.66 - 0.36*dmg, 0.86 - 0.30*dmg, zoneN);
+  float P = peelField(uv, zone, 6);
+  float t1 = 0.86 - 0.10*dmg, t2 = t1 + 0.018 + 0.07*fbm(uv, vec2(7), 3, 20.0);                 // thresholds for losing topcoat / losing primer
+  float hi = fbm(uv, vec2(64), 3, 8.0);
+  vec3 cv = voro(uv, vec2(36, 20), 7.0);                      // small paint flakes, stretched horizontally
+  float cr = 0.06 + 0.34*pow(hash3(vec2(cv.z*997.0, 3.0)).x, 2.0);
+  float chipS = (1.0 - smoothstep(cr - 0.04, cr, cv.x + (hi - 0.5)*0.35))*step(1.0 - (0.01 + 0.45*smoothstep(0.2, 0.7, zone))*dmg, cv.z);
+  float topGone = max(smoothstep(t1, t1 + 0.006, P), chipS);
+  float primGone = max(smoothstep(t2, t2 + 0.006, P), chipS*step(0.55, fract(cv.z*13.0)));
+
+  // scratches in two directions, broken, only in moderately damaged areas
+  float sbreak = smoothstep(0.42, 0.62, fbm(uv, vec2(32), 3, 9.0));
+  float scr = max(scratches(uv, vec2(12), 0.35, 0.5, 10.0), scratches(uv, vec2(16), 2.1, 0.6, 11.0)*0.8);
+  scr *= sbreak*clamp(zone*1.5 + 0.25, 0.0, 1.0)*smoothstep(0.0, 0.3, dmg)*(1.0 - topGone);
+
+  // rust on bare steel: soft grainy patches
+  float rn = fbm(uv, vec2(24), 5, 12.0), rh = fbm(uv, vec2(96), 4, 13.0);
+  float rustM = clamp(smoothstep(0.62 - 0.5*rst, 0.76 - 0.5*rst, rn + (rh - 0.5)*0.3)*(0.55 + 0.45*rh) + rst*0.55, 0.0, 1.0);
+  vec3 rustC = mix(L(0.19, 0.09, 0.045), L(0.47, 0.24, 0.09), smoothstep(0.3, 0.75, rh));
+  rustC = mix(rustC, L(0.60, 0.40, 0.17), smoothstep(0.58, 0.85, rn)*0.6);
+  vec3 bare = mix(steel, rustC, rustM);
+
+  // topcoat: faded, dirty in patches; rust stain halos and paint blisters around peeling
+  float grime = fbm(uv, vec2(8), 5, 14.0);
+  vec3 paint = uC0*(0.9 + 0.16*fbm(uv, vec2(48), 4, 15.0))*mix(1.0, 0.82, smoothstep(0.5, 0.8, grime));
+  paint *= 1.0 - 0.18*smoothstep(0.5, 0.75, fbm(uv, vec2(40, 2), 4, 22.0))*smoothstep(0.4, 0.7, grime);   // vertical grime streaks
+  paint = mix(paint, vec3(lum(paint))*1.05, 0.2*smoothstep(0.4, 0.8, fbm(uv, vec2(3), 4, 21.0)));   // fading in patches
+  float halo = smoothstep(t1 - 0.08, t1, P)*(1.0 - topGone);
+  float blist = (1.0 - smoothstep(0.15, 0.42, voro(uv, vec2(70), 16.0).x))*halo*rst;
+  paint = mix(paint, mix(paint, rustC, 0.55), halo*0.75*rst);
+  vec3 primer = uC1*(0.85 + 0.3*rh);
+  vec3 col = mix(mix(paint, primer, topGone), bare, primGone);
+  col = mix(col, steel*0.7, scr*0.4);
+
+  // rust streaks running down from openings (v points up): probe the peel field at points above
+  float run = 0.0;
+  for (int k = 1; k <= 10; k++){ float dy = float(k)*0.02;
+    float Pk = peelField(uv + vec2(0.0, dy), zone, 3);
+    run = max(run, smoothstep(t1, t1 + 0.05, Pk)*(1.0 - float(k)/11.0)); }
+  float streak = fbm(uv, vec2(90, 2), 3, 17.0);
+  run *= smoothstep(0.36, 0.62, streak)*rst*(1.0 - primGone);
+  col = mix(col, mix(L(0.40, 0.19, 0.07), rustC, 0.4), run*0.85);
+
+  // height: topcoat > primer > steel; rust is rough and pitted; paint edges curl slightly
+  float hSteel = 0.20 + 0.02*brush;
+  float pitR = smoothstep(0.68, 0.82, fbm(uv, vec2(140), 2, 18.0));
+  float hRust = 0.22 + 0.12*rh - 0.10*pitR;
+  float hPaint = 0.62 + 0.02*fbm(uv, vec2(40), 3, 19.0) + 0.10*blist;
+  float lift = smoothstep(t1 - 0.015, t1, P)*(1.0 - topGone)*0.12;
+  float hgt = mix(mix(hPaint + lift, 0.46, topGone), mix(hSteel, hRust, rustM), primGone) - scr*0.06 + run*0.015;
+
+  float metal = primGone*(1.0 - rustM) + scr*0.5;
+  float rough = mix(mix(0.40 + 0.28*grime + 0.15*halo, 0.72, topGone), mix(0.30 + 0.12*brush, 0.92, rustM), primGone);
+  rough = mix(rough, 0.28, scr); rough = mix(rough, 0.85, run*0.6);
+  float ao = 1.0 - 0.28*primGone*(1.0 - smoothstep(0.2, 0.4, hgt)) - 0.2*pitR*primGone;
+  return S(col, hgt, ao, rough, metal);
+}`;
+
+// ---------------------------------------------------------------------------------------------
+const VERT = /* glsl */`in vec3 position; in vec2 uv; out vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+const NORMAL = /* glsl */`
+precision highp float; precision highp int;
+uniform sampler2D uH; uniform int uN; uniform float uK; in vec2 vUv; layout(location = 0) out vec4 outColor;
+float H(ivec2 c){ c = (c % uN + uN) % uN; vec4 t = texelFetch(uH, c, 0); return (t.r*255.0*256.0 + t.g*255.0)/65535.0; }
+void main(){
+  ivec2 c = ivec2(gl_FragCoord.xy);
+  float l = H(c + ivec2(-1, 0)), r = H(c + ivec2(1, 0)), d = H(c + ivec2(0, -1)), u = H(c + ivec2(0, 1));
+  float lu = H(c + ivec2(-1, 1)), ru = H(c + ivec2(1, 1)), ld = H(c + ivec2(-1, -1)), rd = H(c + ivec2(1, -1));
+  float gx = ((r - l)*2.0 + (ru - lu) + (rd - ld))/8.0;      // Sobel: dh/dx theo texel
+  float gy = ((u - d)*2.0 + (ru - rd) + (lu - ld))/8.0;
+  vec3 n = normalize(vec3(-gx*uK, -gy*uK, 1.0));
+  outColor = vec4(n*0.5 + 0.5, 1.0);
+}`;
+
+const SURF = { brick: BRICK, steel: STEEL };
+const _cache = new Map();
+
+function linearColor(hex) { const c = new THREE.Color(hex); return new THREE.Vector3(c.r, c.g, c.b); } // Color converts sRGB -> linear itself
+
+/** Bake the PBR maps for kind = 'brick' | 'steel'. Returns { map, orm, normal, height, ms, bytes }. */
+export function bakeTextures(renderer, kind, params) {
+  const t0 = performance.now();
+  const N = params.resolution | 0;
+  const rtOpts = { type: THREE.UnsignedByteType, format: THREE.RGBAFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter,
+                   depthBuffer: false, generateMipmaps: false };
+  const rtH = new THREE.WebGLRenderTarget(N, N, rtOpts), rt = new THREE.WebGLRenderTarget(N, N, rtOpts);
+  const surfMat = new THREE.RawShaderMaterial({
+    glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: COMMON + SURF[kind] + MAIN, depthTest: false, depthWrite: false,
+    uniforms: {
+      uSeed: { value: params.seed }, uOut: { value: 0 },
+      uP: { value: kind === 'brick' ? new THREE.Vector4(params.moss, params.dirt, 0, 0) : new THREE.Vector4(params.damage, params.rust, 0, 0) },
+      uC0: { value: linearColor(params.paint || '#ffffff') }, uC1: { value: linearColor(params.primer || '#ffffff') },
+    } });
+  const normMat = new THREE.RawShaderMaterial({
+    glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: NORMAL, depthTest: false, depthWrite: false,
+    uniforms: { uH: { value: rtH.texture }, uN: { value: N }, uK: { value: params.depth / (params.tileSize / N) } } });
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), surfMat); quad.frustumCulled = false;
+  const scene = new THREE.Scene(); scene.add(quad); const cam = new THREE.OrthographicCamera();
+  const prev = renderer.getRenderTarget();
+  const read = (target) => { const b = new Uint8Array(N * N * 4); renderer.readRenderTargetPixels(target, 0, 0, N, N, b); return b; };
+  const pass = (out, target) => { surfMat.uniforms.uOut.value = out; renderer.setRenderTarget(target); renderer.render(scene, cam); };
+  pass(2, rtH); const hBuf = read(rtH);
+  pass(0, rt); const aBuf = read(rt);
+  pass(1, rt); const oBuf = read(rt);
+  quad.material = normMat; renderer.setRenderTarget(rt); renderer.render(scene, cam); const nBuf = read(rt);
+  renderer.setRenderTarget(prev);
+  rtH.dispose(); rt.dispose(); surfMat.dispose(); normMat.dispose(); quad.geometry.dispose();
+
+  const aniso = renderer.capabilities.getMaxAnisotropy();
+  const tex = (buf, srgb, name) => {
+    const t = new THREE.DataTexture(buf, N, N, THREE.RGBAFormat, THREE.UnsignedByteType);
+    t.name = `${kind}.${name}`; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true;
+    t.anisotropy = Math.min(8, aniso); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.needsUpdate = true; return t;
+  };
+  return { map: tex(aBuf, true, 'albedo'), orm: tex(oBuf, false, 'orm'), normal: tex(nBuf, false, 'normal'), height: tex(hBuf, false, 'height'),
+           ms: performance.now() - t0, bytes: 4 * N * N * 4 * 4 / 3 };
+}
+
+function makeMaterial(renderer, kind, params) {
+  const key = kind + JSON.stringify(params);
+  let t = _cache.get(key);
+  if (!t) { t = bakeTextures(renderer, kind, params); _cache.set(key, t); }
+  const m = new THREE.MeshStandardMaterial({
+    name: kind === 'brick' ? 'MossyBrick' : 'RustyPaintedSteel',
+    map: t.map, aoMap: t.orm, roughnessMap: t.orm, metalnessMap: t.orm, normalMap: t.normal,
+    normalScale: new THREE.Vector2(params.normalScale, params.normalScale),
+    displacementMap: t.height, displacementScale: 0, displacementBias: 0,
+    roughness: 1, metalness: 1,           // multiplied by the maps (G = roughness, B = metalness)
+  });
+  m.userData.procedural = { kind, params: { ...params }, textures: t, depth: params.depth, tileSize: params.tileSize };
+  return m;
+}
+
+/** Old brick wall covered in moss. opts: seed, resolution, moss 0..1, dirt 0..1, tileSize (m), depth (m), normalScale. */
+export function createMossyBrickMaterial(renderer, opts = {}) { return makeMaterial(renderer, 'brick', { ...BRICK_DEFAULTS, ...opts }); }
+
+/** Rusted steel with peeling paint. opts: seed, resolution, damage 0..1, rust 0..1, paint '#hex', primer '#hex', tileSize, depth, normalScale. */
+export function createRustyPaintedSteelMaterial(renderer, opts = {}) { return makeMaterial(renderer, 'steel', { ...STEEL_DEFAULTS, ...opts }); }
+
+/** Copy of a material with its own repeat (shares texture data on the GPU); offset shifts the texture so two objects do not look identical. Compute: repeat = object size (m) / tileSize.
+ *  displacement (m) > 0 enables vertex displacement by height: only for finely subdivided meshes (e.g. PlaneGeometry(w, h, 300, 200)). */
+export function withRepeat(material, rx, ry = rx, displacement = 0, offsetX = 0, offsetY = 0) {
+  const m = material.clone();
+  const tc = (t) => { const c = t.clone(); c.repeat.set(rx, ry); c.offset.set(offsetX, offsetY); c.needsUpdate = false; return c; };
+  m.map = tc(material.map); const orm = tc(material.aoMap); m.aoMap = m.roughnessMap = m.metalnessMap = orm;
+  m.normalMap = tc(material.normalMap); m.displacementMap = tc(material.displacementMap);
+  m.displacementScale = displacement; m.displacementBias = -displacement * 0.5;
+  m.userData = { ...material.userData };
+  return m;
+}
+/** Compute repeat from real size: repeatFor(brick, 2.7, 1.8) -> [1.5, 1]. */
+export function repeatFor(material, widthM, heightM = widthM) {
+  const s = material.userData.procedural?.tileSize || 1; return [widthM / s, heightM / s];
+}
+/** Free the textures of one baked material (and all its withRepeat copies). */
+export function disposeMaterial(material) {
+  const P = material.userData.procedural; if (!P) return;
+  for (const [k, t] of _cache) if (t === P.textures) { for (const n of ['map', 'orm', 'normal', 'height']) t[n].dispose(); _cache.delete(k); }
+  material.dispose();
+}
+/** Free the textures of all baked materials (cache). */
+export function disposeAll() { for (const t of _cache.values()) for (const k of ['map', 'orm', 'normal', 'height']) t[k].dispose(); _cache.clear(); }
+</script>
+
+<!-- ============================================================================================
+     TRANG DEMO
+     ============================================================================================ -->
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const SRC = document.getElementById('procmat-src').textContent;
+const PM = await import(URL.createObjectURL(new Blob([SRC], { type: 'text/javascript' })));
+
+const Q = new URLSearchParams(location.search);
+const qn = (k, d) => (Q.has(k) ? Number(Q.get(k)) : d);
+const frame = () => new Promise(r => requestAnimationFrame(() => r()));
+const $ = (id) => document.getElementById(id);
+const loadMsg = document.querySelector('#load .msg');
+
+// ---------- renderer, camera ----------
+const canvas = $('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.setSize(innerWidth, innerHeight, false);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false;           // shadows update only when the light changes
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.05, 200);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.minDistance = 0.4; controls.maxDistance = 14; controls.maxPolarAngle = Math.PI * 0.495;
+const CAMS = [  // [position, target]
+  [[0.6, 1.55, 5.6], [0, 0.75, 0]],          // overview
+  [[-1.2, 1.05, 1.55], [-1.55, 0.95, -0.55]], // brick wall close-up
+  [[1.55, 0.95, 1.2], [1.25, 0.7, -0.45]],   // steel plate close-up
+  [[0.25, 0.75, 2.1], [0.05, 0.42, 0.85]],   // sphere + box
+];
+function setCam(i) { const [p, t] = CAMS[i] || CAMS[0]; camera.position.set(...p); controls.target.set(...t); controls.update(); }
+setCam(qn('cam', 0) | 0);
+
+// ---------- procedural environment (no HDR): sky gradient + a few softboxes so metal has something to reflect ----------
+function skyMaterial(boxes) {
+  return new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, uniforms: { uBoxes: { value: boxes ? 1 : 0 } },
+    vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p = projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position = p.xyww; }`,
+    fragmentShader: `varying vec3 vDir; uniform float uBoxes;
+      void main(){ vec3 d = normalize(vDir); float y = d.y;
+        vec3 top = vec3(0.32, 0.40, 0.52), hor = vec3(0.62, 0.58, 0.52), gnd = vec3(0.10, 0.095, 0.09);
+        vec3 c = y > 0.0 ? mix(hor, top, pow(y, 0.55)) : mix(hor*0.5, gnd, pow(-y, 0.4));
+        if (uBoxes > 0.5) {
+          c += vec3(5.0, 4.8, 4.5)*smoothstep(0.965, 0.975, dot(d, normalize(vec3(0.45, 0.75, 0.48))));
+          c += vec3(1.6, 1.7, 2.0)*smoothstep(0.06, 0.04, abs(d.y - 0.22))*smoothstep(-0.55, -0.7, d.x);
+        } else c *= 0.35;
+        gl_FragColor = vec4(c, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }` });
+}
+{
+  const envScene = new THREE.Scene();
+  envScene.add(new THREE.Mesh(new THREE.SphereGeometry(10, 64, 32), skyMaterial(true)));
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(envScene, 0.02).texture;
+  pmrem.dispose();
+  const bg = new THREE.Mesh(new THREE.SphereGeometry(90, 48, 24), skyMaterial(false)); bg.renderOrder = -1; bg.frustumCulled = false;
+  scene.add(bg);
+}
+
+// ---------- lights ----------
+const sun = new THREE.DirectionalLight(0xfff0dc, 3.2);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 0.5, far: 25 });
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
+sun.target.position.set(0, 0.6, 0); scene.add(sun, sun.target);
+const sunGizmo = new THREE.Mesh(new THREE.SphereGeometry(0.09, 16, 8), new THREE.MeshBasicMaterial({ color: 0xffe2b0 }));
+scene.add(sunGizmo);
+const light = { az: qn('az', 300), el: qn('el', 26) };
+function placeSun() {
+  const a = THREE.MathUtils.degToRad(light.az), e = THREE.MathUtils.degToRad(light.el);
+  const dir = new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
+  sun.position.copy(sun.target.position).addScaledVector(dir, 10);
+  sunGizmo.position.copy(sun.target.position).addScaledVector(dir, 4.2);
+  renderer.shadowMap.needsUpdate = true;
+}
+
+// ---------- shapes ----------
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: 0x3b3a38, roughness: 0.92 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+const WALL = [2.7, 1.8], PLATE = [1.5, 1.1, 0.03], SPH = 0.45, CUBE = 0.7;
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(WALL[0], WALL[1], 324, 216));
+wall.position.set(-1.6, WALL[1] / 2, -0.75); wall.rotation.y = 0.42;
+const plate = new THREE.Mesh(new THREE.BoxGeometry(...PLATE));
+plate.position.set(1.3, PLATE[1] / 2 + 0.01, -0.5); plate.rotation.set(-0.1, -0.38, 0);
+const sphere = new THREE.Mesh(new THREE.SphereGeometry(SPH, 128, 64)); sphere.position.set(0.45, SPH, 0.85);
+const cube = new THREE.Mesh(new THREE.BoxGeometry(CUBE, CUBE, CUBE)); cube.position.set(-0.55, CUBE / 2, 0.95); cube.rotation.y = 0.55;
+const objs = [wall, plate, sphere, cube];
+for (const o of objs) { o.castShadow = o.receiveShadow = true; scene.add(o); }
+
+// ---------- materials ----------
+const brickOpts = { seed: qn('bseed', 7), moss: qn('moss', 0.55), dirt: qn('dirt', 0.6), resolution: qn('res', 1024) };
+const steelOpts = { seed: qn('sseed', 11), damage: qn('damage', 0.6), rust: qn('rust', 0.65), paint: '#2e4e4b', resolution: qn('res', 1024) };
+let brick, steel, lastStats = {};
+function assign() {
+  const tB = brick.userData.procedural.tileSize, tS = steel.userData.procedural.tileSize;
+  wall.material = PM.withRepeat(brick, ...PM.repeatFor(brick, WALL[0], WALL[1]), 0.02);   // wall: 2 cm vertex displacement
+  cube.material = PM.withRepeat(brick, CUBE / tB, CUBE / tB, 0, 0.41, 0.29);
+  plate.material = PM.withRepeat(steel, PLATE[0] / tS, PLATE[1] / tS);
+  sphere.material = PM.withRepeat(steel, 2 * Math.PI * SPH / tS, Math.PI * SPH / tS, 0, 0.37, 0.53);
+  for (const o of objs) o.userData.full = o.material;
+  applyView(); renderer.shadowMap.needsUpdate = true;
+}
+function bakeBrick() { if (brick) PM.disposeMaterial(brick); const t = performance.now(); brick = PM.createMossyBrickMaterial(renderer, brickOpts); lastStats.brick = performance.now() - t; }
+function bakeSteel() { if (steel) PM.disposeMaterial(steel); const t = performance.now(); steel = PM.createRustyPaintedSteelMaterial(renderer, steelOpts); lastStats.steel = performance.now() - t; }
+
+// ---------- per-channel view ----------
+const chanMat = {};
+function channelMaterial(src, ch) {
+  const P = src.userData.procedural, tex = { albedo: src.map, normal: src.normalMap, height: src.displacementMap }[ch] || src.aoMap;
+  const idx = { albedo: 0, normal: 1, rough: 2, metal: 3, ao: 4, height: 5 }[ch];
+  return new THREE.ShaderMaterial({
+    uniforms: { uT: { value: tex }, uR: { value: tex.repeat }, uCh: { value: idx } },
+    vertexShader: `varying vec2 vUv; uniform vec2 uR; void main(){ vUv = uv*uR; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: `varying vec2 vUv; uniform sampler2D uT; uniform int uCh;
+      void main(){ vec4 t = texture2D(uT, vUv); vec3 c;
+        if (uCh == 0) c = t.rgb; else {
+          float v = uCh == 2 ? t.g : uCh == 3 ? t.b : uCh == 4 ? t.r : t.r + t.g/255.;
+          vec3 raw = uCh == 1 ? t.rgb : vec3(v); c = pow(raw, vec3(2.2)); }
+        gl_FragColor = vec4(c, 1.);
+        #include <colorspace_fragment>
+      }` });
+}
+let view = Q.get('view') || 'full';
+function applyView() {
+  for (const o of objs) {
+    if (o.userData.chan) { o.userData.chan.dispose(); o.userData.chan = null; }
+    if (view === 'full') o.material = o.userData.full;
+    else { o.userData.chan = channelMaterial(o.userData.full, view); o.material = o.userData.chan; }
+  }
+}
+
+// ---------- UI ----------
+const bind = (id, get, set, fmt = (v) => v) => {
+  const el = $(id), out = el.parentElement.querySelector('output');
+  el.value = get(); if (out) out.textContent = fmt(get());
+  el.addEventListener('input', () => { set(el.type === 'checkbox' ? el.checked : el.type === 'range' ? Number(el.value) : el.value); if (out) out.textContent = fmt(get()); });
+};
+let spin = Q.get('spin') === '1';
+bind('az', () => light.az, (v) => { light.az = v; placeSun(); }, (v) => Math.round(v) + '°');
+bind('el', () => light.el, (v) => { light.el = v; placeSun(); }, (v) => Math.round(v) + '°');
+bind('li', () => sun.intensity, (v) => (sun.intensity = v), (v) => v.toFixed(1));
+scene.environmentIntensity = qn('env', 0.7);
+bind('env', () => scene.environmentIntensity, (v) => (scene.environmentIntensity = v), (v) => v.toFixed(2));
+renderer.toneMappingExposure = qn('exp', 1.0);
+bind('exp', () => renderer.toneMappingExposure, (v) => (renderer.toneMappingExposure = v), (v) => v.toFixed(2));
+$('spin').checked = spin; $('spin').addEventListener('change', (e) => (spin = e.target.checked));
+$('view').value = view; $('view').addEventListener('change', (e) => { view = e.target.value; applyView(); });
+let rebakeTimer = 0, pending = new Set();
+function scheduleRebake(which) {
+  pending.add(which); clearTimeout(rebakeTimer);
+  rebakeTimer = setTimeout(() => {
+    if (pending.has('b') || pending.has('all')) bakeBrick();
+    if (pending.has('s') || pending.has('all')) bakeSteel();
+    pending.clear(); assign(); showStats(); }, 250);
+}
+const pct = (v) => Math.round(v * 100) + '%';
+bind('b_moss', () => brickOpts.moss, (v) => { brickOpts.moss = v; scheduleRebake('b'); }, pct);
+bind('b_dirt', () => brickOpts.dirt, (v) => { brickOpts.dirt = v; scheduleRebake('b'); }, pct);
+bind('b_seed', () => brickOpts.seed, (v) => { brickOpts.seed = v; scheduleRebake('b'); });
+bind('s_damage', () => steelOpts.damage, (v) => { steelOpts.damage = v; scheduleRebake('s'); }, pct);
+bind('s_rust', () => steelOpts.rust, (v) => { steelOpts.rust = v; scheduleRebake('s'); }, pct);
+bind('s_seed', () => steelOpts.seed, (v) => { steelOpts.seed = v; scheduleRebake('s'); });
+bind('s_paint', () => steelOpts.paint, (v) => { steelOpts.paint = v; scheduleRebake('s'); });
+bind('res', () => String(brickOpts.resolution), (v) => { brickOpts.resolution = steelOpts.resolution = Number(v); scheduleRebake('all'); });
+$('dl').addEventListener('click', () => {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([SRC], { type: 'text/javascript' }));
+  a.download = 'procedural-materials.js'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+});
+$('hide').addEventListener('click', () => { $('ui').style.display = 'none'; $('toggle').style.display = 'block'; });
+$('toggle').addEventListener('click', () => { $('ui').style.display = ''; $('toggle').style.display = 'none'; });
+if (Q.get('ui') === '0') { $('ui').style.display = 'none'; }
+
+// Shift + drag = rotate the light
+let lightDrag = null;
+canvas.addEventListener('pointerdown', (e) => { if (!e.shiftKey) return; lightDrag = { x: e.clientX, y: e.clientY, az: light.az, el: light.el };
+  controls.enabled = false; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointermove', (e) => { if (!lightDrag) return;
+  light.az = (lightDrag.az + (e.clientX - lightDrag.x) * 0.4 + 360) % 360;
+  light.el = THREE.MathUtils.clamp(lightDrag.el - (e.clientY - lightDrag.y) * 0.3, 2, 88);
+  $('az').value = light.az; $('el').value = light.el;
+  $('az').parentElement.querySelector('output').textContent = Math.round(light.az) + '°';
+  $('el').parentElement.querySelector('output').textContent = Math.round(light.el) + '°';
+  placeSun(); });
+const endDrag = () => { if (lightDrag) { lightDrag = null; controls.enabled = true; } };
+canvas.addEventListener('pointerup', endDrag); canvas.addEventListener('pointercancel', endDrag);
+addEventListener('keydown', (e) => { if (e.key >= '1' && e.key <= '4') setCam(Number(e.key) - 1); });
+
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+
+// ---------- stats / fps ----------
+let fps = 0, acc = 0, nfr = 0;
+function showStats() {
+  const mb = (m) => (m.userData.procedural.textures.bytes / 1048576).toFixed(1);
+  $('stats').textContent = `bake brick ${lastStats.brick.toFixed(0)} ms · steel${lastStats.steel.toFixed(0)} ms (${brickOpts.resolution}²)\n` +
+    `texture GPU ≈ ${mb(brick)} + ${mb(steel)} MB\n` +
+    `fps ${fps.toFixed(0)} · draw ${renderer.info.render.calls} · tri ${(renderer.info.render.triangles / 1000).toFixed(0)}k\n` +
+    `keys 1–4: camera angle · three r${THREE.REVISION}`;
+}
+
+// ---------- startup ----------
+placeSun();
+await frame(); loadMsg.textContent = 'Baking the mossy brick wall…'; await frame();
+bakeBrick();
+loadMsg.textContent = 'Baking the rusted, peeling steel…'; await frame();
+bakeSteel();
+assign(); showStats();
+console.log(`[procmat] three r${THREE.REVISION} bake brick ${lastStats.brick.toFixed(0)} ms, steel ${lastStats.steel.toFixed(0)} ms`);
+
+window.__demo = { setCam, setLight(az, el) { light.az = az; light.el = el; placeSun(); }, setView(v) { view = v; applyView(); },
+  stats: () => ({ ...lastStats, info: { ...renderer.info.render } }) };
+let last = performance.now(), framesDrawn = 0;
+renderer.setAnimationLoop(() => {
+  const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (spin) { light.az = (light.az + dt * 18) % 360; $('az').value = light.az; placeSun(); }
+  controls.update();
+  renderer.render(scene, camera);
+  acc += dt; nfr++; if (acc > 0.5) { fps = nfr / acc; acc = 0; nfr = 0; showStats(); }
+  if (++framesDrawn === 2) { $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 450); window.__ready = true; }
+});
+</script>
+</body>
+</html>
