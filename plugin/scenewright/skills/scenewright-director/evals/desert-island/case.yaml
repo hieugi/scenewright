@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: desert-island
+expected_outcome: |
+  A realistic desert-island scene, fixed camera, light profile (≥ 30 fps on an integrated-GPU laptop in every combination).
+  5 times of day × 7 weathers switched by buttons, with smooth transitions. Sea (Gerstner waves, depth colour, Fresnel,
+  glint), waves breaking on the shore (foam, swash, wet sand), two palms and bushes (layered wind), campfire (by time and
+  weather), smoke, rain, storm and lightning, seagulls, crabs, a shark fin, and code-generated sound all react to both axes.
+  The seated castaway seen from behind is a relightable impostor made from the user's model (compressed, credited). The
+  reference image is used for composition only. Inputs are not in git: provide your own person model (zip) and composition
+  image in files/.
+context:
+  scaffold_script: place-files.sh

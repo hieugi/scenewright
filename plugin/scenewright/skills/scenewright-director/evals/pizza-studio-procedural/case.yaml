@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: pizza-studio-procedural
+expected_outcome: |
+  One HTML file using Three.js (pinned version), no images, models or audio: a studio in the middle of a pizza ad shoot,
+  with full gear (softboxes, flash, light stands, reflector, camera on a tripod), table, chairs and props. Up close the pizza
+  still looks real and appetising: bubbled and charred crust, melted cheese with brown spots, toppings as real pieces sunk
+  into the cheese, each ingredient differing in gloss and translucency. Product-photo lighting that matches the visible
+  lights. The camera orbits the pizza and zooms in close without leaving the room or seeing through objects. The static
+  scene renders efficiently; loading doesn't freeze; smooth on an integrated-GPU laptop.

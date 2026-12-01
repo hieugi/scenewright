@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: optimize-sky-flight-keep-look
+expected_outcome: |
+  An optimized index.html that runs at ≥ 30 fps on an integrated-GPU laptop at 1080p while looking almost identical to the
+  original: same flight path, deep self-shadowed clouds, bumpy ground, warm sunset palette, no loss of contrast.
+  No more flickering bright specks in distant clouds, no flashes or redraws from quality levels changing while watching.
+  Still one file, no assets. Has an fps HUD and a before/after table.
+context:
+  scaffold_script: place-files.sh

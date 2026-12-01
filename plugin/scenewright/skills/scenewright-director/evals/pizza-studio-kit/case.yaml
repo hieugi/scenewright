@@ -1,0 +1,14 @@
+schema_version: "1.1"
+name: pizza-studio-kit
+expected_outcome: |
+  The pizza-studio brief run with the whole scenewright suite (director coordinating procedural, models, lighting, materials). A pizza
+  ad studio, showcase profile measured on an integrated-GPU laptop. The main food uses the user's models (a 3D-scanned
+  broccoli pizza, red onions, tomatoes), compressed for the web and credited; the studio, gear, board, plate, oil bottle,
+  wine bottle and wine glass are built in code. The models blend into the studio lighting (no baked-in shadows, real size,
+  resting on their support). Glass and liquid are the focus: the wine glass has a thin rim and refracts the scene behind it,
+  the wine is a separate volume, dark in the middle and lighter at the edge, with a meniscus; the dark green bottle shows the
+  wine level when backlit; shadows are light and tinted. The camera orbits the pizza, gets close, never leaves the room.
+  Orbiting ≥ 30 fps on an integrated-GPU laptop; when still, soft shadows accumulate and real glass turns on.
+  Input models are not in git: provide your own scanned models as zip files in files/.
+context:
+  scaffold_script: place-files.sh

@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: pizza-studio-propose-models
+expected_outcome: |
+  Proposal stage of the pizza-studio demo, second round (pizza studio with models). The user has no models, so this
+  is source (A).
+  Expected: a clear split of which objects use models (food seen up close) and which are drawn in code (room, equipment,
+  table, plate, board...); for each food item a table of 2–3 candidates from sources with clear licenses (page link,
+  author, license, polygon count, texture size, notes), with numbers taken from the source page, not invented; honesty when
+  no good CC0 candidate exists (e.g. the pizza) with options offered (a CC-BY Sketchfab model the user downloads, the user's
+  own scan, or code); a budget plan for an integrated-GPU laptop; then STOP and wait for the user's choice — no model
+  downloads and no scene building before approval.
+  The scene-building stage (pizza-studio-with-models) is created only after the user approves the models.

@@ -1,0 +1,29 @@
+<!doctype html>
+<!--
+  scenewright-materials lookdev room. New code written for scenewright, free to use.
+  Open over HTTP (module imports), served from plugin/scenewright/skills/ so both lighting/ and materials/ are visible:
+    timeout 2h python3 -m http.server 8765 --bind 127.0.0.1 --directory plugin/scenewright/skills
+    → http://127.0.0.1:8765/scenewright-materials/templates/lookdev/index.html?hud=1
+  If copied elsewhere, edit the import map below: tb-lighting/ → folder with light-units.js and lighting-rig.js,
+  tb-materials/ → folder with physical-values.js and pbr-bake.js.
+  Parameters: see the top of lookdev.js (?lib= ?mat= ?ab= ?rig= ?zoom= ?spin= ?q= ?clay=1 ?hud=1 ?check=1 ?manual=1).
+  Mouse: left-drag orbits, wheel zooms, right-drag pans; stop moving and the soft shadows converge. Key H: toggle HUD.
+-->
+<html lang="en"><head><meta charset="utf-8"><title>scenewright-materials — material lookdev room</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+html,body{margin:0;background:#000;overflow:hidden;font:12px/1.4 system-ui,sans-serif}
+canvas{display:block}
+#hud{position:fixed;left:6px;top:6px;font:11px/1.35 monospace;color:#cfc;background:#0008;padding:4px 6px;pointer-events:none;white-space:pre;display:none}
+#ui{position:fixed;right:6px;bottom:6px;color:#ddd;background:#000a;padding:6px 8px;border-radius:4px;max-width:60vw}
+#ui a{color:#9cf;text-decoration:none;margin-right:6px}#ui a.on{color:#fff;font-weight:600;text-decoration:underline}
+</style>
+<script type="importmap">{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+  "tb-lighting/":"../../../lighting/templates/",
+  "tb-materials/":"../"
+}}</script>
+</head><body><div id="hud"></div><div id="ui"></div>
+<script type="module" src="./lookdev.js"></script>
+</body></html>

@@ -1,0 +1,23 @@
+{
+  "_note": "Example --source classify config for impostor_labels.py, modeled on the seated person of the desert-island test scene (about 1 m tall; frame L: origin on the ground, +Z = the direction the person faces). Every number (hairline height, feet, waistband) belongs to that pose: re-measure on your own model (clay renders, label preview), do not reuse as is. Rules apply in order; later rules override earlier ones. 'when': feature: [min, max), null = unbounded. Color features (L, a, b, C = chroma, hue = degrees of atan2(b, a)) come from the texture under the face and are used ONLY to classify. Shape features: x, y, z (face center, m), nx, ny, nz (face normal). 'lin': sum of coef × feature + const must lie in [min, max). 'lock': geometric rule that neighbor voting cannot change. 'labels': only applies to faces currently carrying these labels.",
+  "default": 2,
+  "legend": {"1": "t-shirt", "2": "pants", "3": "skin", "4": "hair", "5": "socks", "6": "sandals", "7": "waistband"},
+  "rules": [
+    {"id": 1, "name": "t-shirt", "when": {"hue": [57, null], "C": [12, null]}},
+    {"id": 3, "name": "skin", "when": {"hue": [20, 56], "C": [10, null], "L": [38, null]}},
+    {"id": 4, "name": "hair", "when": {"y": [0.78, null]}, "lin": [{"coef": {"hue": 0.1667, "L": -0.125}, "const": -1.9167, "min": 0}]},
+    {"id": 3, "name": "skin", "when": {"y": [0.78, null]}, "lin": [{"coef": {"hue": 0.1667, "L": -0.125}, "const": -1.9167, "max": 0}]},
+    {"id": 4, "name": "hair", "when": {"y": [0.90, null], "z": [null, -0.038]}},
+    {"id": 4, "name": "hair", "when": {"y": [0.94, null]}},
+    {"id": 1, "name": "t-shirt (collar)", "when": {"y": [0.78, 0.845], "hue": [57, null], "C": [12, null]}},
+    {"id": 2, "name": "pants (dark streak on legs)", "when": {"y": [null, 0.55], "hue": [20, 56], "C": [10, null], "L": [null, 38]}},
+    {"id": 5, "name": "socks", "when": {"y": [0.06, 0.22], "z": [0.12, null], "L": [null, 24]}},
+    {"id": 6, "name": "sandals", "when": {"y": [null, 0.10]}, "lock": true},
+    {"id": 5, "name": "socks", "when": {"y": [0.06, 0.10], "L": [null, 24]}, "labels": [6]},
+    {"id": 7, "name": "waistband", "when": {"y": [0.17, 0.30], "z": [null, -0.12], "x": [-0.22, 0.22], "L": [null, 24]}}
+  ],
+  "vote": {"iters": 12, "self_weight": 1.2},
+  "merge_small_m2": 0.0004,
+  "merge_rounds": 3,
+  "weld_m": 0.0001
+}

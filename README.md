@@ -1,0 +1,92 @@
+# scenewright
+
+[![CI](https://github.com/hieugi/scenewright/actions/workflows/ci.yml/badge.svg)](https://github.com/hieugi/scenewright/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+Skills that teach Claude Code to build web 3D scenes, games, audio and video, and to check its own work.
+
+`scenewright` plans a whole scene, generates geometry, light, materials and sound **in code**, brings in existing 3D
+models where code does not hold up, and verifies the result with screenshots, critics and measured numbers. Every rule
+in the skills carries the reason it exists, usually a demo below that a person reviewed, often in a blind A/B test.
+
+**[Live demos](https://hieugi.github.io/scenewright/)** · [Demo notes](demos/) · [Changelog](CHANGELOG.md) ·
+[Install](#install)
+
+## Gallery
+
+Every picture is a screenshot of a demo in this repository, taken from the page itself. Click one to open it. The scenes
+run in the browser; a laptop with an integrated GPU is the target.
+
+<table>
+<tr>
+<td width="50%"><a href="https://hieugi.github.io/scenewright/01-sky-flight-sunset/"><img src="demos/01-sky-flight-sunset/screenshot.jpg" alt="Flying above a sea of clouds at sunset"></a><br><b>01 · Sky flight at sunset</b><br>Ray-marched clouds, six times of day, five weathers. <a href="demos/01-sky-flight-sunset/">notes</a></td>
+</tr>
+</table>
+
+## Skills
+
+| Skill | Use it for |
+|---|---|
+| `scenewright-director` | A whole scene or experience. Asks the purpose, performance profile (`light`, `showcase`, `video`) and style, writes a scene brief, delegates to the other skills, then runs the checks: screenshots, critics, flicker, audio. |
+| `scenewright-procedural` | Everything generated in code without asset files: geometry, terrain, vegetation, scattering, camera, ray marching, performance, video. |
+| `scenewright-models` | Existing 3D models in Three.js scenes: source and license, real size and orientation, optimizing, blending with code-drawn parts, credits. |
+| `scenewright-lighting` | Lights in real units, exposure and tone mapping, shadows, bounce light and AO, sun and sky, checked with clay renders and metering. |
+| `scenewright-materials` | Physically based materials generated in code: measured values, layers, weathering, glass and liquids, food, fabric, wood, porcelain. |
+
+In Claude Code each skill is `/scenewright:<name>`, for example `/scenewright:scenewright-director`. Start there for a
+whole scene; for one area (only a material, a model, a light) use that skill directly.
+
+## Install
+
+```bash
+git clone https://github.com/hieugi/scenewright.git && cd scenewright
+claude plugin marketplace add ./plugin
+claude plugin install scenewright@scenewright --scope user
+```
+
+Restart Claude Code to load the skills. To update later: `git pull`, then
+`claude plugin marketplace update scenewright && claude plugin update scenewright@scenewright`.
+
+## Try it
+
+Ask Claude Code for a scene in your own words, for example:
+
+> Build a small harbor at dusk I can look around in, light profile, no asset files.
+
+The director asks about purpose, device and style when they change the result, writes `SCENE-BRIEF.md`, builds the
+scene and checks it before handing it over.
+
+## How the skills are organised
+
+Each skill lives in `plugin/scenewright/skills/<name>/`:
+
+```
+SKILL.md        workflow, rules, common traps, map of the references
+references/     detailed notes, read on demand (numbered sections, cited as file §N)
+templates/      reusable code, tested where it has logic
+scripts/        director only: the shared test toolkit (Node + Playwright)
+evals/          test cases in the `claude plugin eval` format
+```
+
+The suite is built and tested with Claude Code and Claude models.
+
+## Requirements
+
+- A browser with WebGL2 (WebGPU for some procedural scenes).
+- Node.js 24 for the tests and the test toolkit; the toolkit also needs `playwright-core` and a Chromium (see
+  `plugin/scenewright/skills/scenewright-director/scripts/README.md`).
+- Blender (LTS) on `PATH` for the model and rigging templates. Optional: those tests are skipped without it.
+
+```bash
+node --test "tests/*.test.mjs"
+```
+
+## Credits
+
+Parts of the skills are derived from [abyssal-garden](https://github.com/Noniv/abyssal-garden) by Maksymilian Dendura
+(Noniv), MIT License. Full notices:
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## License
+
+[MIT](LICENSE)

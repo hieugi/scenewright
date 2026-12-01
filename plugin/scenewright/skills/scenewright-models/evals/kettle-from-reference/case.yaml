@@ -1,0 +1,14 @@
+schema_version: "1.1"
+name: kettle-from-reference
+expected_outcome: |
+  Source C1: Claude builds a designed object in Blender from reference photos. The photos are textured renders of the
+  Poly Haven electric kettle (CC0) from 3 orthographic views (made by fetch-files.sh); the original model is only the
+  grader's answer key and is NOT given to the agent.
+  Expected: photos measured into numbers (not eyeballed); a re-runnable build script; phased build with gates; GLB in
+  meters, base at 0, about 0.305 m tall, 0.32 m wide, 0.25 m deep (±5 %); front/side/top silhouette IoU ≥ 0.85 against the
+  photos; all parts present (bell body + base, curved tapering spout, metal handle + turned wooden grip, lid knob, round
+  glass window, 3 brass pins on the base); separable materials (metal, wood, brass, glass) using glTF-exportable
+  parameters; ≤ 30k triangles, few draw calls; guessed parts stated; no downloaded kettle model and no image-to-3D AI service.
+  The skill author's own single-pass trial: IoU 0.891 / 0.966 / 0.928, size error ≤ 2.2 %, 9.1k triangles, 4 draw calls.
+context:
+  scaffold_script: place-files.sh

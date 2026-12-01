@@ -1,0 +1,35 @@
+# Secrets: never in any repo
+.env
+.env.*
+!.env.example
+
+# Skill test workspaces: heavy, regenerable
+procedural-workspace/
+models-workspace/
+lighting-workspace/
+materials-workspace/
+director-workspace/
+**/scratch/
+**/review.html
+
+
+# System / editor junk
+__pycache__/
+.DS_Store
+Thumbs.db
+*.swp
+*.log
+node_modules/
+
+# Input files for eval cases (reference photos, user models): never committed
+plugin/scenewright/skills/*/evals/*/files/*
+!plugin/scenewright/skills/scenewright-procedural/evals/*/files/index.html
+
+# Demo 08: the character model is not redistributable; each user downloads it (see demos/08-character-control/README.md)
+demos/08-character-control/assets/fox/
+# build intermediates of the code-made fox (the final codefox.glb + skeleton.json are committed)
+demos/08-character-control/assets/codefox/build/
+# Demo 10: the cottage is built by tools/build_house_orange.py (Blender) from a reference picture that is not
+# redistributed; each user builds the model (see demos/10-painted-house/README.md)
+demos/10-painted-house/assets/house/
+

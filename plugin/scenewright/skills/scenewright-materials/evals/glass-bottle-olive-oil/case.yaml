@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: glass-bottle-olive-oil
+expected_outcome: |
+  One HTML file using Three.js (pinned version) showing a glass bottle of olive oil generated entirely in code, on a table
+  under studio lights, with an orbit camera that can zoom close. The glass shows Fresnel reflections of the lights and
+  refracts the background; the oil is a separate volume whose colour deepens with thickness, with a meniscus; the bottle's
+  shadow is faint and tinted; the paper label and cork read as the right materials; there is a lighter path for
+  integrated GPUs; a reusable API places the bottle in another scene.

@@ -1,0 +1,14 @@
+{
+  "name": "scenewright",
+  "description": "scenewright: Claude Code skills for building web 3D scenes, games, audio and video in code",
+  "owner": {
+    "name": "scenewright"
+  },
+  "plugins": [
+    {
+      "name": "scenewright",
+      "source": "./scenewright",
+      "description": "/scenewright:scenewright-director orchestrates a whole scene (purpose, performance profile, plan, delegation, verification); /scenewright:scenewright-procedural builds shapes, terrain, sound, games and video in code with minimal assets; /scenewright:scenewright-models brings existing 3D models into web scenes; /scenewright:scenewright-lighting handles lights, exposure, shadows and sky, checked with clay renders; /scenewright:scenewright-materials generates PBR materials in code, checked in a lookdev room"
+    }
+  ]
+}

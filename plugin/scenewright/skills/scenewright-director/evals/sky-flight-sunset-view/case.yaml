@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: sky-flight-sunset-view
+expected_outcome: |
+  One self-contained HTML file that runs, with a camera flying by itself as if seen from a plane (no window or aircraft in
+  view). A sunset sky with a low sun in the distance, cloud layers with dense and thin parts, and through cloud gaps a varied
+  ground (city, forest, rivers and lakes, sea) lit by the late sun. City buildings are real raised volumes (facades and
+  parallax visible at oblique angles), not squares painted on the ground. No images, models or audio are loaded.

@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: clay-product-studio
+expected_outcome: |
+  One Three.js HTML file (pinned version), no images, models or audio: a product table with thickness, a few simple
+  sample objects (sphere, box, cylindrical bottle, flat plate), a curved backdrop, a visible large softbox, a bounce
+  card; the whole scene in clay grey. Light like professional product photography: no light through the table; shadows
+  touch every object's foot with no lit gap and with contact darkening; soft shadows by softbox size (sharp at the foot,
+  softer away), no banding; highlights on glossy objects are softbox-shaped; the samples are the brightest area, the
+  background 1–2 stops darker, the bounce opens the darks; one exposure for the scene, lights set by ratios or units
+  recorded in NOTES. The static scene doesn't re-render shadows every frame (or accumulates then rests); runs well on an
+  integrated-GPU laptop.

@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: food-closeup-tomato-cheese
+expected_outcome: |
+  One HTML file using Three.js (pinned version) showing tomato materials (whole fruit and cut slices) and melted
+  mozzarella on a crust, generated entirely in code, holding up to advert-style close zoom. The tomato skin is glossy over
+  translucent red flesh; slices have seed cavities with clear gel, seeds and a wet cut face; the cheese has browned
+  blisters, a soft translucent look and glossy oil patches; thin edges glow in backlight; no sparkle while orbiting; a
+  reusable API is provided.

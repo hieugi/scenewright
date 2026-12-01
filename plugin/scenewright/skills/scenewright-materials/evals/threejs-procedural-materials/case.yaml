@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: threejs-procedural-materials
+expected_outcome: |
+  One HTML file using Three.js (pinned version) showing two materials generated entirely in code, old mossy brick and
+  rusty steel with peeling paint, on several shapes, with a light control. Each material is a full PBR set (colour,
+  normal, roughness, and metalness for the steel), tiles seamlessly, reads as the right material and responds to light.
+  An API recreates the materials for use in another scene.

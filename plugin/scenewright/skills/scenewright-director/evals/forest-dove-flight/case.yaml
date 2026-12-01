@@ -1,0 +1,13 @@
+schema_version: "1.1"
+name: forest-dove-flight
+expected_outcome: |
+  An animated forest scene in a cartoon style, very light profile (≥ 30 fps at 1080p on an integrated-GPU laptop, aiming
+  near 60). The camera flies behind a white dove built in code (centred, small, flapping and gliding) under the canopy,
+  weaving between trunks at about 7–10 m/s, on a seeded random path that differs on every load and never ends (chunked
+  world, floating origin, hours of running without jitter or memory leaks). Fixed early morning, low sun, sun rays through
+  the forest when looking toward the sun. Mostly forest; now and then a stream, river, lake or flower meadow with
+  butterflies. Brief sightings of birds, butterflies, deer. Code-generated music loops continuously; wingbeats are quieter
+  than the music. No assets other than Three.js. The reference photo is an input file (files/ref-forest.png, not in git):
+  provide your own photo of a sunlit morning forest.
+context:
+  scaffold_script: place-files.sh

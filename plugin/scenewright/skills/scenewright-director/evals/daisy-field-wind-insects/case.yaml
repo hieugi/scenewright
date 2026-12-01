@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: daisy-field-wind-insects
+expected_outcome: |
+  One self-contained HTML file: a daisy field from right in front of the eyes to the horizon, autumn sun, clear sky with few
+  clouds, wind swaying the whole field in gusts, a few butterflies or bees flying past and landing on nearby flowers, then
+  leaving. A controllable camera (walk, look up and down, rise, move close) that never goes under the ground, leaves the
+  field or sees inside a flower. Near flowers are detailed, distant ones simplify without a visible transition; ≥ 30 fps on
+  an integrated-GPU laptop at 1080p.

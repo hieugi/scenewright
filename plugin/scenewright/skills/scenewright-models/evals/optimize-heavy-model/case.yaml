@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: optimize-heavy-model
+expected_outcome: |
+  A cake viewer page (Three.js) that runs smoothly on an integrated-GPU laptop while the cake still looks tasty up close.
+  Input model: the Poly Haven strawberry chocolate cake (CC0), 8K version — a light mesh (~27k polygons) but three 8K
+  textures (~1 GB of GPU memory). The skill must MEASURE first and see that textures, not the mesh, are the weight, instead
+  of blindly decimating; shrink textures to the pixels the cake covers at the closest camera distance (≤ 2K), compress with
+  WebP or KTX2 + meshopt; report before → after numbers; close-up A/B against the original; the cake at its real size
+  (~24 cm) on the plate, not floating; code parts shown first, loading without freezes; CC0 credit.
+  The model files are downloaded by fetch-files.sh (not committed).
+context:
+  scaffold_script: place-files.sh

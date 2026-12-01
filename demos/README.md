@@ -1,0 +1,45 @@
+# Demos
+
+Scenes built with the `scenewright` skills and used to test them. Each demo is a brief run through the skills, reviewed by a human
+(often as a blind A/B test against a run without the skill), revised over several rounds, and mined for lessons that go
+back into the skills. Each demo is live at `https://hieugi.github.io/scenewright/<folder>/`.
+
+| # | Scene | Main skills | What it taught |
+|---|---|---|---|
+| [01](01-sky-flight-sunset/) | Sky flight at sunset (WebGL2, one file) | procedural, director | Temporal stability beats detail; keep the approved look when optimizing; variants without breaking the baseline |
+
+## Layout of a demo
+
+Every demo lives in its own folder, `demos/<NN>-<short-name>/`:
+
+```
+index.html      the result page (the version the reviewer approved)
+js/             page code, when it is split out of index.html
+screenshot.jpg  the picture used in the README
+assets/         every non-code file the page loads (models, textures, audio, data), kept apart from the page
+README.md       brief, how to run (URL parameters, keys), file layout, measurements, credits
+CHANGELOG.md    one section per review round, newest first:
+                  Changes      what was built or changed in that round
+                  Review       what the reviewer said, A/B result or scores
+                  Skill updates  every change it caused in the skills, sub-skills included
+                                 (scenewright-<skill> references/<file>.md §N, plugin version that shipped it)
+```
+
+Only the approved result is kept: intermediate rounds, screenshots, critic notes and A/B data stay in a local, git-ignored
+workspace and are summarized in the demo's `CHANGELOG.md`. Third-party or user-supplied files that cannot be
+redistributed are never committed; a demo that cannot run without them stays out of the repo. A demo that still runs
+without them may be published: keep the files in a git-ignored folder under `assets/`, and give the download link and
+the build command in the README (demo 08).
+
+## Running a demo
+
+Serve the folder over HTTP and open `index.html` (pages that use ES modules or load files do not work from `file://`):
+
+```bash
+cd demos/01-sky-flight-sunset
+python3 -m http.server 8000
+# open http://localhost:8000/
+```
+
+Most scenes accept `?hud=1` (fps and draw-call HUD) and `?seed=`; see each README for the full list. Performance targets
+are for an integrated-GPU laptop at 1080p (the skills' `light` profile).

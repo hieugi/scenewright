@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: clay-outdoor-timeofday
+expected_outcome: |
+  One Three.js HTML file (pinned version), no images or models: a small block neighbourhood (box houses with roofs,
+  fences, street lamps, round block trees) on a gentle hill, all in clay grey, three time modes (noon, golden hour,
+  night with street lamps) switched by key or button and by URL parameter. Each mode has its own exposure and mean
+  brightness (noon bright, golden hour darker, night truly dark, not darkened daytime); noon shadows short and dark,
+  golden-hour shadows long, warm sun and cool shade; daytime shade has sky fill, not black; at night lamp pools fall off
+  with distance, dark between lamps, weak bluish moonlight; shadows near the camera smooth enough, no flicker or
+  "swimming" while the camera moves; everything grounded with contact darkening. Switching modes doesn't stall; runs
+  well on an integrated-GPU laptop.

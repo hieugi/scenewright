@@ -1,0 +1,209 @@
+<!doctype html>
+<!--
+  scenewright-lighting example — product studio with simple shapes. Written for scenewright, free to use.
+  Shows how the helpers fit together: real units + pre-exposure, shadow-casting spot with a tight frustum, env from
+  softbox panels, env diffuse split, baked contact shadow, support AO, soft-shadow accumulation, ?clay=1, ?check=1, ?hud=1.
+  Must be served over HTTP (module imports): python3 -m http.server --bind 127.0.0.1 in the templates/ folder.
+  Params: ?look=present|eval  ?clay=1  ?check=1  ?hud=1  ?q=low|high  ?view=hero|contact|box  ?shadow=pcf|bake|pcss
+  look=present (default): PRESENTATION image — exposed for the subject (+1 EV over the incident reading), adds a rim
+    strip light in the env for highlights, contrast grade after tone mapping, subject highlights and darks checked by numbers.
+  look=eval: EVALUATION image — exposed for incident lux, Neutral, no grade (clay renders are always eval).
+  shadow=pcf (default, light profile): shadow map + PCF; when still, accumulation ONLY anti-aliases (lights do not move →
+    shadow shape does not change while the camera moves).
+  shadow=bake (showcase profile, static scene): the softbox's soft shadow is baked once onto table, floor and backdrop;
+    object bodies use the regular shadow map. Nothing depends on the camera.
+  shadow=pcss: for comparison only — PCSS suits SMALL sources (the sun); with a large nearby softbox it smears (shadows.md §7b).
+  Mouse: left-drag orbits, scroll zooms, right-drag pans. After ~0.25 s still, soft shadows converge gradually (no flicker).
+-->
+<html lang="en"><head><meta charset="utf-8"><title>scenewright-lighting — product studio</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}
+#hud{position:fixed;left:6px;top:6px;font:11px/1.35 monospace;color:#cfc;background:#0008;padding:4px 6px;pointer-events:none;white-space:pre;display:none}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head><body><div id="hud"></div><script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import * as U from './light-units.js';
+import * as R from './lighting-rig.js';
+
+const q = new URLSearchParams(location.search);
+const LOW = q.get('q') === 'low';
+const MODE = q.get('shadow') || 'pcf';
+const PCSS = MODE === 'pcss', BAKE = MODE === 'bake';
+if (BAKE) R.installShadowBake(THREE);
+// PCSS must be installed BEFORE the first render (patches shader chunks before materials compile)
+const pcss = PCSS ? R.installPCSS(THREE, { samples: LOW ? 9 : 12, blocker: 9, maxUV: 0.12 }) : null;
+const errors = [];
+let measured = null; // light measurements for __check().light
+let controls = null; // assigned after creation (setView is used before that)
+
+// --- renderer: shadows rendered once, PCF (radius takes effect), tone mapping that keeps product colors
+const renderer = new THREE.WebGLRenderer({ antialias: false });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.autoUpdate = false;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0, 0, 0);
+const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.05, 30);
+const VIEWS = {
+  hero: { pos: [0, 1.05, 1.25], target: [0, 0.8, 0] },
+  contact: { pos: [-0.1, 0.8, 0.32], target: [-0.18, 0.76, 0.02] },
+  box: { pos: [0.3, 0.9, 0.3], target: [0.05, 0.78, -0.06] },
+};
+function setView(name) {
+  const v = VIEWS[name] ?? VIEWS.hero;
+  camera.position.fromArray(v.pos);
+  if (controls) { controls.target.fromArray(v.target); controls.update(); } else camera.lookAt(new THREE.Vector3().fromArray(v.target));
+  acc?.reset(); measured = null;
+}
+
+// --- real units: 1,500 lux at the product. Exposure by PURPOSE (units-exposure.md §6):
+//   eval    = by incident lux (18% gray becomes middle gray) — for judging light, materials, clay renders;
+//   present = by subject: +1 EV so the product's lit side sits high and highlights reach the tone-mapping shoulder.
+const LOOK = (q.get('look') === 'eval' || q.get('clay') === '1') ? 'eval' : 'present';
+const LUX = 1500;
+const EV = U.ev100FromLux(LUX) + (LOOK === 'present' ? -1.0 : 0);
+const TOP = 0.75; // tabletop
+
+// --- shapes (replace with the real scene; keep: a tabletop with thickness, every solid object casts shadows)
+const mat = (c, r = 0.6) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
+const box = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); scene.add(o); return o; };
+const tableMesh = box(1.4, 0.04, 0.8, mat(new THREE.Color(0.5, 0.5, 0.5)), 0, TOP - 0.02, 0);
+for (const [x, z] of [[-0.65, -0.35], [0.65, -0.35], [-0.65, 0.35], [0.65, 0.35]]) box(0.04, TOP - 0.04, 0.04, mat(new THREE.Color(0.3, 0.3, 0.3)), x, (TOP - 0.04) / 2, z);
+const floorMesh = box(6, 0.02, 6, mat(new THREE.Color(0.3, 0.3, 0.3)), 0, -0.01, 0);
+const backdropMesh = box(3, 2.4, 0.02, mat(new THREE.Color(0.6, 0.6, 0.6)), 0, 1.2, -1.1);
+
+const products = new THREE.Group(); scene.add(products);
+const sphere = new THREE.Mesh(new THREE.SphereGeometry(0.08, 64, 32), mat(0xc03020, 0.25)); sphere.position.set(-0.18, TOP + 0.08, 0.02); products.add(sphere);
+const cube = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.12), mat(0x3060a0, 0.5)); cube.position.set(0.05, TOP + 0.06, -0.06); cube.rotation.y = 0.5; products.add(cube);
+const bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.26, 48), mat(0x40a040, 0.15)); bottle.position.set(0.22, TOP + 0.13, 0.04); products.add(bottle);
+
+// --- key light: 0.9 × 0.6 m softbox, back left; shadow-casting spot at the softbox center
+const KEY_POS = new THREE.Vector3(-0.9, 1.6, -0.5);
+const KEY_SIZE = [0.9, 0.6];
+const d = KEY_POS.distanceTo(new THREE.Vector3(0, TOP, 0));
+const cd = LUX * d * d; // candela that gives LUX at the product
+const KEY_COL = new THREE.Color(...U.kelvinToRGB(5500, { normalize: 'luminance' }));
+// PCSS: DirectionalLight, intensity = lux at the product; source angle = softbox size / distance
+const key = PCSS ? new THREE.DirectionalLight(KEY_COL, U.preExpose(LUX, EV))
+                 : new THREE.SpotLight(KEY_COL, U.preExpose(cd, EV), 0, Math.PI / 4, 0.6, 2);
+key.position.copy(KEY_POS); key.target.position.set(0, TOP, 0); scene.add(key, key.target);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+key.shadow.bias = -0.0001; key.shadow.normalBias = 0.0005;
+key.shadow.radius = LOW ? 4 : 2;
+if (PCSS) R.setPCSS(key, (KEY_SIZE[0] + KEY_SIZE[1]) / 2 / d); // source angle ≈ mean side / distance; fitShadow updates it
+// visible softbox panel: casts no shadow (otherwise it blocks its own light)
+const panel = new THREE.Mesh(new THREE.PlaneGeometry(...KEY_SIZE), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+panel.position.copy(KEY_POS).add(new THREE.Vector3(-0.05, 0.05, -0.03)); panel.lookAt(0, TOP, 0);
+panel.userData.noShadow = true; scene.add(panel);
+// fill: bounce card on the right, about 2 stops below the key at the product, no shadow
+const FILL_POS = [1.0, 1.0, 0.8];
+const fill = new THREE.PointLight(0xffffff, U.preExpose(cd * 0.25, EV), 0, 2); fill.position.fromArray(FILL_POS); scene.add(fill);
+
+R.castAllShadows(scene);
+const fit = R.fitShadow(THREE, key, products, { farExtra: 0.5 }); // extend far so the tabletop behind the objects stays in the shadow frustum
+
+// --- env matching the lights: softbox + fill panels in a dark room; diffuse part reduced so light is not counted twice
+scene.environment = R.envFromPanels(THREE, renderer, {
+  center: [0, TOP + 0.1, 0],
+  panels: [
+    { position: KEY_POS.toArray(), size: KEY_SIZE, radiance: U.preExpose(U.luminanceFromCandela(cd, KEY_SIZE[0] * KEY_SIZE[1]), EV) },
+    { position: FILL_POS, size: [0.8, 0.8], radiance: U.preExpose(U.luminanceFromCandela(cd * 0.25, 0.64), EV) },
+    // presentation: rim strip light back right — glossy objects and glass get a vertical edge highlight (reflection only, no extra shadow)
+    ...(LOOK === 'present' ? [{ position: [0.9, 1.2, -0.7], size: [0.25, 1.0], radiance: U.preExpose(U.luminanceFromCandela(cd, KEY_SIZE[0] * KEY_SIZE[1]), EV) }] : []),
+  ],
+  room: { size: [5, 3, 5], radiance: U.preExpose(U.diffuseLuminance(LUX * 0.05, 0.4), EV) },
+});
+
+// clay first, then the shader patches (clay materials are new materials)
+if (q.get('clay') === '1') R.applyClay(THREE, scene);
+R.patchEnvDiffuse(THREE, scene, 0.3);
+R.supportAO(THREE, [products], { planeY: TOP, radius: 0.04 });
+if (PCSS) R.pcssAttachSeed(scene, pcss.seed);
+scene.add(R.bakeContactShadow(THREE, renderer, scene, [products], { center: [0, TOP, 0], width: 0.9, depth: 0.6, height: 0.12, blur: 4 }));
+renderer.shadowMap.needsUpdate = true;
+
+// Showcase: bake the softbox soft shadow onto table, floor and backdrop (once). Scene drawing pauses during the bake.
+let baking = false, bakeProgress = 0;
+if (BAKE) {
+  baking = true;
+  R.bakePlanarShadows(THREE, renderer, scene, camera, {
+    light: key, size: KEY_SIZE, samples: LOW ? 64 : 128, perFrame: 8,
+    planes: [
+      { mesh: tableMesh, origin: [-0.7, TOP, 0.4], u: [1, 0, 0], v: [0, 0, -1], size: [1.4, 0.8], res: [1024, 585] },
+      { mesh: floorMesh, origin: [-3, 0, 3], u: [1, 0, 0], v: [0, 0, -1], size: [6, 6], res: [1024, 1024] },
+      { mesh: backdropMesh, origin: [-1.5, 0, -1.09], u: [1, 0, 0], v: [0, 1, 0], size: [3, 2.4], res: [1024, 820] },
+    ],
+    onProgress: (f) => { bakeProgress = f; },
+  }).then((tex) => {
+    baking = false; acc?.reset();
+    if (q.get('dbg') === 'bake') { // debug: show the tabletop's baked shadow texture
+      const dbg = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.8), new THREE.MeshBasicMaterial({ map: tex[0], toneMapped: false }));
+      dbg.position.set(0, 1.5, 0); scene.add(dbg); camera.position.set(0, 1.5, 1.2); controls.target.set(0, 1.5, 0); controls.update();
+    }
+  }).catch((e) => { baking = false; errors.push(String(e?.message ?? e)); });
+}
+
+// Every mode: the Accumulator does NOT move lights (lights: []) — anti-aliasing only when still; shadow shape is camera-independent.
+const acc = new R.Accumulator(THREE, renderer, scene, camera, { lights: [], maxSamples: LOW ? 8 : 16, showAfter: 2,
+  grade: LOOK === 'present' ? { contrast: 0.35, saturation: 1.05 } : null, // grade only for presentation images
+  onSample: PCSS ? (i) => { pcss.seed.value = i; } : null, onMotion: PCSS ? () => { pcss.seed.value = 0; } : null });
+// Damped camera: 'change' keeps firing for many frames after release → motion() each time; the Accumulator waits settleMs.
+controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.minDistance = 0.08; controls.maxDistance = 3; controls.maxPolarAngle = Math.PI * 0.49;
+controls.addEventListener('change', () => { acc.motion(); measured = null; });
+setView(q.get('view'));
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  const s = renderer.getDrawingBufferSize(new THREE.Vector2()); acc.setSize(s.x, s.y); measured = null;
+});
+
+// --- scenewright-director contract: __ready, __setView, __check(); light measurements in __check().light
+window.__ready = false;
+window.__setView = setView;
+window.__orbit = (deg) => { const v = camera.position.clone().sub(controls.target); v.applyAxisAngle(new THREE.Vector3(0, 1, 0), deg * Math.PI / 180); camera.position.copy(controls.target).add(v); controls.update(); acc.motion(); };
+window.__check = () => ({ errors, overlaps: [], fuzz: [], info: { samples: acc.n, ev100: +EV.toFixed(2), shadow: fit, mode: MODE, look: LOOK, baking, radius: key.shadow.radius }, light: measured });
+
+const hud = document.getElementById('hud');
+if (q.get('hud') === '1') hud.style.display = 'block';
+addEventListener('keydown', (e) => { if (e.key === 'h' || e.key === 'H') hud.style.display = hud.style.display === 'none' ? 'block' : 'none'; });
+let frames = 0, t0 = performance.now(), fps = 0;
+
+function frame() {
+  requestAnimationFrame(frame); // first line: errors below do not stop the frame loop
+  if (baking) { if (hud.style.display !== 'none') hud.textContent = `baking shadows ${(bakeProgress * 100).toFixed(0)}%`; return; }
+  try {
+    controls.update();
+    const done = acc.render();
+    if (done && !measured && (q.get('check') === '1' || !window.__ready)) {
+      // measure right after drawing to the screen, in the same task
+      measured = R.meterCanvas(renderer.domElement, {
+        product: R.screenRect(THREE, products, camera),
+        background: { x: 0.05, y: 0.02, w: 0.9, h: 0.12 },
+        ...R.contactProbes(THREE, sphere, camera, renderer.domElement, { planeY: TOP }),
+      }, { pairs: [['product', 'background', 1, 2]],
+        // presentation image: the subject must have real highlights and real darks (units-exposure.md §10)
+        targets: LOOK === 'present' ? { product: { p95Min: 0.75, p05Max: 0.15 } } : {} });
+      window.__ready = true;
+    }
+  } catch (e) { if (errors.length < 20) errors.push(String(e?.message ?? e)); }
+  try {
+    frames++;
+    const now = performance.now();
+    if (now - t0 > 1000) { fps = frames * 1000 / (now - t0); frames = 0; t0 = now; }
+    if (hud.style.display !== 'none') {
+      const s = renderer.getDrawingBufferSize(new THREE.Vector2());
+      hud.textContent = `fps ${fps.toFixed(0)}  ${s.x}×${s.y}  samples ${acc.n}/${acc.maxSamples}\nEV ${EV.toFixed(1)}  shadow ${MODE}`;
+    }
+  } catch (e) { /* a broken HUD must not break the scene */ }
+}
+frame();
+</script></body></html>

@@ -1,0 +1,1644 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Above the Clouds</title>
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;color:#e9dccb;font:14px/1.4 system-ui,sans-serif}
+  canvas{position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:auto}
+  #load{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#0b0a10;transition:opacity 1.2s}
+  #bar{width:240px;height:2px;background:#2a2430;overflow:hidden}
+  #panel{position:fixed;right:8px;top:8px;z-index:10;padding:7px 9px 8px;background:rgba(0,0,0,.5);color:#ffe2bf;font:12px/1.3 ui-monospace,monospace;border-radius:4px;user-select:none;max-width:calc(100vw - 16px)}
+  #panel .row{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:4px}
+  #panel .row:first-child{margin-top:0}
+  #panel .lab{width:60px;opacity:.75}
+  #panel button{font:inherit;color:#ffe2bf;background:rgba(255,226,191,.08);border:1px solid rgba(255,226,191,.25);border-radius:3px;padding:3px 7px;cursor:pointer}
+  #panel button:hover{background:rgba(255,226,191,.2)}
+  #panel button.on{background:#f0a868;color:#1a1310;border-color:#f0a868}
+  @media (max-width:1180px){ #panel{top:auto;bottom:8px} }
+  #fill{width:100%;height:100%;background:#f0a868;transform-origin:0 50%;transform:scaleX(0)}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="load"><div id="bar"><div id="fill"></div></div></div>
+<script>
+'use strict';
+// =====================================================================================
+// Above the Clouds — the view from an airplane seat, 100% generated in code (WebGL2, no assets).
+// Each load picks a random time of day × weather. HUD on by default (top left: speed, resolution, time/weather parameters).
+// Keys: T / W cycle time / weather (Shift = back), H or F HUD, M sound, G drops on the glass. Below 24 fps at the lowest
+// level → still frame; no WebGL2 → white page.
+// Testing: ?time=dawn|morning|noon|sunset|dusk|night  ?weather=clear|sunny|cloudy|rain|storm  ?drops=0  ?static=1|0
+//           (?time=sunset&weather=sunny = exactly the approved "Sunset above the clouds" version).
+// URL options: ?seed=string  ?t=seconds (time offset)  ?scale=0.4..1 (lock render resolution)
+//               ?steps=N (cloud march steps, 0 = no clouds)  ?clouds=0  ?ground=0  ?hud=0 (hide HUD)
+//               ?manual=1 (no autoplay; use window.__renderAt(t))
+// Optimized build: bakes the cloud weather map, heightmap and terrain shadows on the GPU at load (same formulas as the original);
+// ground is traced only where clouds do not fully cover; distant clouds drop the edge-erosion layer smoothly; Karis-style TAA suppresses fireflies.
+// =====================================================================================
+const Q = new URLSearchParams(location.search);
+const P = 98304;                     // world period along x (m) — all noise tiles seamlessly over P
+// ------------------------------------------------------------------ seeded RNG (FNV-1a → mulberry32)
+function fnv1a(s){let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0;}
+function mulberry32(a){let s=a>>>0;return()=>{s=(s+0x6d2b79f5)|0;let t=Math.imul(s^(s>>>15),1|s);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};}
+const SEED = fnv1a(Q.get('seed') || 'chieu-ta-tren-may');
+const stream = name => mulberry32(fnv1a(name) ^ Math.imul(SEED, 0x9e3779b1));
+const sseed = name => (fnv1a(name) ^ SEED) | 0;
+function ih(x,y,z,s){let h=(Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(z,1274126177)+Math.imul(s,2246822519))|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296;}
+const q5 = t => t*t*t*(t*(t*6-15)+10);
+const wrapi = (a,p) => ((a%p)+p)%p;
+const clamp = (x,a,b) => x<a?a:x>b?b:x;
+const sstep = (a,b,x) => { const t = clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
+// periodic 2D value noise (px, py cells)
+function pn2(x,y,px,py,s){
+  const ix=Math.floor(x), iy=Math.floor(y), fx=q5(x-ix), fy=q5(y-iy);
+  const x0=wrapi(ix,px), x1=wrapi(ix+1,px), y0=wrapi(iy,py), y1=wrapi(iy+1,py);
+  const a=ih(x0,y0,0,s), b=ih(x1,y0,0,s), c=ih(x0,y1,0,s), d=ih(x1,y1,0,s);
+  return a+(b-a)*fx+(c-a)*fy+(a-b-c+d)*fx*fy;
+}
+// fbm over the map: X, Z in km; periodic over P along X
+function mfbm(X,Z,cells,oct,s){
+  let u=X/(P/1000)*cells, v=Z/(P/1000)*cells, amp=.5, sum=0, nrm=0, pc=cells;
+  for(let i=0;i<oct;i++){ sum+=amp*pn2(u,v,pc,1<<24,s+i*7); nrm+=amp; u*=2; v*=2; pc*=2; amp*=.5; }
+  return sum/nrm;
+}
+
+// ------------------------------------------------------------------ loading UI (progress bar via Web Animations)
+const elFill = document.getElementById('fill');
+let barAnim = null, barAt = 0;
+async function say(msg, to, ms){
+  if (barAnim) barAnim.cancel();
+  barAnim = elFill.animate([{transform:`scaleX(${barAt})`},{transform:`scaleX(${to})`}],{duration:ms,fill:'forwards',easing:'ease-out'});
+  barAt = to;
+  await barAnim.ready; await new Promise(r=>setTimeout(r,16));
+}
+const yieldUI = () => new Promise(r=>setTimeout(r,0));
+
+// ------------------------------------------------------------------ bake noise textures
+// tN2: 512² RGBA, each channel a seamless 16-cell value noise (different seeds)
+async function bakeN2(){
+  const N=512, C=16, out=new Uint8Array(N*N*4), s=[sseed('n2r'),sseed('n2g'),sseed('n2b'),sseed('n2a')];
+  for(let j=0;j<N;j++){
+    for(let i=0;i<N;i++){
+      const u=(i+.5)/N*C, v=(j+.5)/N*C, o=(j*N+i)*4;
+      for(let k=0;k<4;k++) out[o+k]=Math.round(pn2(u,v,C,C,s[k])*255);
+    }
+    if((j&63)===63) await yieldUI();
+  }
+  return out;
+}
+// tN3: 64³ RGBA. R = billowy "perlin-worley" (value fbm + inverted worley), G/B/A = inverted worley 8/12/16 cells
+async function bakeN3(){
+  const N=64, out=new Uint8Array(N*N*N*4);
+  const mkPts=(c,name)=>{const r=stream(name),a=new Float32Array(c*c*c*3);for(let i=0;i<a.length;i++)a[i]=r();return a;};
+  const W=[[4,mkPts(4,'w4')],[8,mkPts(8,'w8')],[12,mkPts(12,'w12')],[16,mkPts(16,'w16')]];
+  const vs=[sseed('v3a'),sseed('v3b'),sseed('v3c')];
+  function vn3(x,y,z,p,s){
+    const ix=Math.floor(x),iy=Math.floor(y),iz=Math.floor(z),fx=q5(x-ix),fy=q5(y-iy),fz=q5(z-iz);
+    const h=(a,b,c)=>ih(wrapi(ix+a,p),wrapi(iy+b,p),wrapi(iz+c,p),s);
+    const l=(a,b,t)=>a+(b-a)*t;
+    return l(l(l(h(0,0,0),h(1,0,0),fx),l(h(0,1,0),h(1,1,0),fx),fy),l(l(h(0,0,1),h(1,0,1),fx),l(h(0,1,1),h(1,1,1),fx),fy),fz);
+  }
+  function wor(x,y,z,c,pts){ // x,y,z ∈ [0,1)
+    const X=x*c,Y=y*c,Z=z*c,ix=Math.floor(X),iy=Math.floor(Y),iz=Math.floor(Z);let d=9;
+    for(let k=-1;k<=1;k++)for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){
+      const cx=ix+i,cy=iy+j,cz=iz+k,o=(wrapi(cz,c)*c*c+wrapi(cy,c)*c+wrapi(cx,c))*3;
+      const dx=cx+pts[o]-X,dy=cy+pts[o+1]-Y,dz=cz+pts[o+2]-Z,e=dx*dx+dy*dy+dz*dz; if(e<d)d=e;
+    }
+    return 1-Math.min(Math.sqrt(d),1);
+  }
+  for(let z=0;z<N;z++){
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+      const u=(x+.5)/N,v=(y+.5)/N,w=(z+.5)/N,o=((z*N+y)*N+x)*4;
+      const vf=(vn3(u*4,v*4,w*4,4,vs[0])*.55+vn3(u*8,v*8,w*8,8,vs[1])*.3+vn3(u*16,v*16,w*16,16,vs[2])*.15);
+      const wf=wor(u,v,w,4,W[0][1])*.65+wor(u,v,w,8,W[1][1])*.35;
+      const pw=clamp(vf*.45+wf*.65-.08,0,1);
+      out[o]=Math.round(pw*255);
+      out[o+1]=Math.round(wor(u,v,w,8,W[1][1])*255);
+      out[o+2]=Math.round(wor(u,v,w,12,W[2][1])*255);
+      out[o+3]=Math.round(wor(u,v,w,16,W[3][1])*255);
+    }
+    if((z&3)===3) await yieldUI();
+  }
+  return out;
+}
+// cloud schedule along the flight axis (hand-placed layout): [X km, coverage, type 0=flat stratus..1=towering cumulus, density]
+const SCHED=[[0,.40,.8,1],[6,.40,.8,1],[10,.16,.9,1],[16,.20,.6,1],[20,.86,.05,.20],[27,.84,.08,.24],[31,.30,.7,1],[36,.34,.7,1],
+  [41,.96,.4,1],[48,1,.45,1],[53,.55,.6,1],[58,.34,.6,1],[69,.32,.6,1],[73,.80,.1,.30],[81,.78,.15,.28],[86,.44,.7,1],[93,.40,.8,1]];
+function bakeSched(){
+  const N=256,out=new Uint8Array(N*4),L=P/1000;
+  for(let i=0;i<N;i++){
+    const X=(i+.5)/N*L; let k=0; while(k<SCHED.length-1&&SCHED[k+1][0]<=X)k++;
+    const a=SCHED[k], b=k+1<SCHED.length?SCHED[k+1]:[SCHED[0][0]+L,...SCHED[0].slice(1)];
+    const f=.5-.5*Math.cos(Math.PI*(X-a[0])/(b[0]-a[0]));
+    for(let c=1;c<4;c++) out[i*4+c-1]=Math.round(clamp(a[c]+(b[c]-a[c])*f,0,1)*255);
+    out[i*4+3]=255;
+  }
+  return out;
+}
+// ground map 1024²: x ∈ [0,P) (periodic), z ∈ [16384, 16384-P] (left of the plane is negative z)
+// A = (signed distance to water, distance to river, city density, mountain amplitude)
+// B = (forest, fields, street grid angle, distance to highway)
+async function bakeMaps(){
+  const N=1024, TX=P/N/1000, ZT=16.384, L=P/1000;   // km
+  const A=new Float32Array(N*N*4), B=new Float32Array(N*N*4);
+  const pdx=(a,b)=>{let d=a-b; d-=L*Math.round(d/L); return d;};
+  const g=(x,c,w)=>Math.exp(-((pdx(x,c)/w)**2));
+  const LAKES=[[8,-15,1.6],[14,-27,1.1],[47,-21,2.0],[61,-13,1.4],[67,-29,2.6],[79,-19,1.2],[91,-33,2.2],[55,-36,1.0],[24,-31,0.9]];
+  const CITIES=[[32,-9.5,4.4,.35,1],[86,-9.5,2.8,-.2,.85],[51.5,-27.5,2.2,.9,.7],[6,-38,2.2,.1,.6],[70,-8,1.5,.5,.55],[12,-17,1.6,-.4,.6],[44,-9,1.4,.15,.5],[95,-24,1.8,.6,.6],[60,-21,1.2,-.1,.5]];
+  const s1=sseed('coast'),s2=sseed('lake'),s3=sseed('forest'),s4=sseed('farm'),s5=sseed('mnt'),s6=sseed('city');
+  for(let j=0;j<N;j++){
+    for(let i=0;i<N;i++){
+      const X=(i+.5)*TX, Z=ZT-(j+.5)*TX, o=(j*N+i)*4;
+      const zc=-47+30*g(X,31,8.5)+10*g(X,86,7)-4*g(X,58,9)+(mfbm(X,Z*.6,6,5,s1)-.5)*22;
+      let wd=(Z-zc)*1000;                                     // >0: land
+      for(const [lx,lz,r] of LAKES){
+        const dx=pdx(X,lx),dz=Z-lz,d=Math.hypot(dx,dz);
+        if(d>r*2.2+3)continue;
+        const warp=1+(mfbm(X*1.7,Z*1.7,16,3,s2+lx|0)-.5)*.9;
+        wd=Math.min(wd,(d-r*warp)*1000);
+      }
+      let cd=0,ca=0,cw=0;
+      for(const [cx,cz,r,ang,inten] of CITIES){
+        const dx=pdx(X,cx),dz=Z-cz,d=Math.hypot(dx,dz);
+        const wgt=inten*Math.max(0,1-d/(r*1.8+2.5)); if(wgt>cw){cw=wgt;ca=ang;}   // one street-grid angle per city, held well past its edge
+        if(d>r*1.8)continue;
+        const warp=1+(mfbm(X*2,Z*2,12,3,s6)-.5)*.8;
+        const v=inten*sstep(r*warp,r*.12,d)**.8;
+        if(v>cd){cd=v;}
+      }
+      cd*=sstep(-50,400,wd);
+      const mnt=clamp(.95*Math.exp(-((pdx(X,66)/10)**2+((Z+33)/14)**2))+.55*Math.exp(-((pdx(X,4)/8)**2+((Z+48)/9)**2))+.10+.18*(mfbm(X,Z,4,3,s5)-.4),0,1);
+      const fn=mfbm(X,Z,10,5,s3);
+      let forest=clamp((fn-.47)*4+mnt*.9-cd*2.5,0,1)*sstep(0,250,wd);
+      const fa=mfbm(X,Z,8,4,s4);
+      let farm=clamp((fa-.38)*4,0,1)*(1-forest)*(1-sstep(.25,.6,mnt))*(1-cd)*sstep(0,300,wd);
+      A[o]=clamp(.5+wd/4000,0,1); A[o+1]=1; A[o+2]=cd; A[o+3]=mnt;
+      B[o]=forest; B[o+1]=farm; B[o+2]=cw>0?clamp(ca/Math.PI+.5,0,1):.5; B[o+3]=0;
+    }
+    if((j&31)===31) await yieldUI();
+  }
+  // B.a: highest city density within ~1.5 km (separable max filter). Caps the building heights a ray can meet there.
+  { const R=16, T=new Float32Array(N*N);
+    for(let j=0;j<N;j++)for(let i=0;i<N;i++){ let m=0; for(let k=-R;k<=R;k++){ const v=A[(j*N+wrapi(i+k,N))*4+2]; if(v>m)m=v; } T[j*N+i]=m; }
+    await yieldUI();
+    for(let j=0;j<N;j++)for(let i=0;i<N;i++){ let m=0; for(let k=Math.max(0,j-R);k<=Math.min(N-1,j+R);k++){ const v=T[k*N+i]; if(v>m)m=v; } B[(j*N+i)*4+3]=m>.01?Math.min(1,m+.03):0; }
+    await yieldUI(); }
+  // rivers and highways: polyline → distance field (painted with a "brush" around each segment)
+  const rr=stream('rivers');
+  function densify(pts,step,meander){
+    const out=[];
+    for(let k=0;k<pts.length-1;k++){
+      const p0=pts[Math.max(k-1,0)],p1=pts[k],p2=pts[k+1],p3=pts[Math.min(k+2,pts.length-1)];
+      const len=Math.hypot(p2[0]-p1[0],p2[1]-p1[1]),n=Math.max(2,Math.ceil(len/step));
+      for(let s=0;s<n;s++){
+        const t=s/n,t2=t*t,t3=t2*t;
+        const cr=(a,b,c,d)=>.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t2+(-a+3*b-3*c+d)*t3);
+        out.push([cr(p0[0],p1[0],p2[0],p3[0]),cr(p0[1],p1[1],p2[1],p3[1])]);
+      }
+    }
+    out.push(pts[pts.length-1]);
+    if(meander>0){
+      const ph=rr()*6.28, ph2=rr()*6.28; let acc=0;
+      for(let k=1;k<out.length-1;k++){
+        const a=out[k-1],b=out[k+1],tx=b[0]-a[0],tz=b[1]-a[1],l=Math.hypot(tx,tz)||1; acc+=step;
+        const m=meander*(Math.sin(acc/1.3*6.28+ph)*.75+Math.sin(acc/0.71*6.28+ph2)*.25);
+        out[k]=[out[k][0]-tz/l*m,out[k][1]+tx/l*m];
+      }
+    }
+    return out;
+  }
+  function brush(line,ch,arr,maxD,N=1024){
+    const TX=P/N/1000, R=maxD/1000, rI=Math.ceil(R/TX)+1;
+    for(let k=0;k<line.length-1;k++){
+      const [ax,az]=line[k],[bx,bz]=line[k+1],vx=bx-ax,vz=bz-az,vv=vx*vx+vz*vz||1e-9;
+      const i0=Math.floor(Math.min(ax,bx)/TX)-rI,i1=Math.floor(Math.max(ax,bx)/TX)+rI;
+      const j0=Math.floor((ZT-Math.max(az,bz))/TX)-rI,j1=Math.floor((ZT-Math.min(az,bz))/TX)+rI;
+      for(let j=Math.max(0,j0);j<=Math.min(N-1,j1);j++)for(let ii=i0;ii<=i1;ii++){
+        const i=wrapi(ii,N),X=(ii+.5)*TX,Z=ZT-(j+.5)*TX,o=(j*N+i)*4;
+        const t=clamp(((X-ax)*vx+(Z-az)*vz)/vv,0,1),d=Math.hypot(X-ax-vx*t,Z-az-vz*t)*1000/maxD;
+        if(d<arr[o+ch])arr[o+ch]=d;
+      }
+    }
+  }
+  const NR=2048, RV=new Float32Array(NR*NR*4).fill(1);       // rivers + highways at high resolution (48 m/texel)
+  const rivers=[densify([[73,-2],[64,-8],[57,-15],[50,-17.5],[44,-17],[39,-20],[37,-23]],.06,.25),
+    densify([[1.5,-3],[8,-9],[12,-20],[17,-32],[21,-44],[23,-52]],.06,.22), densify([[60,-36],[63,-26],[66,-18],[64,-8]],.06,.12)];
+  for(const r of rivers){ brush(r,1,A,1500); brush(r,0,RV,600,NR); }
+  const roads=[densify([[2,-6],[18,-7],[32,-9.5],[44,-9],[60,-7],[75,-6.5],[86,-9.5],[99,-7]],.3,0),
+    densify([[32,-9.5],[38,-24],[45,-27],[51.5,-27.5],[60,-31],[70,-40]],.3,0), densify([[12,-17],[6,-38]],.3,0)];
+  for(const r of roads) brush(r,1,RV,200,NR);
+  await yieldUI();
+  const toU8=f=>{const u=new Uint8Array(f.length);for(let i=0;i<f.length;i++)u[i]=Math.round(clamp(f[i],0,1)*255);return u;};
+  return [toU8(A),toU8(B),toU8(RV)];
+}
+
+// ------------------------------------------------------------------ shader
+const VS=`#version 300 es
+void main(){ vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2); gl_Position=vec4(p*2.-1.,0.,1.); }`;
+
+const FS_SCENE=`#version 300 es
+precision highp float; precision highp int; precision highp sampler3D;
+uniform sampler2D tN2, tMA, tMB, tSch, tRV, tWX, tH, tSh; uniform sampler3D tN3; uniform float uEMean, uGround, uHLod, uN4;
+uniform vec3 uCam, uR, uU, uF, uSun; uniform vec2 uTan, uRes, uWind; uniform float uFrame, uDip, uPix, uTime; uniform int uSteps;
+// ---- time / weather variants (default = exactly the constants of the approved sunset version)
+uniform vec3 uSkySun;            // sun (or moon) direction for the sky — may be below the horizon; uSun = main light (always ≥ 2°)
+uniform vec3 uSky[6];            // horizon / mid-sky / zenith: [away from the sun, toward the sun]
+uniform vec3 uSunC, uHalo, uOvc; // halo color, intensity of the 3 halo layers, overcast sky color
+uniform vec4 uDisk;              // disk color × intensity, radius (rad)
+uniform float uMoon, uStars, uUpper, uLamp, uHaze, uRain, uStorm, uCirA, uCTopN, uShMix;
+uniform vec3 uCloudSun, uAmbT, uAmbB, uGSun, uSkyA, uSkyA2, uCir0, uCir1;
+uniform vec3 uHazeC;             // distant haze color multiplier (default .96,.93,.95)
+uniform vec2 uMist;              // ground mist: extinction at the ground (1/m), scale height (m)
+uniform vec4 uCov;               // coverage ×, coverage +, density ×, cloud type (cumulus ↔ stratus) ×
+uniform vec4 uFlash; uniform vec3 uFlashC;   // flash: position (m), intensity; color
+uniform sampler2D tSh2, tG;           // tG: baked terrain slope (dh/dx, dh/dz)
+out vec4 oC;
+#define P 98304.
+#define RE 6.371e6
+#define CB 1300.
+#define HMAX 720.
+#define ZT 16384.
+#define PI 3.14159265
+#define SUNC uSunC
+const vec3 BETA = vec3(2.5,3.3,4.6)*1e-5;
+#define HH 1500.
+
+uvec2 pcg2(uvec2 v){ v=v*1664525u+1013904223u; v.x+=v.y*1664525u; v.y+=v.x*1664525u; v^=v>>16u; v.x+=v.y*1664525u; v.y+=v.x*1664525u; v^=v>>16u; return v; }
+vec2 h22(vec2 c){ return vec2(pcg2(uvec2(ivec2(c)+ivec2(65536))))/4294967296.; }
+float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
+
+// ---------------- hand-tuned sky by direction relative to the sun
+vec3 skyBase(vec3 rd, float hy){
+  float w = pow(dot(normalize(rd.xz+1e-5), normalize(uSkySun.xz+1e-5))*.5+.5, 2.2);
+  vec3 hor = mix(uSky[0], uSky[1], w);
+  vec3 mid = mix(uSky[2], uSky[3], w*w);
+  vec3 zen = mix(uSky[4], uSky[5], w);
+  vec3 c = mix(hor, mid, smoothstep(0.,.10,hy));
+  c = mix(c, zen, smoothstep(.06,.65,hy));
+  c = mix(c, uOvc*(1.-.3*smoothstep(0.,.5,hy)), uUpper);     // full high overcast deck (rain, overcast): gray, evenly lit sky
+  float m = max(dot(rd,uSkySun),0.);
+  return c + SUNC*(uHalo.x*pow(m,6.) + uHalo.y*pow(m,50.) + uHalo.z*pow(m,700.));
+}
+vec3 skyCol(vec3 rd){ return skyBase(rd, max(rd.y+uDip,0.)); }
+vec3 hazeCol(vec3 rd){ return skyBase(rd, 0.)*uHazeC; }
+vec3 sunDisk(vec3 rd){
+  vec3 dv = rd-uSkySun; float a = length(dv), R = uDisk.w;
+  if (a > R*1.05 || uDisk.r <= 0.) return vec3(0);
+  if (uMoon > .5){
+    // moon: sharper edge, dark "maria" from 2D noise in disk coordinates
+    vec3 t1 = normalize(cross(uSkySun, vec3(0,1,0))), t2 = cross(t1, uSkySun);
+    vec2 q = vec2(dot(dv,t1), dot(dv,t2))/R;
+    float n = textureLod(tN2, q*.22+vec2(.31,.67), 0.).r*.6 + textureLod(tN2, q*.5+vec2(.13,.29), 0.).g*.4;
+    float alb = .78 - .34*smoothstep(.48,.72,n) + .1*(textureLod(tN2, q*1.3+.5, 0.).b-.5);
+    return uDisk.rgb*alb*smoothstep(R, R*.94, a)*(.9+.1*sqrt(max(0.,1.-dot(q,q))));
+  }
+  float d = smoothstep(R, R*.86, a), limb = .55+.45*sqrt(max(0.,1.-(a/R)*(a/R)));
+  return uDisk.rgb*d*limb;
+}
+// stars: grid of cells by direction (fixed to the world → no drift, no sampling twinkle), at most 1 star per cell
+vec3 stars(vec3 rd){
+  if (rd.y < .0 || uStars <= 0.) return vec3(0);
+  float el = asin(clamp(rd.y,0.,1.)), az = atan(rd.z, rd.x);
+  const float C = .006;
+  vec2 g = vec2(az*cos(el), el)/C, id = floor(g), f = g-id;
+  vec2 h = h22(id+vec2(5000.,-3000.)), h2 = h22(id+vec2(-7000.,9100.));
+  if (h.x < .955) return vec3(0);
+  float d = length(f-(.2+.6*h2))*C;
+  float pr = max(uPix, 1e-5)*1.15;
+  float I = pow((h.x-.955)/.045, 6.)*.8 + .02;
+  float tw = .93 + .07*sin(uTime*(.6+.8*h2.y) + h2.x*40.);
+  vec3 col = mix(vec3(.75,.82,1.), vec3(1.,.86,.7), h.y);
+  float nearMoon = 1. - .95*exp(-max(acos(clamp(dot(rd,uSkySun),-1.,1.)) - uDisk.w, 0.)/.12);   // bright moon washes out the stars around it
+  return col*I*tw*exp(-d*d/(pr*pr))*smoothstep(.0,.14,rd.y)*uStars*nearMoon;
+}
+// transmittance of atmospheric haze (density falls with altitude, closed form) + ground mist (dawn)
+vec3 ext(vec3 ro, vec3 rd, float d, float y1){
+  float y0 = ro.y; float dy = y1-y0;
+  float od = abs(dy) > .5 ? HH*(exp(-y0/HH)-exp(-y1/HH))*d/dy : d*exp(-y0/HH);
+  float om = 0.;
+  if (uMist.x > 0.){ float hm = uMist.y; om = abs(dy) > .5 ? hm*(exp(-y0/hm)-exp(-y1/hm))*d/dy : d*exp(-y0/hm); om *= uMist.x; }
+  return exp(-BETA*uHaze*od - om);
+}
+
+// ---------------- high cirrus (world-fixed plane, fading near the horizon)
+vec4 cirrus(vec3 ro, vec3 rd, vec3 v){
+  if (rd.y < .012) return vec4(0);
+  float H = 8800.-ro.y;
+  vec3 vx = v + uR*(2.*uTan.x/uRes.x), vy = v + uU*(2.*uTan.y/uRes.y);
+  vec2 q = ro.xz + v.xz*(H/v.y) + uWind*.5;
+  vec2 dx = vx.xz*(H/vx.y) - v.xz*(H/v.y), dy = vy.xz*(H/vy.y) - v.xz*(H/v.y);
+  dx = clamp(dx,-4000.,4000.); dy = clamp(dy,-4000.,4000.);
+  vec2 s1 = vec2(1./49152.,1./6144.), s2 = vec2(1./12288.,1./1536.);
+  mat2 SH = mat2(1.,-.25,.25,1.);            // slight rotate-shear, still tiles seamlessly over P
+  vec2 qs = SH*q, dxs = SH*dx, dys = SH*dy;
+  float n = textureGrad(tN2, qs*s1, dxs*s1, dys*s1).r*.6 + textureGrad(tN2, qs*s2+.37, dxs*s2, dys*s2).g*.4;
+  float m = textureGrad(tN2, q/49152.+.61, dx/49152., dy/49152.).b;
+  float m2 = textureGrad(tN2, qs/12288.+.19, dxs/12288., dys/12288.).a;
+  float a = smoothstep(.55,.88,n*(.75+.5*m2))*smoothstep(.45,.8,m)*.26*smoothstep(.012,.09,rd.y)*uCirA;
+  float mu = max(dot(rd,uSkySun),0.);
+  vec3 c = mix(uCir0, uCir1, pow(mu,3.))*(.85+.3*n);
+  return vec4(c, a);
+}
+
+// ---------------- ground
+float yR(vec3 ro, vec3 rd, float t){ return ro.y + rd.y*t + t*t*(1.-rd.y*rd.y)/(2.*RE); }
+float tPl(vec3 ro, vec3 rd, float H){
+  float a=(1.-rd.y*rd.y)/(2.*RE), b=rd.y, c=ro.y-H, D=b*b-4.*a*c;
+  if (D<0.) return -1.; float den=-b+sqrt(D); return den>0. ? 2.*c/den : -1.;
+}
+vec2 mUV(vec2 q){ return vec2(q.x/P, (ZT-q.y)/P); }
+float gH(vec2 q, float fp){
+  float l = log2(max(fp,1.)/48.);
+  vec4 a = textureLod(tMA, mUV(q), log2(max(fp,1.)/96.));
+  float n1 = textureLod(tN2, q/24576., l).r;
+  float n2 = textureLod(tN2, q/12288.+.71, l-1.).g;
+  float n3 = textureLod(tN2, q/3072.+.13, l-3.).r;
+  float n4 = textureLod(tN2, q/768.+.57, l-5.).g;
+  float r1 = 1.-abs(n1*2.-1.); r1*=r1;
+  float r2 = 1.-abs(n2*2.-1.); r2*=r2;
+  float h = a.a*(380.*r1*(.5+.5*r2) + 200.*r2*r1 + 40.*n3) + 50.*n1 + 18.*n3 + 5.*n4*uN4;
+  float wd = (a.r-.5)*4000., rv = a.g*1500.;
+  return h*smoothstep(0.,1100.,wd)*smoothstep(60.,800.,rv);
+}
+// baked heightmap (same gH at the highest detail, mip = footprint filtering): 1 fetch instead of 5
+float gHb(vec2 q, float fp){ return textureLod(tH, mUV(q), log2(max(fp,1.)/24.)-uHLod).r; }
+float groundHit(vec3 ro, vec3 rd){
+  float t0 = tPl(ro,rd,HMAX); if (t0<0.) return -1.;
+  float t1 = tPl(ro,rd,0.); bool full = t1>0.; if (!full) t1 = t0+90000.;
+  t1 = min(t1, t0+200000.);
+  float tp = t0, dp = HMAX - gHb((ro+rd*t0).xz, t0*uPix);
+  for (int i=1;i<=24;i++){
+    float f = float(i)/24.; float t = mix(t0,t1,f*f*.35+f*.65);
+    float d = yR(ro,rd,t) - gHb((ro+rd*t).xz, t*uPix);
+    if (d<0.){
+      float tm = tp + (t-tp)*dp/(dp-d);
+      float dm = yR(ro,rd,tm) - gH((ro+rd*tm).xz, tm*uPix);
+      if (dm<0.) { t=tm; d=dm; } else { tp=tm; dp=dm; }
+      return tp + (t-tp)*dp/(dp-d);
+    }
+    tp=t; dp=d;
+  }
+  return full ? t1 : -1.;
+}
+float tShadow(vec3 p, float fw){
+  float s=1., d=45.+fw;
+  for (int i=0;i<8;i++){
+    vec3 q = p + uSun*d; if (q.y>HMAX) break;
+    float h = gH(q.xz, max(fw, d*.04));
+    s = min(s, smoothstep(0.,1.,(q.y-h)/(d*.05)+.15));
+    d *= 1.85;
+  }
+  return s;
+}
+
+// ---------------- clouds: weather map (hand-placed schedule + noise), density, shadows
+// baked weather map (tiles seamlessly over P on both axes): 1 fetch instead of 5
+// weather variant applied at runtime (no re-bake): coverage, density, cloud type; storm = cloud tower cells (map channel a)
+vec3 wxB(vec2 w, float pz){
+  vec4 B = textureLod(tWX, w/P, 0.);
+  float cov = clamp(B.r + smoothstep(-22000.,-65000.,pz)*.14, 0., 1.);
+  cov = clamp(cov*uCov.x + uCov.y, 0., 1.);
+  float top = CB + 380. + (uCTopN-CB-380.)*clamp(B.g*uCov.w*(.25+.75*smoothstep(.25,.85,cov)),0.,.85);
+  float den = B.b*uCov.z;
+  if (uStorm > 0.){
+    float st = uStorm*smoothstep(.54,.74,B.a);
+    cov = max(cov, st); top = mix(top, uCTopN+120.*B.g, smoothstep(.2,1.,st)); den = mix(den, 1.05, st);
+  }
+  return vec3(cov, top, den);
+}
+vec4 wxRaw(vec2 w){
+  float n0 = textureLod(tN2, w/98304.+vec2(.5,.2), 0.).g;
+  float wq = textureLod(tN2, w/49152.+vec2(.83,.07), 0.).r;
+  vec4 S = textureLod(tSch, vec2((w.x + (n0-.5)*14000. + (wq-.5)*9000.)/P,.5), 0.);
+  float n1 = textureLod(tN2, w/24576.+vec2(.17,.41), 0.).b;
+  float n2 = textureLod(tN2, w/6144.+vec2(.6,.3), 0.).a;
+  float sc = textureLod(tN2, w/98304.+vec2(.29,.66), 0.).b*.62 + textureLod(tN2, w/24576.+vec2(.71,.13), 0.).a*.38;   // storm cells ~4–6 km
+  return vec4(S.r + (n0-.5)*.5 + (n1-.5)*.6 + (n2-.5)*.12, S.g*(.6+.6*n2), S.b, sc);
+}
+float cden(vec3 p, float lod, float det){
+  vec2 w = p.xz + uWind;
+  vec3 W = wxB(w, p.z);
+  float h = (p.y-CB)/(W.y-CB);
+  if (h<=0. || h>=1. || W.x<.02) return 0.;
+  float shape = smoothstep(0.,.08,h)*smoothstep(1.,.3,h);
+  vec3 c3 = vec3(w.x + .5*w.y, p.y, w.y - .5*w.x);   // skewed axes: break up rows, still tiles seamlessly over P
+  float n = textureLod(tN3, c3/6144., lod-1.).r;
+  float cv = W.x*mix(1.,shape,.55);
+  float d = clamp((n-(1.-cv))/max(cv,.06), 0., 1.)*smoothstep(0.,.12,h);
+  if (det>=0. && d>0.){
+    // det = 1: full edge erosion; det → 0 (distant clouds): the high-frequency erosion layer, already close to its mean at coarse mips,
+    // blends smoothly to its mean → one fewer 3D fetch and less structure smaller than the march step (a flicker source)
+    float e = uEMean;
+    if (det>0.) e = mix(uEMean, dot(textureLod(tN3, c3/1536.+.37, lod+1.).gba, vec3(.55,.3,.15)), det);
+    float er = mix(e, 1.-e, smoothstep(.35,0.,h))*.5;
+    d = clamp((d-er)/(1.-er), 0., 1.);
+  }
+  return d*W.z;
+}
+float cloudShadow(vec3 p){
+  float s = 1.;
+  for (int i=0;i<2;i++){
+    float y = i==0 ? 1650. : 2300.;
+    float k = (y-p.y)/uSun.y;
+    vec3 W = wxB(p.xz + uSun.xz*k + uWind, p.z + uSun.z*k);
+    float th = smoothstep(CB+50., CB+500., W.y) ;
+    s *= 1. - .62*smoothstep(.30,.72,W.x)*W.z*(i==0?1.:th);
+  }
+  return s;
+}
+float HG(float mu, float g){ float g2=g*g; return (1.-g2)/pow(1.+g2-2.*g*mu, 1.5); }
+vec4 clouds(vec3 ro, vec3 rd, float tEnd, float jit, vec3 hz, out float cdep){
+  cdep = tEnd;
+  if (rd.y > -.0015) return vec4(0,0,0,1);
+  float ta = max((ro.y-(uCTopN+120.*uStorm))/(-rd.y), 0.), tb = min((ro.y-CB)/(-rd.y), tEnd);
+  tb = min(tb, min(ta+52000., 110000.));
+  if (ta>=tb) return vec4(0,0,0,1);
+  float mu = dot(rd,uSun);
+  float phA = mix(HG(mu,.75), HG(mu,-.2), .3), phB = mix(HG(mu,.35), HG(mu,-.1), .4);
+  vec3 sunL = uCloudSun, ambT = uAmbT, ambB = uAmbB;
+  vec3 acc = vec3(0); float T = 1., ws = 0., ds = 0.;
+  float t0 = ta;
+  for (int i=0;i<128;i++){
+    if (i>=uSteps || t0>=tb || T<.015) break;
+    float dt = max(26.+t0*.01, (tb-t0)/float(uSteps-i));
+    float t = t0 + dt*jit;                 // stratified sampling: jitter within the current step interval
+    t0 += dt;
+    vec3 p = ro+rd*t; p.y += t*t*(1.-rd.y*rd.y)/(2.*RE);
+    float lod = log2(max(t*uPix, dt*.25)/48.);
+    float d = cden(p, lod, 1.-smoothstep(12000.,20000.,t));
+    if (d>.002){
+      float sig = d*.045;
+      // light toward the sun: 3 samples near, 2 for far clouds (the far pair merged; they are already read at coarse mips)
+      float tl = cden(p+uSun*90., lod+.5, -1.)*90.;
+      if (t < 16000.) tl += cden(p+uSun*260., lod+1., -1.)*190. + cden(p+uSun*640., lod+1.5, -1.)*430.;
+      else tl += cden(p+uSun*420., lod+1.25, -1.)*620.;
+      float tau = tl*.045;
+      float Ls = exp(-tau)*phA + .4*exp(-tau*.33)*phB + .14*exp(-tau*.12);
+      float powder = 1.-exp(-sig*220.);
+      float hh = clamp((p.y-CB)/(uCTopN-CB),0.,1.);
+      vec3 Lc = sunL*Ls*mix(1.,powder,.55*(1.-max(mu,0.))) + mix(ambB, ambT, smoothstep(0.,.8,hh))*(.55+.45*d);
+      if (uFlash.w > 0.){ vec3 fv = p-uFlash.xyz; Lc += uFlashC*uFlash.w*((.3+.7*d)/(1.+dot(fv,fv)*(1./(2000.*2000.))) + .03); }
+      vec3 e = ext(ro, rd, t, p.y);
+      Lc = Lc*e + hz*(1.-e);
+      // soft energy clamp: unchanged below 4 (near white after tonemap), approaches 16 → no more lone bright samples
+      float lm = max(Lc.r, max(Lc.g, Lc.b));
+      if (lm > 4.){ float x = lm-4.; Lc *= (4. + x/(1.+x/12.))/lm; }
+      float a = 1.-exp(-sig*dt);
+      acc += T*a*Lc; ws += T*a; ds += T*a*t; T *= 1.-a;
+    }
+  }
+  if (ws>0.) cdep = ds/ws;
+  return vec4(acc, T);
+}
+
+// ---------------- ground materials
+// 1D box-filtered coverage of the band [a,b] by a pixel footprint of width fw centred at x (anti-aliased lines at any distance)
+float bandCov(float x, float a, float b, float fw){ float h = fw*.5+1e-3; return clamp((min(x+h,b)-max(x-h,a))/(2.*h), 0., 1.); }
+// energy-conserving light point of radius r0 (m): never drawn smaller than ~1.5 px, so it neither vanishes nor sparkles
+float lampPt(float d2, float r0, float fw){ float pr = max(r0, fw*.75); return (r0*r0)/(pr*pr)*exp(-d2/(pr*pr)); }
+vec3 skyAmb(vec3 n){ return uSkyA*(.55+.45*n.y) + uSkyA2; }
+const vec3 SODIUM = vec3(1.,.56,.24), LED = vec3(.95,.86,.72), WINDOW = vec3(1.,.74,.45);
+
+// ---- farmland (replaces the multicoloured Voronoi polygons of rounds 1-5)
+// Field systems ~1.5 km (Voronoi blocks): each has its own orientation, strip width and crop mix. Inside, long strips in
+// staggered rows, some split in two or three; a narrow, low-saturation palette (greens, straw, ploughed soil) with
+// neighbours correlated; verges, hedgerows with long shadows at low sun, a track and tree line on every block border;
+// villages at some block centres (roofs, gardens, lamps at night).
+const float FSS = 1536.;                       // 98304 / 1536 = 64 cells per period: tiles seamlessly in x
+const vec3 FG = vec3(.046,.066,.024), FG2 = vec3(.060,.074,.030), FY = vec3(.084,.082,.040), FST = vec3(.112,.096,.056),
+           FB = vec3(.080,.060,.036), FD = vec3(.058,.046,.030), HEDGE = vec3(.020,.032,.015);
+vec3 crop(float k, float r, float pS, float pB){
+  if (k < pS) return mix(FST, FY, r*.6);
+  if (k < pS+pB) return mix(FB, FD, r);
+  return mix(mix(FG, FG2, r), FY, smoothstep(.9, 1., k)*.6);
+}
+vec3 cropMean(float pS, float pB){ return pS*mix(FST,FY,.3) + pB*mix(FB,FD,.5) + (1.-pS-pB)*mix(FG,FG2,.5)*1.03; }
+vec3 farmland(vec2 q, float fw, float nv, float nd, out vec3 em, out float gsh){
+  em = vec3(0); gsh = 1.;
+  vec2 g = (q + (textureLod(tN2, q/24576.+vec2(.3,.7), 0.).rg-.5)*420.)/FSS, ip = floor(g), f = g-ip;   // warped: curved block borders
+  float d1 = 9., d2 = 9.; vec2 c1 = vec2(0), o1 = vec2(0);
+  for (int j=-1;j<=1;j++) for (int i=-1;i<=1;i++){
+    vec2 c = ip+vec2(i,j); c.x = mod(c.x, 64.);
+    vec2 o = vec2(i,j) + .15 + .7*h22(c+vec2(40.,-90.)) - f; float d = dot(o,o);
+    if (d<d1){ d2=d1; d1=d; c1=c; o1=o; } else if (d<d2) d2=d;
+  }
+  float bEdge = (sqrt(d2)-sqrt(d1))*FSS*.5;                       // ~distance to the block border (m)
+  vec4 hb = vec4(h22(c1+vec2(7.,3.)), h22(c1+vec2(-11.,29.)));
+  float pS = .08+.30*hb.z, pB = .06+.22*hb.w*(1.-hb.z);          // share of straw / bare soil in this block
+  float an = hb.x*PI, ca = cos(an), sa = sin(an);
+  vec2 lc = -o1*FSS;                                               // metres from the block's centre point
+  vec2 u = vec2(ca*lc.x+sa*lc.y, -sa*lc.x+ca*lc.y);
+  vec2 sl = vec2(ca*uSun.x+sa*uSun.z, -sa*uSun.x+ca*uSun.z);
+  float Wc = mix(55., 170., hb.y);                                 // strip width
+  float ci = floor(u.x/Wc), fx = u.x-ci*Wc;
+  vec2 hc = h22(c1*17.+vec2(ci, 500.));
+  float Lr = Wc*mix(1.7, 4.8, hc.x), fy0 = u.y+hc.y*Lr, ri = floor(fy0/Lr), fy = fy0-ri*Lr;
+  vec2 hf = h22(c1*31.+vec2(ci*7.+ri, ri*3.-ci));
+  float ns = hf.x < .3 ? 2. : hf.x < .45 ? 3. : hf.x < .52 ? 4. : 1., sw = Wc/ns, si = floor(fx/sw), fxs = fx-si*sw;
+  vec2 hs = h22(c1*13.+vec2(ci*11.+si, ri*5.+floor(hf.y*97.)));
+  float k = mix(hf.y, hs.x, step(.55, hs.y)*step(1.5, ns));       // split strips mostly share the field's crop
+  vec3 cr = crop(k, fract(hs.y*3.7), pS, pB)*(.9+.2*hf.y);
+  // verges between fields
+  float ex = min(fxs, sw-fxs), ey = min(fy, Lr-fy);
+  float vg = max(bandCov(ex, -1.6, 1.6, fw), bandCov(ey, -2.2, 2.2, fw));
+  cr = mix(cr, vec3(.052,.064,.032), vg*.75);
+  // hedgerows along some long edges (dark tree lines, shadows ~8 m / tan(sun) long) and on every block border
+  const float HGW = 3.5, HGH = 8.;
+  float hl = step(h22(c1*17.+vec2(ci, 900.)).x, .28), hr = step(h22(c1*17.+vec2(ci+1., 900.)).x, .28);
+  float hedge = max(hl*bandCov(fx, -HGW, HGW, fw), hr*bandCov(fx, Wc-HGW, Wc+HGW, fw));
+  float sx = clamp(-HGH*sl.x/max(uSun.y,.04), -120., 120.);
+  float shd = sx > 0. ? hl*bandCov(fx, HGW, HGW+sx, fw) : hr*bandCov(fx, Wc-HGW+sx, Wc-HGW, fw);
+  hedge = max(hedge, bandCov(bEdge, -5., 5., fw)*.85);
+  // far away the strips are below a pixel: blend to the block's mean (keeps the hedge and shadow share)
+  float kf = smoothstep(Wc*.22, Wc*1.1, fw);
+  float hAvg = .28*2.*HGW/Wc, sAvg = .28*abs(sx)/Wc;
+  cr = mix(cr, mix(cropMean(pS,pB), vec3(.052,.064,.032), 3.5/Lr+1.6/sw), kf);
+  hedge = mix(hedge, hAvg + bandCov(bEdge, -5., 5., fw)*.85, kf);
+  shd = mix(shd, sAvg, kf);
+  vec3 alb = mix(cr*(.86+.28*nv)*(.93+.14*nd), HEDGE*(.8+.4*nd), clamp(hedge,0.,1.));
+  gsh = 1. - .6*clamp(shd,0.,1.)*(1.-hedge);
+  // whole blocks below a pixel: one farmland average
+  float k2 = smoothstep(FSS*.12, FSS*.5, fw);
+  alb = mix(alb, mix(cropMean(.23,.12)*(.86+.28*nv), HEDGE, .08), k2); gsh = mix(gsh, 1.-.6*.28*abs(sx)/110., k2);
+  // villages at some block centres: houses on a 22 m grid along two crossing streets, gardens, lamps at night
+  if (hb.w > .72){
+    float Rv = 110. + 190.*fract(hb.w*7.31), r = length(vec2(u.x*1.9, u.y));   // strung out along the main street
+    float vb = .35 + 1.3*fract(hb.w*29.3);                         // villages differ in size and brightness
+    float cross2 = step(.8, fract(hb.w*13.7));                     // most villages are one street; some sit on a crossroads
+    float vm = smoothstep(Rv, Rv*.5, r + (nd-.5)*70.);
+    if (vm > 0.){
+      vec2 hu = u/22., hi = floor(hu), hq = (hu-hi)*22.;
+      vec2 hh = h22(hi + c1*3.), hh2 = h22(hi - c1*5.);
+      float has = step(hh.x, .8*vm);
+      float a0 = 3.+4.*hh2.x, a1 = a0+9.+4.*hh2.y;
+      float roof = has*bandCov(hq.x, a0, a1, fw)*bandCov(hq.y, a0, a1, fw);
+      vec3 roofC = hh.y < .5 ? vec3(.17,.075,.048) : hh.y < .75 ? vec3(.10,.095,.09) : vec3(.12,.08,.055);
+      vec3 garden = mix(vec3(.05,.065,.03), HEDGE*1.3, smoothstep(.45,.7,nd));
+      float st = max(bandCov(abs(u.x), -3., 3., fw), cross2*bandCov(abs(u.y), -3., 3., fw));
+      vec3 va = mix(mix(garden, roofC*1.25, roof), vec3(.07,.068,.065), st);
+      float kv = smoothstep(8., 30., fw);                          // houses below a pixel: village average
+      va = mix(va, mix(mix(garden, vec3(.13,.08,.06), .32*vm), vec3(.07,.068,.065), 6./Rv), kv);
+      alb = mix(alb, va, vm); gsh = mix(gsh, 1., vm*.7);
+      // lamps: street lights every 30 m on both streets, a light at about half the houses
+      float lx = mod(u.y+15., 30.)-15., lz = mod(u.x+15., 30.)-15.;
+      float pts = (lampPt(u.x*u.x + lx*lx, 1.5, fw) + cross2*lampPt(u.y*u.y + lz*lz, 1.5, fw))*step(r, Rv*.95);
+      vec2 hc2 = hq - (a0+a1)*.5; float hl2 = has*step(hh2.x, .55)*lampPt(dot(hc2,hc2), 1.2, fw)*.6;
+      float avg = (2.*1.5*1.5*PI/30.*2.*Rv*.95)/(PI*Rv*Rv) + .8*.55*.6*1.2*1.2*PI/(22.*22.)*vm;
+      float kp = smoothstep(10., 24., fw);
+      // far away the same energy, gathered along the two streets (a village reads as a short line or cross of light)
+      // far away: the same energy as a soft clump (core along the street, ragged edge), never a drawn line or cross
+      float lineE = 1.5*1.5*PI/30.*bandCov(abs(u.x), -25., 25., fw)/50.*step(r, Rv*.95)*.6;
+      float houseE = .8*.55*.6*1.2*1.2*PI/(22.*22.)*vm*vm*(.5+nd);
+      em = mix(SODIUM*pts*14. + WINDOW*hl2*14., (SODIUM*lineE*vm + WINDOW*houseE)*14., kp)*vb;
+    }
+  }
+  return alb;
+}
+
+// ---- city: one lot layout shared by the 3D buildings (rays traced through the lot grid), their shadows, the flat far
+// layer and the night lights. City frame = world xz rotated by the city's angle; 150 m blocks with a street around each
+// (an avenue every 6 blocks), each block 3 x 3 building cells of 50 m.
+#define LB 150.
+#define LC 50.
+float roadHalf(float b){ return mod(b, 6.) < .5 ? 6.5 : 3.25; }
+vec2 toCity(vec2 q, vec2 cs){ return vec2(cs.x*q.x+cs.y*q.y, -cs.y*q.x+cs.x*q.y); }
+vec2 toWorld(vec2 c, vec2 cs){ return vec2(cs.x*c.x-cs.y*c.y, cs.y*c.x+cs.x*c.y); }
+// the building of one cell: footprint (min.xy, max.xy, city frame), height (0 = none: park, yard, car park), seeds.
+// Low-rise everywhere (<= HLOW); at most one tower per block, in a chosen cell, taller downtown.
+const float HLOW = 27.;
+float towerH(vec2 blk, float d){ vec2 ht = h22(blk+vec2(321.,-45.)); float dc = smoothstep(.72, 1., d); return step(ht.x, .55*dc)*(30.+190.*ht.y*ht.y*dc)*d; }
+vec2 towerCell(vec2 blk){ return blk*3. + floor(h22(blk+vec2(-777.,123.))*2.999); }
+float cellBox(vec2 cell, float dn, out vec4 bx, out vec4 hh){
+  hh = vec4(h22(cell+vec2(3000.,17.)), h22(cell+vec2(-411.,5000.)));
+  vec2 blk = floor(cell/3.), pos = cell-3.*blk;
+  vec2 rL = vec2(roadHalf(blk.x), roadHalf(blk.y)), rR = vec2(roadHalf(blk.x+1.), roadHalf(blk.y+1.));
+  float d = clamp(dn, 0., 1.), tw = smoothstep(.25, .75, d);       // 0: houses and sheds, 1: mid-rise blocks
+  vec2 gp = mix(5. + 9.*hh.zw, 1.5 + 4.5*hh.zw, tw);
+  vec2 inL = mix(gp, rL+3., step(pos, vec2(.5))), inR = mix(gp.yx, rR+3., step(vec2(1.5), pos));
+  vec2 lo = cell*LC;
+  bx = vec4(lo+inL, lo+LC-inR);
+  float h = mix(4.5 + 4.*hh.y, 9. + 16.*hh.y, tw)*step(hh.x, 1.1*d-.1);
+  vec2 tc = towerCell(blk);
+  if (cell.x == tc.x && cell.y == tc.y){
+    float th = towerH(blk, d);
+    if (th > h){ h = th; bx = vec4(lo + max(inL, vec2(6.)) + 4.*hh.zw, lo + LC - max(inR, vec2(6.)) - 4.*hh.wz); }
+  }
+  return h;
+}
+float hCap(float d){ return HLOW + 2. + 192.*d*d; }                // >= every tower at density <= d
+float cellDens(vec2 cell, vec2 cs){ return textureLod(tMA, mUV(toWorld((cell+.5)*LC, cs)), 0.).b; }
+// ray against one cell's building; returns t (or -1) and the entry face normal
+float hitCell(vec2 cell, vec3 o, vec3 d, vec3 inv, float len, float gy, vec2 cs, inout vec3 n, inout vec4 hh, inout float bh){
+  vec4 bx, h4;
+  float h = cellBox(cell, cellDens(cell, cs), bx, h4);
+  if (h <= 0.) return -1.;
+  vec3 t0 = (vec3(bx.x, gy-3., bx.y)-o)*inv, t1 = (vec3(bx.z, gy+h, bx.w)-o)*inv, tn = min(t0,t1), tf = max(t0,t1);
+  float tN = max(max(tn.x,tn.y),tn.z), tF = min(min(tf.x,tf.y),tf.z);
+  if (tF <= max(tN,0.) || tN >= len) return -1.;
+  n = tN == tn.x ? vec3(-sign(d.x),0.,0.) : tN == tn.z ? vec3(0.,0.,-sign(d.z)) : vec3(0.,-sign(d.y),0.);
+  hh = h4; bh = h; return max(tN, 0.);
+}
+// first building along a ray (city frame), in two passes so a 20-step budget covers both the low-rise layer and the
+// towers: (1) cells of 50 m, only the last HLOW metres of height of the ray; (2) blocks of 150 m, testing each block's
+// tower cell, over the whole height. p: point where the ray meets the ground (going down) or leaves it (shadow rays,
+// going up); d: unit direction; Hm: height bound. Returns the distance from the ray's top-of-slab start, or -1.
+float cityTrace(vec3 p, vec3 d, float Hm, float gy, vec2 cs, bool down, out float back, out vec3 n, out vec4 hh, out float bh){
+  n = vec3(0,1,0); hh = vec4(0); bh = 0.; back = 0.;
+  vec3 dd = vec3(abs(d.x) < 1e-5 ? 1e-5 : d.x, abs(d.y) < 1e-5 ? 1e-5 : d.y, abs(d.z) < 1e-5 ? 1e-5 : d.z), inv = 1./dd;
+  float ay = max(abs(dd.y), .02);
+  float best = -1.;                                                // distance along the ray from the ground point (signed)
+  for (int pass = 0; pass < 2; pass++){
+    float C = pass == 0 ? LC : LB, Ht = pass == 0 ? HLOW : Hm;
+    if (pass == 1 && Hm <= HLOW + 3.) break;
+    float len = min((gy + Ht - p.y)/ay, pass == 0 ? 600. : 1300.);
+    if (len <= 0.) continue;
+    vec3 o = down ? p - d*len : p;                                   // trace forward from o for len
+    vec2 cell = floor(o.xz/C), st = sign(dd.xz), tD = abs(C/dd.xz);
+    vec2 tM = ((cell + max(st, 0.))*C - o.xz)/dd.xz;
+    float tc = 0.;
+    for (int i=0;i<12;i++){
+      if (tc > len) break;
+      vec2 c = pass == 0 ? cell : towerCell(cell);
+      vec3 n1; vec4 h1; float b1;
+      float t = hitCell(c, o, d, inv, len, gy, cs, n1, h1, b1);
+      if (t >= 0.){
+        float dist = down ? len - t : t;                             // down: how far before the ground point
+        if (down ? dist > best : (best < 0. || dist < best)){ best = dist; n = n1; hh = h1; bh = b1; }
+        break;
+      }
+      if (tM.x < tM.y){ tc = tM.x; tM.x += tD.x; cell.x += st.x; } else { tc = tM.y; tM.y += tD.y; cell.y += st.y; }
+    }
+  }
+  back = best;
+  return best;
+}
+// building surface: walls, glass reflecting the sky, roofs; windows lit at dusk and night (more downtown, whiter in towers)
+vec3 shadeBuilding(vec3 pb, vec3 nw, vec3 rd, vec4 hh, float bh, float gy, float dn, float fw, vec3 Lsun, float bsh, out vec3 em){
+  em = vec3(0);
+  float tall = smoothstep(35., 90., bh), glass = mix(.2, .8, tall*step(.45, hh.w));
+  float hy = pb.y-gy;
+  if (nw.y > .5){
+    float rk = fract(h22(floor(pb.xz/LB)+vec2(13.,-71.)).x + (hh.w-.5)*.3);   // roofs share tones block by block
+    vec3 roofC = rk < .3 ? vec3(.11,.10,.09) : rk < .5 ? vec3(.13,.065,.042) : rk < .75 ? vec3(.07,.066,.064) : vec3(.16,.15,.13);
+    return roofC*(Lsun*max(dot(nw,uSun),0.)*bsh + skyAmb(nw));
+  }
+  vec3 wall = hh.y < .35 ? vec3(.30,.29,.27) : hh.y < .6 ? vec3(.36,.33,.27) : hh.y < .8 ? vec3(.22,.13,.09) : vec3(.18,.18,.19);
+  vec3 alb = mix(wall, vec3(.06,.065,.07), glass);
+  float ao = mix(.6, 1., smoothstep(0., 30., hy));
+  vec3 bounce = (Lsun*max(uSun.y,.12) + skyAmb(vec3(0,1,0)))*.26*.5;   // light bounced off the ground (albedo ~0.09) onto walls
+  vec3 col = alb*(Lsun*max(dot(nw,uSun),0.)*bsh + (skyAmb(nw) + bounce)*ao);
+  vec3 r = reflect(rd, nw); r.y = abs(r.y)*.6+.01;
+  float F = .04 + .96*pow(1.-max(dot(nw,-rd),0.), 5.);
+  col += skyCol(normalize(r))*F*glass*ao*.55;
+  float pl = .18 + .3*dn - .1*tall;                                // share of lit windows (offices thin out at night)
+  float band = floor(hy/9.);
+  float lit = step(h22(vec2(hh.x*977.+band, hh.z*311.+dot(nw.xz, vec2(3.,7.)))).x, pl);
+  lit = mix(lit, pl, smoothstep(8., 30., fw));
+  em = mix(WINDOW, vec3(1.,.82,.6), tall)*lit*mix(.2, .3, glass)*.2*mix(.12, 1., smoothstep(12., 40., bh));   // low-rise windows barely show from above
+  return col;
+}
+// flat city layer. Near (kD = 0): the ground between buildings (streets, yards, trees) and the street lights.
+// Far (kD = 1): lots below a pixel, so a statistical average of roofs, visible façades (view- and sun-dependent), shadowed
+// ground and lights; "add" returns the already-lit facade share of the far layer.
+vec3 cityPaint(vec2 q, float dn, vec2 cs, float fw, float kD, vec3 rd, vec3 Lsun, out vec3 em, out float gsh, out vec3 add){
+  em = vec3(0); gsh = 1.; add = vec3(0);
+  float d = clamp(dn, 0., 1.);
+  vec3 roadC = vec3(.05,.048,.046);                                 // asphalt + pavements, lighter than lawns and trees
+  vec3 alb = vec3(0);
+  float lampI = 10.*(.45+.55*d);
+  if (kD < 1.){
+    vec2 c = toCity(q, cs);
+    vec2 blk = floor(c/LB), fb = c-blk*LB, cell = floor(c/LC);
+    vec2 rL = vec2(roadHalf(blk.x), roadHalf(blk.y)), rR = vec2(roadHalf(blk.x+1.), roadHalf(blk.y+1.));
+    float rx = max(bandCov(fb.x, -rL.x, rL.x, fw), bandCov(fb.x, LB-rR.x, LB+rR.x, fw));
+    float rz = max(bandCov(fb.y, -rL.y, rL.y, fw), bandCov(fb.y, LB-rR.y, LB+rR.y, fw));
+    float road = max(rx, rz);
+    vec2 hy = h22(cell+vec2(77.,-300.));
+    vec3 yard = mix(mix(vec3(.040,.058,.028), vec3(.022,.036,.016), step(.55, hy.x)), vec3(.075,.072,.068), clamp(d*.8+.3*hy.y-.1,0.,1.));
+    vec3 aN = mix(yard, roadC, road);
+    // street lights on the centre line of every street, every 25 m; avenues brighter and whiter
+    float nx = fb.x > LB*.5 ? 1. : 0., nz = fb.y > LB*.5 ? 1. : 0.;
+    float ax = fb.x - nx*LB, az = fb.y - nz*LB;
+    float wx = mix(rL.x, rR.x, nx), wz = mix(rL.y, rR.y, nz);
+    float lx = mod(c.y, 25.)-12.5, lz = mod(c.x, 25.)-12.5;
+    float px = lampPt(ax*ax+lx*lx, 2., fw), pz = lampPt(az*az+lz*lz, 2., fw);
+    float linex = bandCov(abs(ax), -.5, .5, fw)*PI*4./25., linez = bandCov(abs(az), -.5, .5, fw)*PI*4./25.;
+    float kp = smoothstep(6., 14., fw);
+    vec3 cx = wx > 4. ? LED*1.25 : SODIUM, cz = wz > 4. ? LED*1.25 : SODIUM;
+    // each street segment (one block long) gets its own brightness; a few are dark (works, parks, industrial)
+    float sgx = h22(vec2(blk.x+nx, blk.y)+vec2(-55.,13.)).x, sgz = h22(vec2(blk.x, blk.y+nz)+vec2(71.,-29.)).x;
+    float bx_ = (wx > 4. ? 1. : .25 + 1.1*sgx*sgx)*step(.12, sgx), bz_ = (wz > 4. ? 1. : .25 + 1.1*sgz*sgz)*step(.12, sgz);
+    vec3 eN = (cx*mix(px, linex, kp)*bx_ + cz*mix(pz, linez, kp)*bz_)*lampI;
+    eN += SODIUM*road*.08*lampI*.1;                                  // lit asphalt
+    // a light in some lots (entrances, car parks, shop fronts)
+    vec2 lp = (cell + .2 + .6*h22(cell+vec2(-90.,40.)))*LC - c;
+    eN += WINDOW*step(hy.y, .25+.5*d)*mix(lampPt(dot(lp,lp), 1.5, fw), PI*2.25/(LC*LC), smoothstep(12.,35.,fw))*lampI*.7;
+    // lights follow the buildings: none where the lots are empty, and the city edge frays block by block
+    float dl = cellDens(cell, cs);
+    eN *= smoothstep(.08, .3, dl)*step(h22(blk+vec2(5.,55.)).x, smoothstep(.05, .35, dl)*1.25);
+    alb = aN; em = eN;
+  }
+  if (kD > 0.){
+    float pres = clamp(1.1*d-.1, 0., 1.), hA = mix(6.5, 17., smoothstep(.25,.75,d)) + 33.*d*d;
+    float sinT = max(-rd.y, .03), cosT = sqrt(1.-sinT*sinT);
+    float fR = .6*pres, fF = min(.019*hA*pres*cosT/sinT, 1.-fR), fG = 1.-fR-fF;
+    vec3 roofA = vec3(.105,.088,.075), yardA = mix(vec3(.04,.055,.03), vec3(.07,.068,.065), d), grA = mix(yardA, roadC, .25);
+    float sh = clamp(hA/max(uSun.y/length(uSun.xz), .05)/LC, 0., 1.)*pres*.85;   // share of ground in building shadow
+    vec3 aF = fR*roofA + fG*grA*1.;
+    float lR = dot(roofA, vec3(.33)), lG = dot(grA, vec3(.33));
+    float gF = (fR*lR + fG*lG*(1.-sh))/max(fR*lR + fG*lG, 1e-4);
+    vec2 dc = toCity(rd.xz, cs), sc = toCity(uSun.xz, cs);
+    float fN = (abs(dc.x)*max(-sign(dc.x)*sc.x, 0.) + abs(dc.y)*max(-sign(dc.y)*sc.y, 0.))/max(abs(dc.x)+abs(dc.y), 1e-4);
+    vec3 facA = mix(vec3(.30,.28,.24), vec3(.035,.04,.045), .2+.3*d*d);
+    vec3 ad = fF*(facA*(Lsun*fN*(1.-.5*sh) + (skyAmb(vec3(0)) + (Lsun*max(uSun.y,.12) + skyAmb(vec3(0,1,0)))*.13)*.75) + skyCol(normalize(vec3(rd.x, .05, rd.z)))*(.1+.15*d)*.8);
+    vec3 eF = (SODIUM*.75+LED*.25)*lampI*PI*4./25.*(2./LB)*.62 + WINDOW*lampI*.7*PI*2.25/(LC*LC)*(.25+.5*d)
+            + WINDOW*fF*(.2+.35*d)*.5*.55*(.12+.5*d*d);
+    eF *= smoothstep(.1, .4, d);
+    alb = mix(alb, aF, kD); gsh = mix(1., gF, kD); em = mix(em, eF, kD); add = ad*kD;
+  }
+  return alb;
+}
+
+vec2 gJit;                                // this frame's sub-pixel offset (pixels): anti-aliases building edges through TAA
+vec3 shadeGround(vec3 ro, vec3 rd, vec3 v, inout float t){
+  vec3 p = ro+rd*t; vec2 q = p.xz;
+  vec3 vx = v + uR*(2.*uTan.x/uRes.x), vy = v + uU*(2.*uTan.y/uRes.y);
+  float H = p.y - ro.y;
+  vec2 dqx = vx.xz*(H/min(vx.y,-1e-4)) - v.xz*(H/min(v.y,-1e-4));
+  vec2 dqy = vy.xz*(H/min(vy.y,-1e-4)) - v.xz*(H/min(v.y,-1e-4));
+  float lim = max(t*.2, 50.);
+  dqx = clamp(dqx,-lim,lim); dqy = clamp(dqy,-lim,lim);
+  float fw = .5*(length(dqx)+length(dqy));
+  float gy = yR(ro, rd, t);
+  vec2 mu = mUV(q); vec2 mdx = vec2(dqx.x,-dqx.y)/P, mdy = vec2(dqy.x,-dqy.y)/P;
+  vec4 A = textureGrad(tMA, mu, mdx, mdy), Bm = textureGrad(tMB, mu, mdx, mdy), RVt = textureGrad(tRV, mu, mdx, mdy);
+  #define N2(S,o) textureGrad(tN2, q/(S)+(o), dqx/(S), dqy/(S))
+  vec4 nA = N2(6144.,vec2(.21,.43)), nB = N2(1536.,vec2(.63,.12)), nC = N2(384.,vec2(.37,.81)), nD = N2(96.,vec2(.11,.29));
+  vec2 qm = vec2(mod(q.x,P), q.y);
+  // normal: baked slope (mip by footprint) + the 5 m ripple at run time. Was 5 height evaluations of 5 reads each.
+  float lg = log2(max(fw,1.)/48.);
+  vec2 sg = textureLod(tG, mu, max(lg, 0.)).rg;
+  float e = max(12., fw*.8), l4 = lg-5.;
+  float r0 = textureLod(tN2, q/768.+.57, l4).g, r1 = textureLod(tN2, (q+vec2(e,0.))/768.+.57, l4).g, r2 = textureLod(tN2, (q+vec2(0.,e))/768.+.57, l4).g;
+  float wd0 = (A.r-.5)*4000., rv0 = A.g*1500.;
+  vec2 g4 = 5.*uN4*vec2(r1-r0, r2-r0)/e*smoothstep(0.,1100.,wd0)*smoothstep(60.,800.,rv0);
+  vec3 N = normalize(vec3(-sg.x-g4.x, 1., -sg.y-g4.y));
+  // ---- components
+  float wd = wd0 + (nA.r-.5)*260. + (nB.g-.5)*80.;
+  float rv = (RVt.r < .999 ? RVt.r*600. : rv0) + (nB.r-.5)*30.;
+  float rw = 48.+30.*nA.g;
+  float sea = 1.-smoothstep(-fw-4., fw+4., wd);
+  float river = 1.-smoothstep(rw-fw-6., rw+fw+6., rv);
+  float water = max(sea, river);
+  float cityD = A.b*smoothstep(.12,.55, A.b+(nA.g-.5)*.5+(nB.b-.5)*.2);
+  float forest = smoothstep(.40,.62, Bm.r+(nA.b-.5)*.35+(nB.g-.5)*.3);
+  float farm = smoothstep(.2,.5,Bm.g+(nB.a-.5)*.3);
+  float hw = RVt.g*200.;
+  // ---- light (same terms for ground and buildings)
+  float ndl = max(dot(N,uSun),0.);
+  float ts = textureLod(tSh, mu, max(lg,0.)).r;
+  if (uShMix > 0.) ts = mix(ts, textureLod(tSh2, mu, max(lg,0.)).r, uShMix);
+  float cs = cloudShadow(vec3(q.x,gy,q.y));
+  vec3 Lsun = uGSun*ts*cs;
+  // ---- albedo
+  vec3 meadow = mix(vec3(.055,.08,.03), vec3(.11,.10,.045), nB.r)*(.75+.5*nC.g);
+  vec3 alb = meadow, em = vec3(0), add = vec3(0), emL = vec3(0); float gsh = 1.;
+  float kfm = farm*(1.-forest);
+  if (kfm > .001){
+    vec3 fe; float fs; vec3 fa = farmland(qm, fw, nC.r, nD.g, fe, fs);
+    alb = mix(alb, fa, kfm); emL += fe*kfm; gsh = mix(gsh, fs, kfm);
+  }
+  vec3 forC = vec3(.022,.042,.02)*(.65+.7*nC.r)*(.75+.5*nD.g);
+  alb = mix(alb, forC, forest); gsh = mix(gsh, 1., forest);
+  float steep = smoothstep(.86,.62,N.y);
+  alb = mix(alb, vec3(.11,.095,.08)*(.8+.4*nC.b), steep*.8);
+  alb = mix(alb, vec3(.26,.22,.15), smoothstep(80.,15.,wd)*(1.-cityD)*step(0.,wd));
+  // ---- city: buildings traced near the camera, flat statistical layer far away
+  float ang = (Bm.b-.5)*PI; vec2 csn = vec2(cos(ang), sin(ang));
+  float kD = smoothstep(45., 80., fw);
+  bool bHit = false; vec3 bCol = vec3(0), bEm = vec3(0);
+  if (Bm.a > .06 && kD < 1. && water < .99){
+    vec2 qj = qm + gJit.x*dqx + gJit.y*dqy;
+    float Hm = hCap(Bm.a);
+    float my = rd.y + t*(1.-rd.y*rd.y)/RE;                          // local slope of the curved-earth ray at the hit
+    vec3 dl = normalize(vec3(rd.x, my, rd.z));
+    vec2 gc = toCity(qj, csn), dc = toCity(dl.xz, csn), sc = toCity(uSun.xz, csn);
+    vec3 nb; vec4 hh; float bh, back;
+    float bk = cityTrace(vec3(gc.x, gy, gc.y), vec3(dc.x, dl.y, dc.y), Hm, gy, csn, true, back, nb, hh, bh);
+    vec3 pc = bk >= 0. ? vec3(gc.x, gy, gc.y) - vec3(dc.x, dl.y, dc.y)*bk : vec3(gc.x, gy, gc.y);
+    pc += bk >= 0. ? nb*.4 : vec3(0., .3, 0.);
+    vec3 nw = vec3(toWorld(nb.xz, csn).x, nb.y, toWorld(nb.xz, csn).y);
+    // sun shadow of the buildings (same lot data)
+    vec3 n2; vec4 h2; float b2, bk2;
+    float bsh = (bk >= 0. ? dot(nw, uSun) : ndl) > 0. ? (cityTrace(pc, vec3(sc.x, uSun.y, sc.y), Hm, gy, csn, false, bk2, n2, h2, b2) >= 0. ? 0. : 1.) : 1.;
+    if (bk >= 0.){
+      bHit = true;
+      bCol = shadeBuilding(pc, nw, rd, hh, bh, gy, cellDens(floor(pc.xz/LC), csn), fw, Lsun, bsh, bEm);
+      t -= bk;
+    } else gsh *= mix(1., bsh, 1.-kD);
+  }
+  if (cityD > .01){
+    vec3 ce, cad; float cg;
+    vec3 ca = cityPaint(qm, cityD, csn, fw, kD, rd, Lsun, ce, cg, cad);
+    ce *= mix(1., .35 + 1.3*smoothstep(.25, .75, nC.r*.6 + nB.g*.4), kD);   // far city lights: brighter and darker districts
+    alb = mix(alb, ca, cityD); emL = mix(emL, ce, cityD); gsh = mix(gsh, gsh*cg, cityD); add += cad*cityD;
+  }
+  float hwm = (1.-smoothstep(9.-fw, 9.+fw, hw))*(1.-water);
+  alb = mix(alb, vec3(.09,.088,.085), hwm);
+  float cars = smoothstep(.75,1.,sin(dot(qm,vec2(.07,.05))*6.)*.5+.5)*(1.-smoothstep(3.,12.,fw));
+  em += hwm*vec3(1.,.75,.5)*(.06 + .25*cars)*mix(1., .35, smoothstep(1., 1.5, uLamp));
+  // ---- lighting
+  vec3 skyA = skyAmb(N);
+  float fo = mix(1., .78, forest);
+  float lampK = uLamp*mix(.25, 1., smoothstep(1., 1.25, uLamp));     // street and window lights: faint at sunset, full at night
+  vec3 col = alb*(Lsun*ndl*gsh*fo + skyA*mix(1.,gsh,.5)) + add + em*uLamp + emL*lampK;
+  if (uFlash.w > 0.){ vec2 fv = q-uFlash.xz; col += alb*uFlashC*uFlash.w*.35*cs/(1.+dot(fv,fv)*(1./(3000.*3000.))); }
+  // ---- water: Fresnel sky reflection + sun glitter
+  if (water>.001){
+    vec2 sl = vec2(0); float lam = 110.;
+    for (int i=0;i<8;i++){
+      float th = .55 + (fract(float(i)*.618034)-.5)*1.9;
+      float kx = 2.*PI*floor(P*cos(th)/lam+.5)/P, kz = 2.*PI*sin(th)/lam;
+      float ph = kx*qm.x + kz*q.y + sqrt(9.81*2.*PI/lam)*uTime + float(i)*1.7;
+      float fade = smoothstep(lam*.6, lam*.2, fw);
+      sl += vec2(kx,kz)*(lam/(2.*PI))*cos(ph)*.075*fade;
+      lam *= .72;
+    }
+    sl *= .55 + .9*nA.r;
+    vec3 nW = normalize(vec3(sl.x, 1., sl.y));
+    vec3 rr = reflect(rd, nW); rr.y = abs(rr.y);
+    float F = .02+.98*pow(1.-max(dot(nW,-rd),0.),5.);
+    vec3 refl = skyCol(rr);
+    float shin = mix(1400., 70., smoothstep(1500., 45000., t));
+    float sp = pow(max(dot(nW, normalize(uSun-rd)),0.), shin)*(shin+2.)/(2.*PI);
+    vec3 deep = mix(vec3(.006,.018,.026), vec3(.012,.022,.02), river);
+    vec3 wc = deep*skyA*2. + refl*F + uGSun*SUNC*sp*F*cs*ts*1.6;
+    col = mix(col, wc, water);
+  }
+  if (bHit) col = mix(bCol + bEm*lampK, col, kD);
+  return col;
+}
+
+void main(){
+  vec2 fc = gl_FragCoord.xy, ndc = fc/uRes*2.-1.;
+  vec3 v = uF + ndc.x*uTan.x*uR + ndc.y*uTan.y*uU;
+  vec3 rd = normalize(v), ro = uCam;
+  float jit = fract(ign(fc) + mod(uFrame,256.)*.618034);
+  vec3 hz = hazeCol(rd);
+  // the cloud layer (1300–3000 m) is always above every peak (≤ 720 m) → march clouds first, trace the ground only where clouds are not opaque
+  float cd; vec4 cl = uSteps>0 ? clouds(ro, rd, 1e9, jit, hz, cd) : vec4(0,0,0,1);
+  if (uSteps<=0) cd = 1e9;
+  float tg = cl.a>.004 ? groundHit(ro, rd) : -1.;
+  if (cl.a<=.004 && rd.y<-.0015) tg = cd;
+  vec3 bg = vec3(0); float depth;
+  gJit = h22(fc + vec2(mod(uFrame, 64.)*17., 911.)) - .5;
+  if (tg>0.){
+    if (cl.a>.004){
+      vec3 gc = uGround>0. ? shadeGround(ro, rd, v, tg) : vec3(.04,.045,.035);   // tg may move forward to a building
+      vec3 e = ext(ro, rd, tg, max(yR(ro,rd,tg),0.));
+      bg = gc*e + hz*mix(1.,.6,e.g)*(1.-e);
+      if (uRain > 0.){
+        // rain curtain below the cloud base: sample coverage at two heights along the ray (rain shafts fall straight from thick cloud), denser with distance
+        float r = 0.;
+        for (int k=0;k<2;k++){
+          float y = k==0 ? 950. : 380.; float tt = (ro.y-y)/max(-rd.y,1e-4);
+          if (tt < tg){ vec2 qq = ro.xz+rd.xz*tt; vec3 W = wxB(qq+uWind, qq.y);
+            r += smoothstep(.5,.92,W.x)*min(W.z,1.2)*(.6+.8*textureLod(tN2, (qq+uWind)/2600.+vec2(.4,.1), 0.).g); }
+        }
+        float vv = clamp(uRain*r*.5*(1.-exp(-tg/7000.)), 0., .82);
+        vec3 rc = hz*.62 + uFlashC*uFlash.w*.03;
+        bg = mix(bg, rc, vv);
+      }
+    }
+    depth = tg;
+  } else {
+    depth = 6e7;
+    bg = skyCol(rd) + sunDisk(rd) + stars(rd);
+    vec4 ci = cirrus(ro, rd, v);
+    bg = mix(bg, ci.rgb, ci.a);
+    if (uFlash.w > 0.) bg += uFlashC*uFlash.w*.012*(.3+uUpper);
+  }
+  vec3 col = cl.rgb + bg*cl.a;
+  float dOut = (1.-cl.a)>.5 ? cd : depth;
+  oC = vec4(clamp(col,0.,64.), dOut/1000.);
+}`;
+
+// bake pass (runs once at load): reuses the scene shader's functions
+const FS_BAKE = FS_SCENE.slice(0, FS_SCENE.indexOf('void main(){')) + `
+uniform int uBake; uniform vec2 uBRes;
+void main(){
+  vec2 uv = gl_FragCoord.xy/uBRes;
+  if (uBake==0){ oC = wxRaw(uv*P); return; }                       // cloud weather (before clamping + z-based categories); a = storm cell
+  vec2 q = vec2(uv.x*P, ZT - uv.y*P);
+  if (uBake==1){ oC = vec4(gH(q, 1.), 0., 0., 1.); return; }       // height (without the 5 m ripple, added at runtime)
+  if (uBake==3){ const float E = 12.; oC = vec4((gH(q+vec2(E,0.),1.)-gH(q-vec2(E,0.),1.))/(2.*E), (gH(q+vec2(0.,E),1.)-gH(q-vec2(0.,E),1.))/(2.*E), 0., 1.); return; }   // slope (no 5 m ripple)
+  float h = gH(q, 24.);
+  oC = vec4(tShadow(vec3(q.x, h, q.y), 24.), 0., 0., 1.);           // terrain shadow for a fixed sun
+}`;
+
+const FS_TAA=`#version 300 es
+precision highp float;
+uniform sampler2D tCur, tHist; uniform vec3 uR,uU,uF,uPR,uPU,uPF,uDelta; uniform vec2 uTan,uRes; uniform float uHist;
+out vec4 oC;
+float lum(vec3 c){ return dot(c, vec3(.2126,.7152,.0722)); }
+void main(){
+  ivec2 ip = ivec2(gl_FragCoord.xy);
+  vec4 c = texelFetch(tCur, ip, 0);
+  vec2 ndc = gl_FragCoord.xy/uRes*2.-1.;
+  vec3 rd = normalize(uF + ndc.x*uTan.x*uR + ndc.y*uTan.y*uU);
+  vec3 pp = rd*c.a*1000. + uDelta;
+  float z = dot(pp,uPF);
+  vec2 puv = vec2(dot(pp,uPR)/(z*uTan.x), dot(pp,uPU)/(z*uTan.y))*.5+.5;
+  vec3 col = c.rgb;
+  if (uHist>0. && z>0. && all(greaterThan(puv,vec2(0.))) && all(lessThan(puv,vec2(1.)))){
+    // compare, clamp and blend in luma-compressed space c/(1+luma) (Karis): a single bright sample does not widen the clamp box
+    // and does not beat history → no more flashing specks in distant clouds; still neighborhood-clamped, so no ghosting.
+    vec3 cc = c.rgb/(1.+lum(c.rgb));
+    vec3 mn=cc, mx=cc, m1=vec3(0), m2=vec3(0);
+    ivec2 lim = ivec2(uRes)-1;
+    for (int j=-1;j<=1;j++) for (int i=-1;i<=1;i++){
+      vec3 s = texelFetch(tCur, clamp(ip+ivec2(i,j), ivec2(0), lim), 0).rgb; s /= 1.+lum(s);
+      mn=min(mn,s); mx=max(mx,s); m1+=s; m2+=s*s;
+    }
+    m1/=9.; vec3 sd = sqrt(max(m2/9.-m1*m1,0.));
+    mn = max(mn, m1-sd*1.25); mx = min(mx, m1+sd*1.25);
+    vec3 h = texture(tHist, puv).rgb; h /= 1.+lum(h);
+    vec3 hc = clamp(h, mn, mx);
+    vec3 o = mix(cc, hc, uHist);
+    col = o/max(1.-lum(o), 1./64.);
+  }
+  oC = vec4(col, c.a);
+}`;
+
+const FS_POST=`#version 300 es
+precision highp float;
+uniform sampler2D tSrc; uniform vec2 uOut, uSunUV; uniform float uFade, uAsp, uFrame;
+uniform float uExpo, uDrops, uTime, uBoltI, uBoltW; uniform vec3 uGlareC, uBoltC; uniform vec3 uBolt[24]; uniform int uBoltN;
+out vec4 oC;
+float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
+vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
+vec4 h4(vec2 c){ uvec4 v = uvec4(ivec4(c.xyxy)+ivec4(65536,65536,1013,7919)); v = v*1664525u+1013904223u; v.x+=v.y*v.w; v.y+=v.z*v.x; v.z+=v.x*v.y; v.w+=v.y*v.z;
+  v^=v>>16u; v.x+=v.y*v.w; v.y+=v.z*v.x; v.z+=v.x*v.y; v.w+=v.y*v.z; return vec4(v)/4294967296.; }
+// raindrops on the window glass. Returns (refraction offset xy, drop mask, streak mask).
+// Two layers: sitting drops (grow, stay put, fade over their lifetime) and wind-driven drops sliding toward the tail (left, slightly down).
+vec4 drops(vec2 p, float t){                 // p: screen coordinates in units of height (y ∈ [0,1])
+  vec2 off = vec2(0); float m = 0., tr = 0.;
+  for (int L=0; L<2; L++){
+    float S = L==0 ? 15. : 26.;
+    vec2 g = p*S + float(L)*vec2(17.3,5.1), id = floor(g), f = g-id;
+    vec4 h = h4(id+float(L)*400.);
+    float life = fract(t*(.05+.07*h.z) + h.w);
+    float r = (.07+.26*h.x*h.x*h.x)*smoothstep(0.,.06,life)*smoothstep(1.,.55,life);
+    vec2 c = .25+.5*h.yz, d = f-c; float dl = length(d*vec2(1.,1.15));
+    float k = smoothstep(r, r*.72, dl)*step(.62, h.x*.7+h.w*.5);
+    off += d/max(r,1e-3)*k*(.55/S); m = max(m, k);
+  }
+  // sliding drops: one per horizontal row (1/11 of screen height), each with its own speed; round head + thin water trail behind.
+  // Computed in screen coordinates (unit = height) so the head is truly round.
+  float row = floor(p.y*11.); vec4 hr = h4(vec2(row, 777.));
+  float on = step(.5, hr.x);
+  const float CL = 1.3;                                                 // cell length along x
+  float lx = (fract(p.x/CL + t*(.3+.8*hr.y) + hr.z) - .2)*CL;           // + t: drops drift left (toward the tail)
+  float ly = (fract(p.y*11.) - .5)/11. + .004*sin(p.x*9.+hr.w*6.) - .03*lx;   // dips slightly toward the back
+  // teardrop shape: half circle of radius rho at the front (lx < 0), body tapering to a long tail TL behind (lx > 0)
+  float rho = .008 + .008*hr.w, TL = rho*(2.4 + 1.2*hr.y);              // faster drops have longer tails
+  float hw = lx < 0. ? rho*sqrt(max(1. - lx*lx/(rho*rho), 0.)) : rho*pow(max(1. - lx/TL, 0.), .6);
+  float head = abs(ly)/max(hw, 1e-5);
+  float kh = smoothstep(1., .8, head)*step(-rho, lx)*step(lx, TL)*on;
+  vec2 nh = vec2(lx < 0. ? lx/rho : .35*lx/TL, ly/max(hw, 1e-5));       // fake normal for refraction
+  float tw = .0032*(1. - .6*clamp(lx/.4, 0., 1.));                     // water trail from the tail, tapering
+  float kt = smoothstep(tw, tw*.35, abs(ly))*smoothstep(TL*.7, TL, lx)*smoothstep(.45, .06, lx)*on;
+  off += nh*kh*.024 + vec2(0., ly/max(tw,1e-4))*kt*.004;
+  m = max(m, kh); tr = max(tr, kt);
+  return vec4(off, m, tr);
+}
+void main(){
+  vec2 uv = gl_FragCoord.xy/uOut;
+  vec4 dr = vec4(0);
+  if (uDrops > .01){ dr = drops(vec2(uv.x*uAsp, uv.y), uTime); dr *= uDrops; }
+  vec2 suv = uv - vec2(dr.x/uAsp, dr.y);                 // drop acts as a convex lens: shows the scene behind flipped and shrunk
+  vec3 c = texture(tSrc, suv).rgb;
+  if (uDrops > .01){
+    float rim = dr.z*(1.-dr.z)*4.;
+    c *= 1. - .16*rim - .12*dr.w;                         // drop rim and water trail slightly darker (drop interior only refracts, no brightening)
+  }
+  // sun glare (in the eye/lens) by how exposed the sun disk is
+  float vis = 0.;
+  if (all(greaterThan(uSunUV,vec2(-.02))) && all(lessThan(uSunUV,vec2(1.02)))){
+    for (int i=0;i<5;i++){ vec2 o = i==0?vec2(0):vec2(i==1?.004:i==2?-.004:0., i==3?.004:i==4?-.004:0.);
+      vec3 s = texture(tSrc, uSunUV+o*vec2(1.,uAsp)).rgb; vis += clamp((s.r+s.g)*.5/25.,0.,1.)*.2; }
+  }
+  vec2 d = (uv-uSunUV)*vec2(uAsp,1.); float r = length(d);
+  c += uGlareC*vis*(.022/(r*r*60.+.012)*.05 + .35*exp(-r*9.) + .08*exp(-r*2.5));
+  // lightning: polyline projected to screen (x, y px, depth km). Hidden by cloud/mountain (depth test vs scene) → only the glow remains
+  if (uBoltI > 0.){
+    vec2 p = gl_FragCoord.xy; float bd = 1e9, bz = 0.;
+    for (int i=0;i<23;i++){
+      if (i+1 >= uBoltN) break;
+      vec3 a = uBolt[i], b = uBolt[i+1]; if (a.z <= 0. || b.z <= 0.) continue;
+      vec2 pa = p-a.xy, ba = b.xy-a.xy; float h = clamp(dot(pa,ba)/max(dot(ba,ba),1e-4),0.,1.);
+      float d = length(pa-ba*h); if (d < bd){ bd = d; bz = mix(a.z,b.z,h); }
+    }
+    float sd = texture(tSrc, uv).a;
+    float vis2 = bz < sd + .25 ? 1. : 0.;
+    float core = exp(-bd*bd/(uBoltW*uBoltW)), glow = exp(-bd/(uBoltW*9.));
+    c += uBoltC*uBoltI*(vis2*(core*14. + glow*.9) + (1.-vis2)*glow*.35);
+  }
+  c *= uExpo;
+  c = aces(c);
+  float l = dot(c, vec3(.2126,.7152,.0722));
+  c = mix(vec3(l), c, 1.10);
+  c = mix(c, c*c*(3.-2.*c), .25);
+  c = pow(c, vec3(1./2.2));
+  vec2 q = uv-.5; c *= 1.-dot(q,q)*.38;
+  float n = ign(gl_FragCoord.xy+mod(uFrame,64.)*7.13) + ign(gl_FragCoord.xy+37.+mod(uFrame,64.)*3.1) - 1.;
+  c += n/255.;
+  oC = vec4(c*uFade, 1.);
+}`;
+
+// ------------------------------------------------------------------ WebGL2 setup
+const cv = document.getElementById('c');
+const MANUAL = Q.get('manual') === '1';
+const gl = cv.getContext('webgl2', {antialias:false, depth:false, stencil:false, alpha:false, preserveDrawingBuffer:MANUAL, powerPreference:'high-performance'});
+// cannot run (no WebGL2, missing GPU features, shader error) → clean white background, error details only in the console
+function whiteScreen(){ document.body.style.background = '#fff'; cv.style.display = 'none'; const l = document.getElementById('load'); if (l) l.remove(); }
+function fail(m){ window.__err = m; console.error(m); whiteScreen(); throw new Error(m); }
+if (!gl) fail('This browser does not support WebGL2.');
+if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) fail('GPU does not support 16-bit float render targets.');
+const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
+function prog(fs){
+  const p = gl.createProgram();
+  for (const [t,s] of [[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,fs]]){
+    const sh = gl.createShader(t); gl.shaderSource(sh,s); gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(sh)); fail('Shader compile error.'); }
+    gl.attachShader(p, sh);
+  }
+  gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { console.error(gl.getProgramInfoLog(p)); fail('Shader link error.'); }
+  const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i=0;i<n;i++){ const a = gl.getActiveUniform(p,i); u[a.name.replace('[0]','')] = gl.getUniformLocation(p,a.name); }
+  return {p,u};
+}
+function tex2D(w,h,data,{wrapS=gl.REPEAT,wrapT=gl.REPEAT,mip=true,an=8}={}){
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,data);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,wrapS); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,wrapT);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,mip?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);
+  if (mip) gl.generateMipmap(gl.TEXTURE_2D);
+  if (aniso && mip) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(an, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+  return t;
+}
+function rtTex(w,h){
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,w,h,0,gl.RGBA,gl.HALF_FLOAT,null);
+  for (const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D,k,v);
+  const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER,f);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);
+  return {t,f,w,h};
+}
+
+// ------------------------------------------------------------------ flight path (pure function of t)
+const V = 215, ALT = 3700, AZ = 820, AY = 60, LAM = P/3, LAM2 = P/4;
+const X0 = Q.has('x0') ? +Q.get('x0')*1000 : 14000;
+const VIEW_AZ = 72*Math.PI/180, VIEW_PITCH = -9*Math.PI/180, VFOV = 50*Math.PI/180;
+const SUN_EL = 6.5*Math.PI/180, SUN_AZ = -(72-13)*Math.PI/180;
+const SUN = [Math.cos(SUN_EL)*Math.cos(SUN_AZ), Math.sin(SUN_EL), Math.cos(SUN_EL)*Math.sin(SUN_AZ)];
+const WIND = [-6, 1.5];
+const nrm = a => { const l = Math.hypot(a[0],a[1],a[2]); return [a[0]/l,a[1]/l,a[2]/l]; };
+const cross = (a,b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+function camAt(t){
+  const x = X0 + V*t, k = 2*Math.PI/LAM, k2 = 2*Math.PI/LAM2;
+  const z = AZ*Math.sin(k*x), dz = AZ*k*Math.cos(k*x), ddz = -AZ*k*k*Math.sin(k*x);
+  const y = ALT + AY*Math.sin(k2*x+1.3), dy = AY*k2*Math.cos(k2*x+1.3);
+  const F = nrm([1,dy,dz]);
+  const kap = ddz/Math.pow(1+dz*dz,1.5), bank = Math.atan(V*V*kap/9.81);
+  const R0 = nrm(cross(F,[0,1,0])), U0 = cross(R0,F), cb = Math.cos(bank), sb = Math.sin(bank);
+  const R = [R0[0]*cb-U0[0]*sb, R0[1]*cb-U0[1]*sb, R0[2]*cb-U0[2]*sb];
+  const U = [U0[0]*cb+R0[0]*sb, U0[1]*cb+R0[1]*sb, U0[2]*cb+R0[2]*sb];
+  const ca = Math.cos(VIEW_AZ), sa = Math.sin(VIEW_AZ), cp = Math.cos(VIEW_PITCH), sp = Math.sin(VIEW_PITCH);
+  const D = nrm([0,1,2].map(i => cp*(ca*F[i] - sa*R[i]) + sp*U[i]));
+  const cR = nrm(cross(D,U)), cU = cross(cR,D);
+  return {pos:[x,y,z], F:D, R:cR, U:cU};
+}
+
+// ------------------------------------------------------------------ variants: time of day × weather
+// Hand-tuned sky (6 colors + halo) per time of day — the approach praised in the first test round; no physical model needed here
+// since it only switches between presets (with smooth transitions), no continuous clock. "sunset" = exactly the approved constants.
+const D2R = Math.PI/180;
+const dirOf = (el, az) => [Math.cos(el*D2R)*Math.cos(az*D2R), Math.sin(el*D2R), Math.cos(el*D2R)*Math.sin(az*D2R)];
+const TIMES = {
+  dawn: { label:'Dawn', key:[4,-94], sky:[4,-94],
+    sky6:[[.42,.34,.48],[1.30,.66,.36],[.24,.26,.46],[.88,.55,.40],[.07,.12,.30],[.15,.20,.42]],
+    sunc:[1,.64,.40], halo:[.08,.42,1.3], disk:[40,32.8,24], diskR:.0105, moon:0,
+    cloudSun:[1.8,.98,.54], ambT:[.20,.18,.30], ambB:[.07,.058,.075], gSun:[3.6,2.2,1.35], skyA:[.22,.23,.38], skyA2:[.05,.04,.035],
+    cir0:[.82,.62,.72], cir1:[1.6,1.05,.75], lamp:.6, haze:1.1, mist:[1.2e-4,200], expo:.80, glare:[1,.72,.5], stars:0, ovc:[.46,.40,.46] },
+  morning: { label:'Morning', key:[24,-110], sky:[24,-110],
+    sky6:[[.62,.70,.86],[1.05,.90,.72],[.36,.50,.82],[.62,.68,.86],[.13,.27,.64],[.18,.33,.72]],
+    sunc:[1,.90,.75], halo:[.14,.35,1.2], disk:[55,50,42], diskR:.0095, moon:0,
+    cloudSun:[2.3,2.02,1.66], ambT:[.30,.36,.52], ambB:[.15,.15,.18], gSun:[3.9,3.35,2.6], skyA:[.28,.33,.48], skyA2:[.05,.045,.035],
+    cir0:[.92,.94,1.0], cir1:[1.4,1.3,1.15], lamp:0, haze:1.6, mist:[1.5e-4,200], expo:.80, glare:[1,.92,.8], stars:0, ovc:[.58,.60,.66] },
+  noon: { label:'Noon', key:[64,-40], sky:[64,-40],
+    sky6:[[.70,.78,.92],[.82,.86,.95],[.36,.52,.86],[.44,.58,.88],[.12,.28,.74],[.14,.30,.76]],
+    sunc:[1,.97,.92], halo:[.12,.3,1.2], disk:[60,58,55], diskR:.0095, moon:0,
+    cloudSun:[2.5,2.45,2.35], ambT:[.34,.42,.60], ambB:[.20,.21,.25], gSun:[3.3,3.2,3.0], skyA:[.30,.37,.55], skyA2:[.05,.05,.04], hazeC:[.92,.95,1.0],
+    cir0:[1,1,1], cir1:[1.3,1.28,1.2], lamp:0, haze:1.9, mist:[0,200], expo:.72, glare:[1,.97,.9], stars:0, ovc:[.62,.65,.70] },
+  sunset: { label:'Sunset', key:[6.5,-59], sky:[6.5,-59],
+    sky6:[[.40,.22,.28],[1.40,.48,.12],[.15,.13,.33],[.90,.36,.14],[.045,.08,.25],[.12,.15,.38]],
+    sunc:[1,.52,.24], halo:[.16,.55,1.4], disk:[42,31.08,18.9], diskR:.0105, moon:0,
+    cloudSun:[1.9,.81016,.30096], ambT:[.17,.13,.25], ambB:[.06,.039,.051], gSun:[4.2,2.1,1.008], skyA:[.2,.2,.34], skyA2:[.048,.032,.024],
+    cir0:[.8,.5,.55], cir1:[1.7,.95,.55], lamp:1, haze:1, mist:[0,200], expo:.95, glare:[1,.62,.34], stars:0, ovc:[.40,.30,.32] },
+  dusk: { label:'Dusk', key:[2.5,-60], sky:[-4,-60],
+    sky6:[[.10,.10,.19],[.95,.34,.12],[.04,.055,.15],[.15,.10,.17],[.014,.028,.095],[.02,.035,.11]], hazeC:[.30,.33,.48],
+    sunc:[1,.40,.16], halo:[.07,.42,0], disk:[0,0,0], diskR:.0105, moon:0,
+    cloudSun:[.03,.012,.016], ambT:[.04,.05,.105], ambB:[.03,.028,.035], gSun:[.06,.035,.03], skyA:[.06,.07,.14], skyA2:[.01,.008,.006],
+    cir0:[.18,.14,.24], cir1:[1.1,.45,.25], lamp:1.25, haze:1, mist:[0,250], expo:1.3, glare:[0,0,0], stars:.12, ovc:[.07,.07,.10] },
+  night: { label:'Night', key:[12,-52], sky:[12,-52],
+    sky6:[[.007,.010,.024],[.016,.021,.040],[.004,.007,.019],[.008,.012,.028],[.002,.0035,.011],[.0035,.006,.016]],
+    sunc:[.55,.65,.90], halo:[.012,.035,.12], disk:[7,7.2,7.6], diskR:.0090, moon:1,
+    cloudSun:[.055,.065,.095], ambT:[.008,.010,.020], ambB:[.012,.012,.015], gSun:[.05,.06,.09], skyA:[.010,.013,.026], skyA2:[.002,.0015,.001],
+    cir0:[.012,.015,.025], cir1:[.04,.045,.065], lamp:1.25, haze:1, mist:[0,200], expo:2.4, glare:[.10,.12,.17], stars:1, ovc:[.012,.012,.018] },
+};
+// cov = [coverage ×, coverage +, density ×, cloud type ×(1 = cumulus, small = flat stratus)]; upper = full high overcast deck above the plane
+const WEATHERS = {
+  clear:  { label:'Clear',cov:[.85,-.30,1,1],   storm:0, upper:0,   rain:0, cir:.25, haze:.85,  drops:0,  light:0, dark:1 },
+  sunny:  { label:'Sunny',cov:[1,0,1,1],        storm:0, upper:0,   rain:0, cir:1,   haze:1,   drops:0,  light:0, dark:1 },
+  cloudy: { label:'Cloudy',cov:[.7,.40,1,.55],   storm:0, upper:.55, block:.6,  rain:0, cir:0, haze:1.3, drops:0,  light:0, dark:.92, cold:.25 },
+  rain:   { label:'Rain',cov:[.5,.47,1.1,.35], storm:0, upper:.92, block:.97, rain:1, cir:0, haze:3.2, drops:1,  light:0, dark:.45, cold:.7 },
+  storm:  { label:'Storm',cov:[.5,.42,1.15,.5], storm:1, upper:.9,  block:.92, rain:1, cir:0, haze:2.6, drops:.8, light:1, dark:.42, cold:.6 },
+};
+const TIME_KEYS = Object.keys(TIMES), WX_KEYS = Object.keys(WEATHERS);
+const mixv = (a, b, k) => a.map((x, i) => x + (b[i] - x)*k);
+const mulv = (a, k) => a.map(x => x*k);
+function combine(T, X){
+  const up = X.upper, kl = 1 - (X.block ?? 0), sv = Math.pow(Math.max(0, 1 - up/.75), 1.5), dk = X.dark;
+  const ol = (T.ovc[0]*.3 + T.ovc[1]*.59 + T.ovc[2]*.11)*dk, ovc = mixv(mulv(T.ovc, dk), [ol*.9, ol*.97, ol*1.1], X.cold ?? 0);   // rain: cool gray
+  return {
+    key: dirOf(...T.key), skySun: dirOf(...T.sky), sky: T.sky6.flat(), sunc: T.sunc, ovc,
+    halo: mulv(T.halo, .07*(1 - up) + .93*sv), disk: [...mulv(T.disk, sv*sv), T.diskR], moon: [T.moon],
+    cloudSun: mulv(T.cloudSun, kl), ambT: mixv(mulv(T.ambT, dk), ovc, up*.75), ambB: mixv(T.ambB, mulv(ovc, .4), up*.5),
+    gSun: mulv(T.gSun, kl), skyA: mixv(T.skyA, mulv(ovc, .85), up*.6), skyA2: mulv(T.skyA2, 1 - .5*up),
+    cir0: T.cir0, cir1: T.cir1, cirA: [X.cir], lamp: [T.lamp], haze: [T.haze*X.haze], mist: [T.mist[0]*(1 + 1.5*X.rain), T.mist[1]],
+    expo: [T.expo*(1 + .2*up)], glare: mulv(T.glare, sv), stars: [T.stars*sv],
+    hazeC: T.hazeC || [.96,.93,.95], cov: X.cov, storm: [X.storm], upper: [up], rain: [X.rain], drops: [X.drops], light: [X.light],
+    flashK: [1/Math.pow(T.expo*(1 + .2*up), .6)],
+  };
+}
+const lerpP = (a, b, k) => { const o = {}; for (const n in a) o[n] = mixv(a[n], b[n], k); return o; };
+
+// ---- lightning: pure function of t (renders exactly on any frame, video export works). Time split into 1.7 s cells; each cell may hold one strike.
+const FSLOT = 1.7;
+function flashEvent(n){
+  const r = mulberry32(fnv1a('flash' + n) ^ SEED);
+  if (r() > .58) return null;
+  const t0 = n*FSLOT + r()*FSLOT*.5, c = camAt(t0);
+  const vx = c.F[0], vz = c.F[2], vl = Math.hypot(vx, vz) || 1, a0 = Math.atan2(vz/vl, vx/vl) + (r() - .5)*1.1;
+  const dist = 4500 + r()*17000, X = c.pos[0] + Math.cos(a0)*dist, Z = c.pos[2] + Math.sin(a0)*dist;
+  const cg = r() < .45, pts = [];
+  if (cg){                                                  // cloud → ground: straight down, jagged, one branch
+    let x = X, z = Z;
+    for (let i = 0; i <= 12; i++){ pts.push([x, 1350*(1 - i/12), z]); x += (r() - .5)*360; z += (r() - .5)*360; }
+    pts.push(null); let bx = pts[4][0], bz = pts[4][2], by = pts[4][1], ang = r()*6.28;
+    for (let i = 0; i < 6; i++){ pts.push([bx, by, bz]); bx += Math.cos(ang)*160 + (r() - .5)*140; bz += Math.sin(ang)*160 + (r() - .5)*140; by -= 110 + r()*60; }
+  } else {                                                  // intra-cloud: crawls sideways near the cloud tops, seen through gaps
+    let x = X, z = Z, y = 2850 + r()*200, ang = r()*6.28;
+    for (let i = 0; i < 14; i++){ pts.push([x, y, z]); ang += (r() - .5)*1.4; x += Math.cos(ang)*320; z += Math.sin(ang)*320; y += (r() - .5)*120; }
+  }
+  const pulses = []; let pt = 0; const np = 1 + Math.floor(r()*3);
+  for (let i = 0; i < np; i++){ pulses.push([pt, i === 0 ? 1 : .45 + r()*.5]); pt += .07 + r()*.16; }
+  const L = cg ? [X, 1500, Z] : pts[7];
+  return { n, t0, pts, pulses, L, cg, dist };
+}
+const flashCache = new Map();
+function flashAt(t){                                        // → { ev, amp (cloud light), bolt (bolt brightness) } or null
+  const n0 = Math.floor(t/FSLOT); let best = null;
+  for (let n = n0 - 1; n <= n0; n++){
+    if (!flashCache.has(n)){ flashCache.set(n, flashEvent(n)); if (flashCache.size > 16) flashCache.delete(flashCache.keys().next().value); }
+    const ev = flashCache.get(n); if (!ev) continue;
+    const tau = t - ev.t0; if (tau < 0 || tau > 1.4) continue;
+    let amp = 0, bolt = 0;
+    for (const [d, a] of ev.pulses){ const x = tau - d; if (x >= 0){ amp += a*Math.exp(-x/.09)*Math.min(1, x/.012); bolt += a*Math.exp(-x/.05); } }
+    amp += .12*Math.exp(-tau/.5);
+    if (!best || amp > best.amp) best = { ev, amp, bolt };
+  }
+  return best;
+}
+
+// ------------------------------------------------------------------ audio (Web Audio graph, starts on click)
+let AC = null, master = null, muted = true;           // muted by default; M to unmute
+function startAudio(){
+  if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+  try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) { AC = null; return; }
+  const sr = AC.sampleRate, n = Math.round(sr*9), fade = Math.round(sr*1), buf = AC.createBuffer(2, n, sr);
+  for (let ch=0; ch<2; ch++){
+    const r = stream('wind'+ch), x = new Float32Array(n+fade); let b = 0;
+    for (let i=0;i<x.length;i++){ b = (b + .02*(r()*2-1))/1.02; x[i] = b*3.5; }
+    const d = buf.getChannelData(ch);
+    for (let i=0;i<n;i++) d[i] = i<fade ? x[i]*(i/fade) + x[n+i]*(1-i/fade) : x[i];
+  }
+  master = AC.createGain(); master.gain.value = 0;
+  const comp = AC.createDynamicsCompressor(); comp.threshold.value = -8; comp.ratio.value = 12;
+  master.connect(comp).connect(AC.destination);
+  const mk = (rate, type, f, q, g) => {
+    const s = AC.createBufferSource(); s.buffer = buf; s.loop = true; s.playbackRate.value = rate;
+    const fl = AC.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q;
+    const gn = AC.createGain(); gn.gain.value = g; s.connect(fl).connect(gn).connect(master); s.start();
+    return gn;
+  };
+  const rumble = mk(1, 'lowpass', 180, .7, .9);       // airframe rumble
+  const air = mk(.77, 'bandpass', 700, .5, .22);      // airflow
+  const hiss = mk(1.31, 'highpass', 2400, .5, .035);  // soft hiss
+  const lfo = (f, g, target) => { const o = AC.createOscillator(); o.frequency.value = f; const k = AC.createGain(); k.gain.value = g; o.connect(k).connect(target); o.start(); };
+  lfo(.071, .18, rumble.gain); lfo(.113, .07, air.gain);
+  // distant engines: slightly detuned sine pairs give slow beating
+  const eng = AC.createGain(); eng.gain.value = .022; const elp = AC.createBiquadFilter(); elp.type='lowpass'; elp.frequency.value = 400;
+  eng.connect(elp).connect(master);
+  for (const f of [86, 129.3, 172.4]) for (const dt of [0, .07]) { const o = AC.createOscillator(); o.frequency.value = f+dt; o.connect(eng); o.start(); }
+  // rain lashing the fuselage: high-band noise, level follows the current rain amount
+  rainG = mk(1.73, 'bandpass', 3800, .4, 0);
+  const rlo = mk(1.12, 'lowpass', 900, .6, 0); rainLo = rlo;
+  // thunder: one 7 s brown-noise buffer, each clap played with its own rate, filter and envelope
+  const tn = Math.round(sr*7); thunderBuf = AC.createBuffer(1, tn, sr);
+  { const d = thunderBuf.getChannelData(0), r = stream('thunder'); let b = 0, env = 0;
+    for (let i = 0; i < tn; i++){ const ts = i/sr; if (r() < 2.2/sr) env = Math.min(1.4, env + .5 + r()*.6); env *= 1 - 1.6/sr;
+      b = (b + .03*(r()*2-1))/1.03; d[i] = b*6*(.25 + env)*Math.min(1, ts*30)*Math.exp(-ts*.45); } }
+  master.gain.setTargetAtTime(muted ? 0 : .5, AC.currentTime, 1.5);
+  document.addEventListener('visibilitychange', () => { if (!AC) return; document.hidden ? AC.suspend() : AC.resume(); });
+}
+let rainG = null, rainLo = null, thunderBuf = null, rainLvl = -1;
+function setRainAudio(v){
+  if (!AC || !rainG || Math.abs(v - rainLvl) < .01) return; rainLvl = v;
+  rainG.gain.setTargetAtTime(v*.16, AC.currentTime, .4); rainLo.gain.setTargetAtTime(v*.25, AC.currentTime, .4);
+}
+function thunder(dist, amp){
+  if (!AC || !thunderBuf || AC.state !== 'running') return;
+  const s = AC.createBufferSource(); s.buffer = thunderBuf; s.playbackRate.value = .7 + Math.random()*.5;
+  const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = Math.max(160, 1400 - dist*.06); f.Q.value = .5;
+  const g = AC.createGain(), t0 = AC.currentTime + Math.min(dist/343, 9), k = Math.min(1.2, amp*6000/(dist + 1500));
+  g.gain.setValueAtTime(0, AC.currentTime); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(k, t0 + .08); g.gain.setTargetAtTime(0, t0 + 2.5, 1.2);
+  s.connect(f).connect(g).connect(master); s.start(t0); s.stop(t0 + 8);
+}
+function toggleMute(){ muted = !muted; if (master) master.gain.setTargetAtTime(muted ? 0 : .5, AC.currentTime, .3); }
+
+// ------------------------------------------------------------------ main
+(async function main(){
+  await say('Generating 2D noise…', .15, 400);
+  const n2 = await bakeN2();
+  await say('Sculpting clouds (3D noise)…', .45, 1200);
+  const n3 = await bakeN3();
+  await say('Drawing the ground map: sea, rivers, cities…', .75, 1200);
+  const [mA, mB, mR] = await bakeMaps();
+  await say('Compiling shaders…', .95, 1500);
+  const T2 = tex2D(512,512,n2), TMA = tex2D(1024,1024,mA,{wrapT:gl.CLAMP_TO_EDGE}), TMB = tex2D(1024,1024,mB,{wrapT:gl.CLAMP_TO_EDGE});
+  const TRV = tex2D(2048,2048,mR,{wrapT:gl.CLAMP_TO_EDGE});
+  const TS = tex2D(256,1,bakeSched(),{wrapT:gl.CLAMP_TO_EDGE,mip:false});
+  const T3 = gl.createTexture(); gl.bindTexture(gl.TEXTURE_3D,T3);
+  gl.texImage3D(gl.TEXTURE_3D,0,gl.RGBA8,64,64,64,0,gl.RGBA,gl.UNSIGNED_BYTE,n3);
+  gl.texParameteri(gl.TEXTURE_3D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_3D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  for (const w of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T,gl.TEXTURE_WRAP_R]) gl.texParameteri(gl.TEXTURE_3D,w,gl.REPEAT);
+  gl.generateMipmap(gl.TEXTURE_3D);
+  const S = prog(FS_SCENE), TA = prog(FS_TAA), PO = prog(FS_POST), BK = prog(FS_BAKE);
+  gl.bindVertexArray(gl.createVertexArray());
+  const units = [['tN2',T2,gl.TEXTURE_2D],['tN3',T3,gl.TEXTURE_3D],['tMA',TMA,gl.TEXTURE_2D],['tMB',TMB,gl.TEXTURE_2D],['tSch',TS,gl.TEXTURE_2D],['tRV',TRV,gl.TEXTURE_2D]];
+  function bindUnits(u, list){ list.forEach(([n,tx,tg],i) => { gl.activeTexture(gl.TEXTURE0+i); gl.bindTexture(tg,tx); if (u[n]) gl.uniform1i(u[n],i); }); }
+
+  // ---- GPU bake (once): cloud weather, heightmap, terrain shadows. Same formulas as the original shader.
+  const maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+  function bakeTex(kind, N, fmt, wrapT, mip, sun = SUN){
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    const [ifmt, f, ty] = fmt === 'r16' ? [gl.R16F, gl.RED, gl.HALF_FLOAT] : fmt === 'rg16' ? [gl.RG16F, gl.RG, gl.HALF_FLOAT] : fmt === 'r8' ? [gl.R8, gl.RED, gl.UNSIGNED_BYTE] : [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT];
+    gl.texImage2D(gl.TEXTURE_2D, 0, ifmt, N, N, 0, f, ty, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrapT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+    const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) fail('GPU cannot render to the bake texture.');
+    gl.useProgram(BK.p); bindUnits(BK.u, units);
+    gl.uniform1i(BK.u.uBake, kind); gl.uniform2f(BK.u.uBRes, N, N); gl.uniform3fv(BK.u.uSun, sun);
+    gl.uniform1f(BK.u.uN4, kind === 1 ? 0 : 1);
+    gl.viewport(0, 0, N, N); gl.enable(gl.SCISSOR_TEST);
+    const strips = 8;                                  // split into strips: avoids one overly long draw call on weak GPUs
+    for (let k = 0; k < strips; k++){ gl.scissor(0, k*N/strips, N, N/strips); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.flush(); }
+    gl.disable(gl.SCISSOR_TEST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb);
+    gl.bindTexture(gl.TEXTURE_2D, t); if (mip) gl.generateMipmap(gl.TEXTURE_2D);
+    return t;
+  }
+  const TWX = bakeTex(0, 1024, 'rgba16', gl.REPEAT, false);
+  const TH  = bakeTex(1, Math.min(4096, maxTex), 'r16', gl.CLAMP_TO_EDGE, true);
+  const TG  = bakeTex(3, 2048, 'rg16', gl.CLAMP_TO_EDGE, true);    // terrain slope for shading normals (48 m/texel; finer ripple added at run time)
+  // ---- variant state (time × weather)
+  // on each open / F5: pick a random time of day and weather (not seeded — different every time).
+  // ?time= / ?weather= are for testing only; ?time=sunset&weather=sunny = exactly the approved "Sunset above the clouds" version.
+  const pick = a => a[Math.floor(Math.random()*a.length)];
+  let timeK = TIMES[Q.get('time')] ? Q.get('time') : pick(Object.keys(TIMES)), wxK = WEATHERS[Q.get('weather')] ? Q.get('weather') : pick(Object.keys(WEATHERS));
+  let dropsOn = Q.get('drops') !== '0';
+  let cur = combine(TIMES[timeK], WEATHERS[wxK]), from = cur, to = cur, tp = 1, toKey = cur.key;
+  // terrain shadows: ring of 3 textures. Displayed = mix(A, B, shM). Light direction changes → bake the new one into the free texture strip by strip
+  // (one strip per frame, avoids hitches), then start the transition.
+  const SHN = 2048, base = units.slice();
+  const emptyR8 = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, SHN, SHN, 0, gl.RED, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.generateMipmap(gl.TEXTURE_2D); return t; };
+  const shTex = [bakeTex(2, SHN, 'r8', gl.CLAMP_TO_EDGE, true, cur.key), emptyR8(), emptyR8()];
+  const shFb = shTex.map(t => { const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return f; });
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  let shA = 0, shB = 0, shM = 0, shM0 = 0, bakeJob = null;
+  function bakeStrip(job){
+    const STR = 8, k = job.k++;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, shFb[job.idx]);
+    gl.useProgram(BK.p); bindUnits(BK.u, base);
+    for (const n of ['tWX','tH','tG','tSh','tSh2']) if (BK.u[n]) gl.uniform1i(BK.u[n], 0);
+    gl.uniform1i(BK.u.uBake, 2); gl.uniform2f(BK.u.uBRes, SHN, SHN); gl.uniform3fv(BK.u.uSun, job.dir); gl.uniform1f(BK.u.uN4, 1);
+    gl.viewport(0, 0, SHN, SHN); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, k*SHN/STR, SHN, SHN/STR);
+    gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.SCISSOR_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    if (job.k >= STR){ gl.bindTexture(gl.TEXTURE_2D, shTex[job.idx]); gl.generateMipmap(gl.TEXTURE_2D); return true; }
+    return false;
+  }
+  function setVariant(tk, wk, instant){
+    if (tk === timeK && wk === wxK && !instant) return;
+    timeK = tk; wxK = wk;
+    const nt = combine(TIMES[tk], WEATHERS[wk]);
+    const sameKey = nt.key.every((x, i) => Math.abs(x - toKey[i]) < 1e-5);
+    from = cur; to = nt; toKey = nt.key;
+    if (instant){
+      cur = to; from = to; tp = 1;
+      if (!sameKey){ bakeJob = { idx: shA, k: 0, dir: nt.key }; while (!bakeStrip(bakeJob)); bakeJob = null; }
+      shB = shA; shM = 0;
+    } else if (sameKey){ shM0 = shM; tp = 0; }
+    else {
+      if (shM > .5) shA = shB; shM = 0; shM0 = 0;
+      const spare = [0,1,2].find(i => i !== shA); shB = spare;
+      bakeJob = { idx: spare, k: 0, dir: nt.key }; tp = -1;          // wait for the bake
+    }
+  }
+  function stepVariant(dt){
+    if (bakeJob){ if (bakeStrip(bakeJob)){ bakeJob = null; tp = 0; } return; }
+    if (tp >= 1) return;
+    tp = Math.min(1, tp + dt/2.5);
+    const e = tp*tp*(3 - 2*tp);
+    cur = lerpP(from, to, e);
+    // switching between sun and moon: the disk fades out at the midpoint instead of "morphing"
+    if (from.moon[0] !== to.moon[0]){ cur.moon = [e < .5 ? from.moon[0] : to.moon[0]]; cur.disk = [...mulv((e < .5 ? from : to).disk.slice(0,3), Math.abs(1 - 2*e)), cur.disk[3]]; }
+    shM = shA === shB ? 0 : shM0 + (1 - shM0)*e;
+    if (tp >= 1 && shA !== shB){ shA = shB; shM = 0; }
+  }
+  gl.finish();
+  units.push(['tWX',TWX,gl.TEXTURE_2D],['tH',TH,gl.TEXTURE_2D],['tG',TG,gl.TEXTURE_2D]);
+  const uShA = units.length; units.push(['tSh',shTex[0],gl.TEXTURE_2D],['tSh2',shTex[0],gl.TEXTURE_2D]);
+  // mean value of the edge-erosion layer (for distant clouds)
+  let em = 0; for (let i = 0; i < n3.length; i += 4) em += (n3[i+1]*.55 + n3[i+2]*.3 + n3[i+3]*.15)/255; em /= n3.length/4;
+
+  // ---- size: display is fixed; render scale is calibrated while the scene fades in, then LOCKED
+  // levels differ only in render resolution — same step count, same lighting, same cloud shapes
+  const LEVELS = [.33, .375, .42, .5, .58, .67, .75, .85, 1];
+  let lvl = 3; const forced = Q.has('scale') ? clamp(+Q.get('scale'), .25, 1) : 0;
+  let W=0, H=0, rw=0, rh=0, scene=null, hist=[null,null], hi=0, histValid=false, oldHist=null;
+  function resize(){
+    const dpr = Math.min(devicePixelRatio || 1, 1.5);
+    W = Math.max(2, Math.round(innerWidth*dpr)); H = Math.max(2, Math.round(innerHeight*dpr));
+    cv.width = W; cv.height = H;
+    const s = forced || LEVELS[lvl];
+    const nrw = Math.max(2, Math.round(W*s)), nrh = Math.max(2, Math.round(H*s));
+    if (nrw === rw && nrh === rh && scene) return;
+    rw = nrw; rh = nrh;
+    // keep TAA history: the next frame samples the old target bilinearly (no restart from 0 → no grainy flash)
+    for (const r of [scene, hist[1-hi], oldHist]) if (r) { gl.deleteTexture(r.t); gl.deleteFramebuffer(r.f); }
+    oldHist = hist[hi];
+    scene = rtTex(rw,rh); hist = [rtTex(rw,rh), rtTex(rw,rh)];
+  }
+  resize(); addEventListener('resize', resize);
+
+  const steps = Q.get('clouds') === '0' ? 0 : Q.has('steps') ? +Q.get('steps') : 64;
+  const groundOn = Q.get('ground') === '0' ? 0 : 1;
+  // ---- GPU timing (if the browser allows it) for the HUD
+  let hudOn = Q.get('hud') !== '0';                 // HUD shown by default; ?hud=0 or key H hides it
+  const tq = gl.getExtension('EXT_disjoint_timer_query_webgl2');
+  const FLC = [.70,.78,1.0], BOLT = new Float32Array(24*3); let lastFlash = null;
+  let qPend = [], gpuMs = 0;
+  let frame = 0, prev = null;
+  const sunAsp = () => W/H;
+  function render(t, fade){
+    const c = camAt(t);
+    const cx = ((c.pos[0] % P) + P) % P;
+    const tanY = Math.tan(VFOV/2), tanX = tanY*rw/rh;
+    const wind = [((WIND[0]*t) % P + P) % P, ((WIND[1]*t) % P + P) % P];
+    let q = null; if (tq && hudOn && qPend.length < 3) { q = gl.createQuery(); gl.beginQuery(tq.TIME_ELAPSED_EXT, q); }
+    const V = cur, dxw = c.pos[0] - cx;
+    const fl = V.light[0] > .01 ? flashAt(t) : null; lastFlash = fl;
+    const fk = fl ? V.light[0]*V.flashK[0] : 0;
+    // ---- pass 1: scene
+    gl.bindFramebuffer(gl.FRAMEBUFFER, scene.f); gl.viewport(0,0,rw,rh);
+    gl.useProgram(S.p); const u = S.u;
+    units[uShA][1] = shTex[shA]; units[uShA+1][1] = shTex[shB];
+    bindUnits(u, units);
+    gl.uniform3f(u.uCam, cx, c.pos[1], c.pos[2]);
+    gl.uniform3fv(u.uR, c.R); gl.uniform3fv(u.uU, c.U); gl.uniform3fv(u.uF, c.F); gl.uniform3fv(u.uSun, nrm(V.key));
+    // ---- variants
+    gl.uniform3fv(u.uSkySun, nrm(V.skySun)); gl.uniform3fv(u.uSky, V.sky); gl.uniform3fv(u.uSunC, V.sunc); gl.uniform3fv(u.uHalo, V.halo);
+    gl.uniform3fv(u.uOvc, V.ovc); gl.uniform4fv(u.uDisk, V.disk); gl.uniform1f(u.uMoon, V.moon[0]); gl.uniform1f(u.uStars, V.stars[0]);
+    gl.uniform1f(u.uUpper, V.upper[0]); gl.uniform1f(u.uLamp, V.lamp[0]); gl.uniform1f(u.uHaze, V.haze[0]); gl.uniform1f(u.uRain, V.rain[0]);
+    gl.uniform1f(u.uStorm, V.storm[0]); gl.uniform1f(u.uCirA, V.cirA[0]); gl.uniform1f(u.uCTopN, 3000); gl.uniform1f(u.uShMix, shM);
+    gl.uniform3fv(u.uCloudSun, V.cloudSun); gl.uniform3fv(u.uAmbT, V.ambT); gl.uniform3fv(u.uAmbB, V.ambB); gl.uniform3fv(u.uGSun, V.gSun);
+    gl.uniform3fv(u.uSkyA, V.skyA); gl.uniform3fv(u.uSkyA2, V.skyA2); gl.uniform3fv(u.uCir0, V.cir0); gl.uniform3fv(u.uCir1, V.cir1);
+    gl.uniform2fv(u.uMist, V.mist); gl.uniform3fv(u.uHazeC, V.hazeC); gl.uniform4fv(u.uCov, V.cov); gl.uniform3fv(u.uFlashC, FLC);
+    if (fl && fl.amp*fk > .002) gl.uniform4f(u.uFlash, fl.ev.L[0] - dxw, fl.ev.L[1], fl.ev.L[2], fl.amp*fk*1.6); else gl.uniform4f(u.uFlash, 0, 0, 0, 0);
+    gl.uniform2f(u.uTan, tanX, tanY); gl.uniform2f(u.uRes, rw, rh); gl.uniform2f(u.uWind, wind[0], wind[1]);
+    gl.uniform1f(u.uFrame, frame); gl.uniform1f(u.uDip, Math.sqrt(2*c.pos[1]/6.371e6)); gl.uniform1f(u.uPix, 2*tanY/rh);
+    gl.uniform1i(u.uSteps, steps); gl.uniform1f(u.uTime, t % 3600);
+    gl.uniform1f(u.uEMean, em); gl.uniform1f(u.uGround, groundOn); gl.uniform1f(u.uHLod, 1.5); gl.uniform1f(u.uN4, 1);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    // ---- pass 2: temporal accumulation with reprojection
+    const src = oldHist || hist[hi], dst = hist[1-hi];
+    gl.bindFramebuffer(gl.FRAMEBUFFER, dst.f);
+    gl.useProgram(TA.p); const a = TA.u;
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, scene.t); gl.uniform1i(a.tCur, 0);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, src.t); gl.uniform1i(a.tHist, 1);
+    const pc = prev || c;
+    gl.uniform3fv(a.uR, c.R); gl.uniform3fv(a.uU, c.U); gl.uniform3fv(a.uF, c.F);
+    gl.uniform3fv(a.uPR, pc.R); gl.uniform3fv(a.uPU, pc.U); gl.uniform3fv(a.uPF, pc.F);
+    gl.uniform3f(a.uDelta, c.pos[0]-pc.pos[0], c.pos[1]-pc.pos[1], c.pos[2]-pc.pos[2]);
+    gl.uniform2f(a.uTan, tanX, tanY); gl.uniform2f(a.uRes, rw, rh); gl.uniform1f(a.uHist, histValid ? .88 : 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (oldHist) { gl.deleteTexture(oldHist.t); gl.deleteFramebuffer(oldHist.f); oldHist = null; }
+    hi = 1-hi; histValid = true; prev = c;
+    // ---- pass 3: post-processing, upscale to the screen
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0,0,W,H);
+    gl.useProgram(PO.p); const o = PO.u;
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, dst.t); gl.uniform1i(o.tSrc, 0);
+    const SS = nrm(V.skySun);
+    const sx = SS[0]*c.R[0]+SS[1]*c.R[1]+SS[2]*c.R[2], sy = SS[0]*c.U[0]+SS[1]*c.U[1]+SS[2]*c.U[2], sz = SS[0]*c.F[0]+SS[1]*c.F[1]+SS[2]*c.F[2];
+    const suv = sz > 0 ? [sx/(sz*tanX)*.5+.5, sy/(sz*tanY)*.5+.5] : [-9,-9];
+    gl.uniform2f(o.uOut, W, H); gl.uniform2f(o.uSunUV, suv[0], suv[1]); gl.uniform1f(o.uFade, fade); gl.uniform1f(o.uAsp, sunAsp()); gl.uniform1f(o.uFrame, frame);
+    gl.uniform1f(o.uExpo, V.expo[0]); gl.uniform3fv(o.uGlareC, V.glare); gl.uniform1f(o.uDrops, dropsOn ? V.drops[0] : 0); gl.uniform1f(o.uTime, t % 3600);
+    // lightning: project the 3D polyline to screen (output px) with depth (km) so post can occlude it against the scene
+    let bn = 0;
+    if (fl && fl.bolt*fk > .01){
+      const tX = Math.tan(VFOV/2)*W/H;
+      for (const p of fl.ev.pts){
+        if (bn >= 24) break;
+        if (!p){ BOLT[bn*3+2] = -1; bn++; continue; }
+        const d0 = p[0]-c.pos[0], d1 = p[1]-c.pos[1], d2 = p[2]-c.pos[2];
+        const z = d0*c.F[0]+d1*c.F[1]+d2*c.F[2];
+        if (z < 50){ BOLT[bn*3+2] = -1; bn++; continue; }
+        BOLT[bn*3]   = ((d0*c.R[0]+d1*c.R[1]+d2*c.R[2])/(z*tX)*.5+.5)*W;
+        BOLT[bn*3+1] = ((d0*c.U[0]+d1*c.U[1]+d2*c.U[2])/(z*tanY)*.5+.5)*H;
+        BOLT[bn*3+2] = Math.hypot(d0, d1, d2)/1000; bn++;
+      }
+      gl.uniform3fv(o.uBolt, BOLT); gl.uniform3fv(o.uBoltC, FLC);
+      gl.uniform1f(o.uBoltI, fl.bolt*fk); gl.uniform1f(o.uBoltW, .6 + 1.1*H/1080);
+    } else gl.uniform1f(o.uBoltI, 0);
+    gl.uniform1i(o.uBoltN, bn);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (q) { gl.endQuery(tq.TIME_ELAPSED_EXT); qPend.push(q); }
+    if (tq && qPend.length) {
+      const q0 = qPend[0];
+      if (gl.getQueryParameter(q0, gl.QUERY_RESULT_AVAILABLE)) {
+        if (!gl.getParameter(tq.GPU_DISJOINT_EXT)) { const ms = gl.getQueryParameter(q0, gl.QUERY_RESULT)/1e6; gpuMs = gpuMs ? gpuMs*.9 + ms*.1 : ms; }
+        gl.deleteQuery(q0); qPend.shift();
+      }
+    }
+    frame++;
+  }
+  // render the first frame (compiles the pipeline) before showing the scene
+  const T0 = Q.has('t') ? +Q.get('t') : 0;
+  render(T0, 0); gl.finish();
+  const load = document.getElementById('load'); if (MANUAL) load.remove(); else { load.style.opacity = 0; setTimeout(() => load.remove(), 1300); }
+
+  // verification API: render exactly at time t, warming up TAA history as if running at 60 fps
+  window.__renderAt = (t, warm = 10, dt = 1/60) => { histValid = false; prev = null; for (let k = warm; k >= 0; k--) render(t - k*dt, 1); gl.finish(); return true; };
+  // switch variant instantly (for verification shots); print the lightning strikes in a time range (to capture the flash)
+  window.__setVariant = (tk, wk) => { setVariant(tk, wk, true); histValid = false; return true; };
+  window.__flashes = (a, b) => { const o = []; for (let n = Math.floor(a/FSLOT); n <= b/FSLOT; n++){ const e = flashEvent(n); if (e) o.push({ t0: +e.t0.toFixed(3), cg: e.cg, dist: Math.round(e.dist) }); } return o; };
+  window.__ready = true;
+  if (MANUAL) return;
+
+  // ---- hidden keys (no on-screen buttons): M toggles sound, F measures fps, G raindrops on the glass
+  addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (k === 'm') { if (!AC) { muted = false; startAudio(); } else toggleMute(); syncPanel(); }
+    else if (k === 'f' || k === 'h') showHud(!hudOn);
+    else if (k === 'g') { dropsOn = !dropsOn; syncPanel(); }
+    else if (k === 't' || k === 'w'){                    // cycle time of day / weather (Shift = backwards)
+      const keys = k === 't' ? TIME_KEYS : WX_KEYS, curK = k === 't' ? timeK : wxK, step = e.shiftKey ? -1 : 1;
+      const nk = keys[(keys.indexOf(curK) + step + keys.length) % keys.length];
+      if (k === 't') changeVariant(nk, wxK); else changeVariant(timeK, nk);
+    }
+  });
+
+  // ---- HUD (shown by default; H or F hides it, ?hud=0 starts hidden): speed, resolution and the time/weather state
+  const FT = new Float32Array(240); let ftN = 0, ftI = 0, hitches = 0, hudNext = 0, fpsReset = false, fpsReset2 = false, minFps = 1e9;
+  const hudEl = document.createElement('pre'); hudEl.style.cssText = 'position:fixed;left:8px;top:8px;margin:0;padding:6px 9px;background:rgba(0,0,0,.5);color:#ffe2bf;font:12px/1.4 ui-monospace,monospace;pointer-events:none;z-index:9;white-space:pre'; document.body.appendChild(hudEl);
+  // ---- control panel (top right, shown and hidden with the HUD): time of day, weather, drops, sound
+  function changeVariant(tk, wk){
+    if (tk === timeK && wk === wxK) return;
+    setVariant(tk, wk, false);
+    fpsReset = true; fpsReset2 = true; ceil = 99;               // new variant: fresh fps stats, re-calibrate resolution
+    syncPanel();
+  }
+  const panel = document.createElement('div'); panel.id = 'panel';
+  const TL = { dawn:'Dawn', morning:'Morning', noon:'Noon', sunset:'Sunset', dusk:'Dusk', night:'Night' };
+  const WL = { clear:'Clear', sunny:'Sunny', cloudy:'Cloudy', rain:'Rain', storm:'Storm' };
+  const mkRow = (label, items) => { const r = document.createElement('div'); r.className = 'row';
+    const l = document.createElement('span'); l.className = 'lab'; l.textContent = label; r.appendChild(l);
+    for (const [id, text, fn] of items){ const b = document.createElement('button'); b.type = 'button'; b.dataset.id = id; b.textContent = text;
+      b.addEventListener('click', ev => { ev.stopPropagation(); fn(); b.blur(); }); r.appendChild(b); }
+    panel.appendChild(r); return r; };
+  const rowT = mkRow('Time', TIME_KEYS.map(k => [k, TL[k] || k, () => changeVariant(k, wxK)]));
+  const rowW = mkRow('Weather', WX_KEYS.map(k => [k, WL[k] || k, () => changeVariant(timeK, k)]));
+  const rowO = mkRow('Options', [['drops', 'Drops', () => { dropsOn = !dropsOn; syncPanel(); }],
+                                 ['sound', 'Sound', () => { if (!AC) { muted = false; startAudio(); } else toggleMute(); syncPanel(); }],
+                                 ['random', 'Random', () => changeVariant(pick(TIME_KEYS), pick(WX_KEYS))]]);
+  function syncPanel(){
+    for (const b of rowT.querySelectorAll('button')) b.classList.toggle('on', b.dataset.id === timeK);
+    for (const b of rowW.querySelectorAll('button')) b.classList.toggle('on', b.dataset.id === wxK);
+    rowO.querySelector('[data-id=drops]').classList.toggle('on', dropsOn);
+    rowO.querySelector('[data-id=sound]').classList.toggle('on', !!AC && !muted);
+  }
+  document.body.appendChild(panel); syncPanel();
+  function showHud(on){ hudOn = on; hudEl.style.display = panel.style.display = on ? 'block' : 'none'; }
+  showHud(hudOn);
+  const f2 = x => (+x).toFixed(2), deg = v => (Math.asin(clamp(nrm(v)[1], -1, 1))*180/Math.PI).toFixed(1) + '°';
+  function hud(now, dtf){
+    if (fpsReset){ ftN = 0; ftI = 0; hitches = 0; minFps = 1e9; fpsReset = false; }
+    if (dtf > 0 && dtf < 2000) { FT[ftI] = dtf; ftI = (ftI+1) % FT.length; ftN = Math.min(ftN+1, FT.length); if (dtf > 100 && now - start > 2500) hitches++; }
+    if (!hudOn || now < hudNext) return; hudNext = now + 500;
+    const a = Array.from(FT.subarray(0, ftN)).sort((x,y) => x-y), avg = a.reduce((s,x) => s+x, 0)/Math.max(a.length,1);
+    const p95 = a[Math.floor(a.length*.95)] || 0, mx = a[a.length-1] || 0;
+    if (ftN > 60 && now - start > 6000) minFps = Math.min(minFps, 1000/avg);
+    const V = cur, tr = bakeJob ? 'baking shadows' : tp < 1 ? `blending ${(tp*100).toFixed(0)}%` : 'steady';
+    hudEl.textContent =
+      `fps ${(1000/avg).toFixed(1)} (${avg.toFixed(1)} ms)  p95 ${p95.toFixed(1)}  max ${mx.toFixed(0)} ms  hitches ${hitches}` + (minFps < 1e9 ? `  low ${minFps.toFixed(1)}` : '') + '\n' +
+      `render ${rw}x${rh} = ${((forced || LEVELS[lvl])*100).toFixed(0)}% of ${W}x${H}  level ${forced ? '?scale' : lvl+'/'+(LEVELS.length-1)} ${locked ? 'locked' : 'calibrating'}  GPU ${tq ? gpuMs.toFixed(1)+' ms' : 'n/a'}\n` +
+      `time    ${timeK.padEnd(8)} sun ${deg(V.key)}  sky-sun ${deg(V.skySun)}  exposure ${f2(V.expo[0])}  lamps ${f2(V.lamp[0])}  stars ${f2(V.stars[0])}\n` +
+      `weather ${wxK.padEnd(8)} cover x${f2(V.cov[0])} ${V.cov[1] >= 0 ? '+' : ''}${f2(V.cov[1])}  density x${f2(V.cov[2])}  overcast ${f2(V.upper[0])}  rain ${f2(V.rain[0])}  storm ${f2(V.storm[0])}  haze ${f2(V.haze[0])}\n` +
+      `flight  t ${((now - start)/1000 + T0).toFixed(0)} s  x ${(camAt((now - start)/1000 + T0).pos[0]/1000 % (P/1000)).toFixed(1)} km  ${tr}  drops ${dropsOn ? 'on' : 'off'}  sound ${AC && !muted ? 'on' : 'off'}` +
+      (staticMode ? '  STILL FRAME (below 24 fps at the lowest level)' : '') + '\n' +
+      `keys    T/W time/weather (Shift = back)  H hud + panel  G drops  M sound`;
+  }
+
+  // ---- calibration: during the first ~4.5 s (scene fading in) step up if there is headroom, down if overloaded; then lock.
+  // After locking: drop one level only when below 24 fps for 5 s straight; never step back up (avoids periodic flicker).
+  let lastThunder = -1;
+  // weak machine: already at the lowest resolution and still < 24 fps → stop on a still frame.
+  // The still frame renders 16 more times at the same t (jitter changes each frame) so smoothing converges, spread over frames to avoid freezing.
+  // ?static=1 forces still mode (testing), ?static=0 disables the automatic switch.
+  let staticMode = false, staticT = 0, staticLeft = 0, looping = true;
+  function goStatic(t){
+    if (staticMode) return; staticMode = true; staticT = t; staticLeft = 16;
+    for (let k = 0; k < 20 && cur.light[0] > .01 && flashAt(staticT); k++) staticT += .5;   // avoid landing on a flash
+    window.__static = true; console.info('[scene] switching to a still frame: below 24 fps at the lowest level');
+  }
+  addEventListener('resize', () => { if (staticMode){ staticLeft = 16; if (!looping){ looping = true; requestAnimationFrame(loop); } } });
+  const autoStatic = Q.get('static') !== '0';
+  const start = performance.now(); let last = start, acc = 0, cnt = 0, lastChange = start, locked = !!forced, slowSince = 0;
+  let calStart = start, ceil = 99, win = [], winSum = 0;
+  function loop(now){
+    const dtf = now - last; last = now;
+    if (staticMode){
+      if (staticLeft > 0){ render(staticT, 1); staticLeft--; requestAnimationFrame(loop); } else looping = false;
+      return;
+    }
+    const t = T0 + (now - start)/1000;
+    if (Q.get('static') === '1' && now - start > 2000) goStatic(t);
+    stepVariant(Math.min(dtf, 100)/1000);
+    render(t, Math.min(1, (now - start)/1800));
+    hud(now, dtf);
+    // weather sounds: continuous rain, thunder delayed by distance (sound travels at 343 m/s)
+    if (AC){
+      setRainAudio(cur.rain[0]*(dropsOn ? 1 : .7));
+      const fl = lastFlash;
+      if (fl && fl.ev.n !== lastThunder && t - fl.ev.t0 < .3){ lastThunder = fl.ev.n; thunder(fl.ev.dist, cur.light[0]); }
+    }
+    // resolution control, target >= 30 fps. Calibrate for ~6 s (and again after T/W): step down while the mean frame is
+    // over 31.5 ms, step up while under 20 ms (never into a level already found too slow), then lock. Locked: step down
+    // after 2 s below 30 fps; at the lowest level, 5 s below 24 fps gives the still frame.
+    if (fpsReset2){ fpsReset2 = false; locked = !!forced; calStart = now; acc = 0; cnt = 0; lastChange = now; }
+    if (dtf < 2000 && now - lastChange > 250) { acc += dtf; cnt++; }
+    if (!locked && now - lastChange > 700 && (cnt >= 10 || (cnt >= 2 && acc > 1500))) {
+      const avg = acc/cnt; acc = 0; cnt = 0;
+      if (avg > 31.5 && lvl > 0) { ceil = Math.min(ceil, lvl); lvl--; lastChange = now; resize(); }
+      else if (avg < 20 && lvl < Math.min(ceil, LEVELS.length) - 1) { lvl++; lastChange = now; resize(); }
+      else if (lvl === 0 && avg > 41.7 && !forced && autoStatic) goStatic(t);
+      else locked = true;
+      if (now - calStart > 6000) locked = true;
+    } else if (locked && !forced && dtf < 2000) {
+      win.push(dtf); winSum += dtf; while (winSum > 2000 && win.length > 1) winSum -= win.shift();
+      const m = winSum/win.length;
+      if (now - lastChange > 2500 && winSum > 1800 && m > 33.4 && lvl > 0) { ceil = Math.min(ceil, lvl); lvl--; lastChange = now; win = []; winSum = 0; resize(); }
+      if (dtf > 41.7) { if (!slowSince) slowSince = now; } else if (dtf < 36) slowSince = 0;
+      if (lvl === 0 && slowSince && now - slowSince > 5000 && autoStatic) goStatic(t);
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})().catch(e => { window.__err = String(e); console.error(e); whiteScreen(); });
+</script>
+</body>
+</html>

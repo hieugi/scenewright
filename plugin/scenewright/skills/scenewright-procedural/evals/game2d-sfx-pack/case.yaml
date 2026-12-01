@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: game2d-sfx-pack
+expected_outcome: |
+  A self-contained HTML file with 6 preview buttons (jump, coin, hit, explosion, footsteps on grass, rain loop) and an API
+  a game can call. Audio is fully synthesized in code, plays only after a user gesture, has no clipping or crackle,
+  sensible durations and even loudness; footsteps and hits are not identical every time; the rain loops with no audible
+  seam; rapid triggering does not distort. It sounds right for a 2D game.

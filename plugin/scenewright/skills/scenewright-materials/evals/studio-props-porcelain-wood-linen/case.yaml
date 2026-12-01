@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: studio-props-porcelain-wood-linen
+expected_outcome: |
+  One HTML file using Three.js (pinned version) showing three food-studio prop materials generated entirely in code: a
+  white glazed porcelain plate (a glossy glaze clearly reflecting the lights over a softer body), a well-used wooden board
+  (natural grain, knife marks concentrated where it is used, worn edges, end grain different from the face), and a linen
+  napkin (coarse slubby weave, soft sheen, not paper-like). The three differ by physical parameters, are at real scale,
+  hold up to close zoom, and have a reusable API.

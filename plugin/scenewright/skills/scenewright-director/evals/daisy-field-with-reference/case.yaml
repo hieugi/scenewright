@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: daisy-field-with-reference
+expected_outcome: |
+  As daisy-field-wind-insects, plus: uses the 2 photos of real fields to understand the subject (not as textures). Daisy
+  plants branch, with several heads at bud, half-open and open stages; they grow in clumps and patches; it is dark under the
+  canopy; at a distance the field reads as a dense textured mass of flowers. The reference photos are input files
+  (files/ref-1.png, files/ref-2.png, not in git): provide your own photos of a real daisy field.
+context:
+  scaffold_script: place-files.sh

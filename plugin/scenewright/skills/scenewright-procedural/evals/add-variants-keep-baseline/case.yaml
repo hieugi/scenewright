@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: add-variants-keep-baseline
+expected_outcome: |
+  index.html (still one file, no assets) gains time-of-day variants (at least dawn, noon, sunset, evening/night) and
+  weather variants (at least clear, sunny, rain, thunderstorm with lightning), each switchable with on-screen buttons.
+  The default variant matches the original. Each variant reads as its label: night is truly dark, rain is grey with short
+  visibility, the storm has lightning lighting up the clouds. Things hidden by thick cloud (sun, moon, stars) do not show
+  through. Switching between variants is smooth, without hitches. Reachable over the LAN.
+context:
+  scaffold_script: place-files.sh

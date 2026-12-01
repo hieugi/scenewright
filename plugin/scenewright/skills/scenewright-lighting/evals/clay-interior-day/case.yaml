@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: clay-interior-day
+expected_outcome: |
+  One Three.js HTML file (pinned version), no images or models: a living room of about 5×4 m with a 2.8 m ceiling, one
+  large window with a divided frame, morning sun slanting onto the floor; block furniture; the whole scene in clay grey.
+  The sun patch prints the frame's shadow on the floor and is warm; the room outside the patch is lit by bounce (ceiling,
+  opposite wall and corners readable, not pitch black), bounce slightly warm from the floor colour; shade slightly cool
+  from sky light; furniture has contact darkening and AO, under the sofa is darker; no light leaks at wall edges or
+  corners; exposure is set for the room, the window is bright but its frame readable, the sun patch 2–4 stops above
+  mid-room. The camera moves inside the room without passing through walls or furniture. Runs well on an integrated-GPU
+  laptop (shadows and bounce computed once, no heavy per-frame GI).

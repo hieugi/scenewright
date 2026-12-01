@@ -1,0 +1,8 @@
+---
+tags: [skill-creator]
+max_turns: 80
+timeout_seconds: 3600
+allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash]
+---
+
+Make a realistic 3D scene that runs in the browser (Three.js): a small desert island in a tropical sea, composed like the image `ref-composition.png` (provided as an input file; it is only a composition reference, don't copy its flat illustration style). The island sits off to the left or right of the screen, not in the centre. The camera is fixed: no rotation, no movement. On the island there are two coconut palms and a few wild bushes; around it a sandy beach with waves breaking on the shore. On the sand there is a small campfire and a castaway sitting by it with their back to the screen. I have a 3D model of a person in `models-src/` (several poses, use the sitting one; the files are very heavy); the person doesn't need to move, so make it light, but it must still take the scene's light and shadow. Time of day (night, dawn, noon, sunset, dusk) and weather (sunny, clear, light breeze, strong wind, tropical storm, rain, overcast) switch with buttons. Everything reacts: waves, the water surface, palms, bushes, creatures, the campfire. The fire: around 5 am it has just gone out and still smokes, during the day it is cold, at night it burns bright, rain or storm puts it out, strong wind makes it flicker and lean with the wind. Creatures: a few seagulls, a few crabs crawling on the sand, and now and then a shark fin offshore at sunny noon or whenever it isn't raining. Sound generated in code. My machine is a laptop with an integrated GPU and a 1080p display; the scene must be light and smooth.
