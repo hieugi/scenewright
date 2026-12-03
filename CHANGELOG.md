@@ -6,6 +6,10 @@ plugin (`plugin/scenewright/.claude-plugin/plugin.json`). The review rounds of a
 
 ## v0.23.3
 
+### Demos
+- **07a Anime forest flight**: an endless flight behind a ladybug. Ask which style "cartoon" means; a follow camera must
+  not shake the frame; the subject's sound is woven into the music.
+
 ### Added
 - **The review loop** (director `autopilot.md`, `scripts/loop.mjs`): manual rounds, or a closed autopilot loop. A script
   decides to continue, stop or ask, with a cap on rounds and time.
@@ -18,6 +22,10 @@ plugin (`plugin/scenewright/.claude-plugin/plugin.json`). The review rounds of a
 
 ### Changed
 - The limit of two critic rounds is replaced by passes with a budget and stop rules (`verify.md` §3).
+
+### Known limits
+- The loop has not been compared with manual rounds in a blind A/B yet; in a test run the judge preferred the build the
+  loop started from. It saves the user's time; it is not shown to give a better scene.
 
 ## v0.23.2
 

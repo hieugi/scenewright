@@ -9,6 +9,8 @@ models-workspace/
 lighting-workspace/
 materials-workspace/
 director-workspace/
+# Clips made for social posts: temporary, deleted once uploaded
+social-videos/
 **/scratch/
 **/review.html
 

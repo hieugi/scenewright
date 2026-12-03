@@ -7,7 +7,9 @@ Skills that teach Claude Code to build web 3D scenes, games, audio and video, an
 
 `scenewright` plans a whole scene, generates geometry, light, materials and sound **in code**, brings in existing 3D
 models where code does not hold up, and verifies the result with screenshots, critics and measured numbers. Every rule
-in the skills carries the reason it exists, usually a demo below that a person reviewed, often in a blind A/B test.
+in the skills carries the reason it exists, usually a demo below that a person reviewed. Several demos were also compared
+blind: a person judged runs with and without the skills, or a judge that had not built the scene compared each round
+with the one before.
 
 **[Live demos](https://hieugi.github.io/scenewright/)** · [Demo notes](demos/) · [Changelog](CHANGELOG.md) ·
 [Install](#install)
@@ -29,6 +31,9 @@ run in the browser; a laptop with an integrated GPU is the target.
 <tr>
 <td><a href="https://hieugi.github.io/scenewright/05-pizza-studio/"><img src="demos/05-pizza-studio/screenshot.jpg" alt="A pizza on a board in a photo studio"></a><br><b>05 · Pizza studio</b><br>An advertising set to orbit and zoom into. <a href="demos/05-pizza-studio/">notes</a></td>
 <td><a href="https://hieugi.github.io/scenewright/06-desert-island/"><img src="demos/06-desert-island/screenshot.jpg" alt="A small island with a castaway by a campfire"></a><br><b>06 · Desert island</b><br>Five times of day, seven weathers, one castaway. <a href="demos/06-desert-island/">notes</a></td>
+</tr>
+<tr>
+<td><a href="https://hieugi.github.io/scenewright/07a-forest-flight-anime/"><img src="demos/07a-forest-flight-anime/screenshot.jpg" alt="Following a ladybug over a painted forest"></a><br><b>07a · Anime forest flight</b><br>Endless flight behind a ladybug. <a href="demos/07a-forest-flight-anime/">notes</a></td>
 </tr>
 </table>
 
@@ -79,6 +84,10 @@ estimate in tokens and minutes, with the caps, and to wait for your answer; its 
 quoted yes. The estimate is rough and counts toward the usage limits of your plan. If you want it as money, ask: that
 depends on your model and billing. Autopilot cannot judge speed on your device, the feel of controls, whether a sound is
 pleasant, or taste.
+
+Autopilot has not been shown yet to give better results than manual rounds: no blind A/B between the two modes has been
+run, and in a test run the judge preferred the build the loop started from. Use it to save your time, not to get a
+better scene.
 
 ## How the skills are organised
 

@@ -12,6 +12,11 @@ back into the skills. Each demo is live at `https://hieugi.github.io/scenewright
 | [04](04-daisy-field/) | Daisy field in the wind, insects | procedural, director | Observe the real plant first, darkness under the canopy, layered motion, moments that happen in view |
 | [05](05-pizza-studio/) | Pizza advertising studio (round 1, pure code) | lighting, materials, models | Shadows that stick, glass and food limits of pure code, when to offer models |
 | [06](06-desert-island/) | Desert island, fixed camera, 5 times × 7 weathers, castaway by a campfire built in code at load (SDF → surface nets → skinned meshes) | director, procedural, lighting | Model as mold, then a pure-code person (and its limits up close), fire as a pure function of time and weather, phase integration, surf wider than the mesh, rare visitors as visits |
+| [07a](07a-forest-flight-anime/) | Endless forest flight behind a ladybug, anime painted-background style | director, procedural | Ask which style line "cartoon" means, a comfortable follow camera, subject sound woven into the music |
+
+One more scene was part of the work but is not published, because it depends on third-party model files: a realistic
+broadleaf forest flight (scene 7b, light through the canopy from one shared opacity map). Its lessons are in the skills
+and in the plugin [CHANGELOG.md](../CHANGELOG.md).
 
 ## Layout of a demo
 

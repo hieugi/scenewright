@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Early-morning forest — flying with a ladybug</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1a12; overflow: hidden; font: 13px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #f2eedf; }
+  canvas#c { display: block; width: 100vw; height: 100vh; }
+  #load { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: #1b1a12; z-index: 5; transition: opacity .7s; }
+  #load .bar { width: 220px; height: 3px; background: #3a3424; overflow: hidden; border-radius: 2px; }
+  #load .bar i { display: block; height: 100%; width: 100%; background: #e8c77a; transform-origin: 0 50%; transform: scaleX(0); }
+  #load .msg { opacity: .75; font-size: 12px; }
+  #panel { position: fixed; left: 12px; bottom: 12px; z-index: 3; display: flex; gap: 6px; align-items: center; padding: 6px 8px; background: rgba(20, 18, 10, .42); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border-radius: 10px; opacity: 0; transition: opacity .6s; }
+  #panel.show { opacity: 1; }
+  #panel button { font: inherit; font-size: 12px; color: #f4efdf; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .16); border-radius: 6px; padding: 4px 9px; cursor: pointer; }
+  #panel button:hover { background: rgba(255, 255, 255, .18); }
+  #panel button.on { background: rgba(232, 199, 122, .3); border-color: rgba(240, 215, 150, .6); }
+  #panel.min button:not(#btnHide) { display: none; }
+  #hint { font-size: 11px; opacity: .75; }
+  #hud { position: fixed; left: 8px; top: 8px; z-index: 4; pointer-events: none; font: 11px/1.35 ui-monospace, Menlo, Consolas, monospace; background: rgba(0, 0, 0, .45); padding: 6px 8px; border-radius: 6px; white-space: pre; display: none; }
+  #err { position: fixed; inset: auto 12px 12px auto; z-index: 6; max-width: 60vw; background: #400; color: #fdd; padding: 8px 10px; border-radius: 6px; display: none; white-space: pre-wrap; font: 12px ui-monospace, monospace; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+} }
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="load"><div class="msg" id="loadmsg">Drawing the forest…</div><div class="bar"><i id="loadbar"></i></div></div>
+<div id="panel">
+  <button id="btnMute" title="Key M">Sound: off</button>
+  <button id="btnMusic" title="Toggle the music only (to hear the wing sound alone)">Music: on</button>
+  <button id="btnWing" title="Ladybug wing-sound layer (blended into the music)">Wing sound: on</button>
+  <button id="btnHud" title="Key H">HUD</button>
+  <button id="btnNew" title="Reload with a new flight path">New flight path</button>
+  <button id="btnHide" title="Key P">Hide</button>
+  <span id="hint">Click the scene to start the music</span>
+</div>
+<div id="hud"></div>
+<div id="err"></div>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>

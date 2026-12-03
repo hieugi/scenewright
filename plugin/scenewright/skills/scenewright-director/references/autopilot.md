@@ -4,6 +4,9 @@ How a scene goes from the first build to delivery: either the user reviews every
 runs build → verify → fix rounds on its own and the user reviews the end result (autopilot). Both use the same round;
 only who decides "next round" changes.
 
+**Not shown to give a better scene.** Autopilot has not been compared with manual rounds in a blind A/B; in a test
+run the judge preferred the starting build. Offer it to save the user's time.
+
 Read this when: starting the first build of a scene (to offer the choice), and at the end of every round (to decide what
 happens next).
 
