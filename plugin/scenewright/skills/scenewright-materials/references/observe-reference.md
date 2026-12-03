@@ -1,5 +1,7 @@
 # Observing real materials and reading reference photos
 
+Read this when: you ask for or read reference photos of a surface, or a model has lighting baked into its textures.
+
 Contents
 1. Ask for a photo at the right moment
 2. Reading a real material: the observation table

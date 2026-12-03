@@ -1,9 +1,16 @@
 ---
 name: scenewright-lighting
 description: Lighting for 3D web scenes (Three.js, WebGL2, WebGPU) - lights in real units (lux, candela, kelvin), exposure and tone mapping chosen by purpose, shadows that stick and don't leak, soft and contact shadows, bounce light and AO, rigs for product, food, portrait, interior, outdoor time of day and night, sun and sky, post; verified with clay renders and metering. Use whenever the user wants to place or fix lights, shadows, time of day or exposure, or says the scene looks "dark and harsh", "flat", "dull", "blown out", "shadows don't touch", "light leaks", "corners are black", "night looks like day"; also for lighting setup, soft shadows, global illumination, ambient occlusion, product lighting, sun and sky, clay render, or when scenewright-director hands over the lighting part. Materials are scenewright-materials; geometry, fog, water are scenewright-procedural; loading models is scenewright-models.
+license: MIT
+compatibility: Claude Code or any Agent Skills client. Three.js / WebGL2 / WebGPU in a modern browser; templates tested with Node 20+.
+metadata:
+  suite: "scenewright"
+  version: "0.33.2"
 ---
 
 # scenewright-lighting: light for web scenes
+
+Sibling skills are named `scenewright-<name>` in every client.
 
 A sub-skill of the `scenewright` set. For a **whole scene**, start from `scenewright-director`: it picks the profile (light / showcase /
 video), writes `SCENE-BRIEF.md` and hands lighting to this skill in the order layout → **lighting (checked on clay)** →
@@ -92,6 +99,8 @@ Record in NOTES (director contract): chosen EV and tone mapping, the sources (lu
 | Sunlit forest canopy, dappled light | One shared opacity map read by everything that receives sun | Same, more slices | `shadows.md` §11 |
 | Raymarched scene (clouds, terrain, underwater) | Shadows and AO baked into a volume or texture, analytic fog | Cloud self-shadowing, god rays | `indirect.md` §6, procedural `lighting-post.md`, `raymarch.md` |
 | Material lookdev room (`scenewright-materials`) | Three fixed standard rigs | Same | `rigs.md` §6 |
+| Stylized (painted, toon, paper diorama, toy town) | Wrap + leak shadows tinted by the world, tinted AO, no specular, tilt-shift with 14 taps | Same, tilt-shift 24–36 taps | `shadows.md` §13, procedural `lighting-post.md` §10–11 |
+| Night city, many lamps and windows | Ambient-term street fill, window hash, night-only meshes, hero ambient from nearby lamps, ≤ 4–8 real lights | Clustered lights near the camera, shadowed spots in an atlas | `rigs.md` §5b |
 | Video profile (frame export) | Accumulate 128–256 samples per frame, path tracing for static scenes | — | `shadows.md` §7, `indirect.md` §8 |
 
 ## Common traps
@@ -150,7 +159,12 @@ Record in NOTES (director contract): chosen EV and tone mapping, the sources (lu
 - **Tonemap or grading crushes the tonal range:** "flat like a cartoon". Keep real darks (procedural `raymarch.md` §8).
 - **Changing tone mapping between rounds** shifts everything approved; **auto exposure** in a viewing scene makes the
   image "breathe". Choose tone mapping at step 2, lock EV (`units-exposure.md` §6, §8).
-- **Shadows "swim"** with a camera-following frustum: snap its centre to the texel grid (`shadows.md` §10).
+- **Shadows "swim"** with a camera-following frustum: snap its centre to the texel grid (`shadows.md` §10). With cascades, size
+  them from a fixed maximum FOV so a speed FOV kick doesn't resize them, and stagger their updates (`shadows.md` §10).
+- **Grey or black CG shadows in a stylized scene:** multiply-to-black shadows and grey AO read as CG next to painted or
+  paper surfaces. Fade the key toward a leak colour of the world; target broad shadow 0.7–0.87 of lit (`shadows.md` §13).
+- **A background that must match a design colour drifts** after tone mapping and grading: solve it backwards per preset
+  (`inverseTone`, `units-exposure.md` §11).
 - **Re-rendering shadow maps every frame** for a static scene or while dragging a light over heavy geometry stutters.
   Render once, update sparsely while dragging, cast from a low-poly proxy (`shadows.md` §8).
 
@@ -160,6 +174,7 @@ Record in NOTES (director contract): chosen EV and tone mapping, the sources (lu
 |---|---|
 | `templates/light-units.js` | Pure math, tested (`tests/light-units.test.mjs`): colour spaces, kelvin, lux/EV100/exposure, pre-exposure, `stopsToTarget`, `gradeCurve`, candela/lumen/lux, sun and sky by elevation, penumbra, shadow fit, region stats, foot-gap detection, Halton |
 | `templates/lighting-rig.js` | Three.js helpers (take `THREE` as a parameter; written for r170): `castAllShadows`, `applyClay`, `fitShadow`, `envFromPanels`, `patchEnvDiffuse`, `supportAO`, `Accumulator` (with `grade`), `bakeContactShadow`, `installShadowBake`, `bakePlanarShadows`, `installPCSS`, `setPCSS`, `pcssAttachSeed`, `GRADE_SHADER`, `NAN_GUARD_SHADER`, `meterCanvas` (with per-region `targets`), `screenRect`, `contactProbes` |
+| `templates/stylized-look.js` | Pure math + GLSL, tested (`tests/stylized-look.test.mjs`): `wrapDiffuse`, `leakIrradiance`, `backLight`, `shadowRatios`, `acesFit`, `inverseTone`, `tiltShiftCoC`, `tiltDepthScale`, `periodicBox`, `subpixelFade`, `histogramExposure`; `WRAP_LEAK_GLSL`, `TILT_SHIFT_COC_GLSL`, `PERIODIC_BOX_GLSL`, `IGN_GLSL` |
 | `templates/example-product-studio.html` | Every helper wired into a product studio in real units: `?shadow=pcf\|bake\|pcss`, `?clay=1`, `?check=1`, `?hud=1`, `?look=present\|eval`, `?view=`; open over HTTP |
 
 Single HTML file: paste `light-units.js` and `lighting-rig.js` into one `<script type="module">` and drop the import
@@ -169,9 +184,9 @@ lines. The helpers went through a human-graded A/B round (the three clay cases i
 
 | File | Read when |
 |---|---|
-| `references/units-exposure.md` | Setting intensities, exposure (evaluation vs presentation, per preset), tone mapping, post chain, metering targets |
-| `references/rigs.md` | Placing lights: product and food, three-point, interior day, outdoor by hour, night, standard lookdev rigs |
-| `references/shadows.md` | Any shadow work: casting, occluders, frustum fit, bias, contact shadows, soft shadows (accumulation, PCSS, baking), transparent objects, outdoor, sun through foliage |
+| `references/units-exposure.md` | Setting intensities, exposure (evaluation vs presentation, per preset, histogram auto exposure), tone mapping, post chain, metering targets, exact on-screen colours (inverse tone) |
+| `references/rigs.md` | Placing lights: product and food, three-point, interior day, outdoor by hour, night, a night city without real lights, standard lookdev rigs |
+| `references/shadows.md` | Any shadow work: casting, occluders, frustum fit, bias, contact shadows, soft shadows (accumulation, PCSS, baking), transparent objects, outdoor and stable cascades, sun through foliage, stylized shadows tinted by the world |
 | `references/indirect.md` | Dark corners, flat shade: hemisphere, env built in code, fake bounce lights, sky-light volume, AO, lightmaps |
 | `references/sky-sun.md` | Sun and sky as sources, hand-tuned sky, atmosphere, env from sky, time of day, night |
 | `references/verify.md` | Checking: clay render, fixed angles, `__check().light`, leak checks, critic checklist |
@@ -180,5 +195,8 @@ lines. The helpers went through a human-graded A/B round (the three clay cases i
 
 - Parts derived from abyssal-garden (post chain, sky-light volume, static shadows) are MIT, original author Noniv;
   attribution is at the top of each file and the license text is in the repo's `THIRD_PARTY_NOTICES.md`.
+- papertrails and papercraft (© 2026 Shikhar, MIT): the wrap/leak/back-light terms, tilt-shift CoC and inverse tone in
+  `templates/stylized-look.js` and `shadows.md` §13 follow them; credited in place, licence text in
+  `THIRD_PARTY_NOTICES.md`.
 - Code in `templates/` was written new for this project and may be used freely. Common techniques cite their sources
   (Lagarde & de Rousiers 2014, Hillaire 2020, Kasten & Young 1989, Reinhard 2002).

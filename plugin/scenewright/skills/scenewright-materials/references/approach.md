@@ -1,5 +1,7 @@
 # Choosing how to make a material
 
+Read this when: a material job starts: the code-only policy, difficulty, method, real scale, budget, materials of loaded models.
+
 Contents
 1. Every material is generated in code
 2. Render-time shading (A), baked PBR (B), or both

@@ -1,8 +1,11 @@
 # Shadows
 
+Read this when: any shadow work: casting, occluders, frustum fit, bias, contact and soft shadows, transparent objects, outdoor and stable cascades, sun through foliage, stylized shadows tinted by the world.
+
 Helpers: `templates/lighting-rig.js` (`castAllShadows`, `fitShadow`, `supportAO`, `bakeContactShadow`, `Accumulator`,
 `installPCSS`, `bakePlanarShadows`); math: `templates/light-units.js` (`penumbraWidth`, `shadowTexelSize`,
-`fitDirectionalShadow`, `contactGap`). §8 is derived from abyssal-garden (original author Noniv, MIT) and from the harbor FPS
+`fitDirectionalShadow`, `contactGap`); stylized terms: `templates/stylized-look.js` (`wrapDiffuse`, `leakIrradiance`,
+`shadowRatios`, `WRAP_LEAK_GLSL`). §8 is derived from abyssal-garden (original author Noniv, MIT) and from the harbor FPS
 case study (`scenewright-procedural` `references/case-studies.md`).
 
 Contents
@@ -18,6 +21,7 @@ Contents
 10. Large outdoor scenes
 11. Sunlight through foliage: one shared opacity map
 12. Checking shadows
+13. Stylized shadows: tinted by the world, not black
 
 ---
 
@@ -284,6 +288,22 @@ the liquid in the bottle cast no shadow and viewers noticed at once.
   (procedural `vegetation.md` §3).
 - Tall canopy with slanting sun and dappled light: use the shared opacity map in §11.
 
+**Keeping cascades stable and cheap** (browser city game case study, ~5 cascades over several km on WebGL2):
+- **Size cascades from a fixed maximum FOV** (e.g. ≥ 80° and ≥ 16:9), not the current one. A gameplay FOV kick (speed,
+  dive) then never resizes a cascade, and resizing is what makes edges shimmer.
+- **Snap** centres to texels (above) and also quantise light-space depth (a few metres) so the bias stays constant.
+- **Stagger updates:** cascade i re-renders every 1, 2, 4, 8… frames, offset so at most one far cascade updates per frame;
+  pad each stale cascade's radius by 6–15 % so the camera never outruns it. Re-render all on a camera cut.
+- **Filter casters per cascade:** near cascades get everything; middle ones low-poly stand-ins; far ones only big casters
+  (buildings, terrain). Cull large merged meshes per cascade with coarse per-cell boxes, not one box per mesh.
+- **A small dedicated cascade for the hero** (e.g. 2048 over a ~1.5 m radius, hero only) gives crisp self and contact
+  shadows that the city cascades can't.
+- Blend between cascades with a world-anchored dither resolved by TAA; without TAA, a short linear blend.
+*Why:* a cascade that tracks the live FOV or updates every frame is the usual cause of "swimming" shadows and of most
+of the shadow cost; light profile: 1–2 cascades with staggering instead of 3–4 every frame.
+- **Snap the shadow camera to texels in light space**, not in world axes: a world-axis step of 14/size against a texel of
+  20/size let shadow edges crawl as the camera followed the hero (demo 09).
+
 ## 11. Sunlight through foliage: one shared opacity map
 
 *Why:* from the realistic forest-flight test scene (broadleaf forest, early sun at 12°, light profile). The first two
@@ -349,3 +369,39 @@ Do every check on a **clay render** first (`verify.md`):
 - Camera under the table and behind walls: no light leaking through.
 - Shadow directions agree with light positions; softness fits the source size (sharp at the foot, softer away).
 - No banding in penumbrae; shadows don't flicker while orbiting.
+
+## 13. Stylized shadows: tinted by the world, not black
+
+For stylized lines (painted anime backgrounds, toon, paper diorama, `scenewright-director` `references/styles.md`) a shadow that
+multiplies the key to black reads as CG. Real miniatures and painted sets show shadows **lit by bounce from the world
+around them**, so they carry the world's colour and are more saturated than the lit ground.
+
+- **Wrap diffuse:** `front = clamp((N·L + wrap)/(1 + wrap))`, wrap 0.16–0.3 by day, ~0.4 at night (one global value).
+  Soft terminator with no extra light.
+- **Leak instead of zero:** `irradiance = front · key · mix(leak, 1, shadowLit)`. The leak is a colour per light preset:
+  warm amber on warm ground by day (papercraft uses `#a0602c`), violet at dusk, navy at night; never grey. A leak that is
+  too light looks "floaty, washed": pick it per preset and measure.
+- **Back light for thin things** (paper, leaves, cloth, fur tips): `back = clamp((−N·L + 0.1)/1.1)`, × 0.3 warm by day,
+  × 0.12 cool at night, gated by a second shadow test that ignores blockers within one sheet thickness.
+- **Tinted AO:** contact darkening in the world's dark colour (a warm umber), not grey; grey AO reads as dirt
+  (`indirect.md` §7). Lift the darkest tones slightly toward the same tint: `col += tint · 0.03 · (1 − smoothstep(0, 0.45, luma))`.
+- **No specular, no env reflection** on paper-like and painted surfaces: diffuse only (`scenewright-materials` `families-paper.md`).
+- **A frontal fill** from the camera side at ~0.3 of the key keeps camera-facing upright surfaces from going grey.
+- **Targets** (`shadowRatios`, on the tone-mapped image): broad cast shadow 0.7–0.87 of the lit ground next to it,
+  contact shadow 0.6–0.7, penumbra 25–30 % of the caster's height; darkest 20 % of pixels in the world's shadow hue.
+  Add them to `__check().light` (`verify.md` §4) as `stylized: { broadRatio, contactRatio }`.
+- **`?diag=key`:** render the key light only (no fill, no ambient) to see that every shadow exists and points the same
+  way before the leak hides it.
+- Cheap contact AO on the light profile: bake 10–14 % darkening into the bottom ~11 % of each upright piece instead of
+  a screen-space AO pass.
+
+Template: `WRAP_LEAK_GLSL` is a drop-in for a custom `RE_Direct` (Three.js `onBeforeCompile`); papertrails keeps the
+shadow's lit fraction in a global and returns 1 from the shadow lookup so the stock multiply becomes a no-op (papertrails,
+MIT, `src/render/materials.js` `RE_Direct_Paper`). Cost: same as Lambert; every profile.
+On `MeshLambertMaterial` (r170) the direct term lives in two chunks: `lights_lambert_pars_fragment` (`RE_Direct_Lambert`)
+and the directional-light line in `lights_fragment_begin`; patch both, and **`console.warn` when a `.replace()` finds
+nothing** (naming this section), because a silent miss leaves stock black shadows and looks like a tuning problem
+(demo 09). Check the chunk names on your three version.
+*Why:* in papercraft's development the brief's cool fill gave "grey-blue CG shadows"; tinting the leak with the world's
+shadow colour fixed it, and the shipped frames measure broad shadows at 0.7–0.87 of lit against 0.35–0.59 in the first
+builds (papercraft `references/process.md` §2, MIT).

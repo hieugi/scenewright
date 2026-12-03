@@ -1,5 +1,7 @@
 # Seamless noise and basic patterns
 
+Read this when: a material needs seamless noise, Voronoi, masks or patterns, or licensed noise sources.
+
 Contents
 1. Seamless (tileable) noise
 2. Voronoi and what follows from it

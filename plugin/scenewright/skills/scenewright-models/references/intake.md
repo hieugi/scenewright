@@ -1,5 +1,7 @@
 # Source (B): taking in the user's model
 
+Read this when: the user hands over a model: odd format, a scan, wrong units or axis, missing textures, scanned-in ground.
+
 User models come from anywhere: Blender or tablet apps, phone scans (Polycam, RealityScan, Scaniverse, KIRI, Luma...),
 handheld scanners, marketplaces, CAD, random websites. Don't assume they are clean. The goal is **one clean GLB** —
 meters, Y up, origin at bottom center, all textures, no scanned ground — so every later step handles one form.

@@ -47,7 +47,7 @@
 | Camera | | `scenewright-procedural` (`camera.md`) | | |
 | Post-processing | | `scenewright-lighting` | | |
 | Audio | | `scenewright-procedural` (`audio.md`) | | |
-| Gameplay (if playable) | | `scenewright-procedural` | | |
+| Gameplay (if playable) | | `scenewright-gameplay` | | |
 
 ## 5. Acceptance criteria
 

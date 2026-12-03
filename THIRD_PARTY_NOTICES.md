@@ -30,10 +30,22 @@ SOFTWARE.
 
 ---
 
-Parts of `scenewright-director` are derived from **papercraft** by Shikhar, https://github.com/xikhar/papercraft, used
-under the MIT License: the structure of the critique loop and prompt templates (`references/critic-prompts.md`,
-`verify.md` §2–3, §8–10), metric definitions in `scripts/lib/measure-core.mjs`, the blind sheet layout of
-`scripts/ab-sheet.mjs`, and `references/formats.md`. Marked "papercraft" where used.
+Parts of the `scenewright` skills are derived from two projects by Shikhar, both used under the MIT License (licence text below,
+which applies to both):
+
+- **papertrails**, https://github.com/xikhar/papertrails: adapted code in `scenewright-procedural` `templates/wfc.js` (chunked
+  WFC), `scenewright-materials` `templates/paper.js` (paper fibre), `scenewright-lighting` `templates/stylized-look.js` (wrap / shadow
+  leak / back-light terms), `scenewright-gameplay` `templates/game-core.js` (event bus, grid A* and string pull); designs and
+  numbers in `scenewright-procedural` (`templates/follow-camera.js`, `templates/sfx-governor.js`, `references/wfc.md`, `camera.md`,
+  `audio.md`, `characters.md`, `variants.md`, `lighting-post.md`, `perf.md`), `scenewright-animation` (`templates/motion-feel.js`,
+  `references/game-feel.md`, `secondary.md`) and `scenewright-gameplay` references. Marked "papertrails" where used.
+  Demos: copies of these templates and adapted code in `demos/09-paper-diorama/js/` (`lib/`, `actors.js`, `life.js`,
+  `look.js`, `waterlife.js`, `world.js`).
+- **papercraft**, https://github.com/xikhar/papercraft: the structure of the critique loop and prompt templates
+  (`scenewright-director` `references/critic-prompts.md`, `verify.md` §2–3, §8–10), metric definitions in
+  `scenewright-director` `scripts/lib/measure-core.mjs`, the blind sheet layout of `scripts/ab-sheet.mjs`, `references/formats.md`,
+  and numbers in `scenewright-director` `references/styles.md`, `scenewright-lighting`, `scenewright-materials` `references/families-paper.md`,
+  `scenewright-animation` `references/game-feel.md`, `scenewright-procedural` `references/scene-assembly.md`. Marked "papercraft" where used.
 
 ```
 MIT License

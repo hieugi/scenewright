@@ -1,7 +1,9 @@
-# Fog, water, light shafts and render targets (raymarched scenes)
+# Fog, water, light shafts, render targets, stylized post
+
+Read this when: you add ray-marched fog, sun by depth, caustics, god rays, water, a tilt-shift lens, cut-edge or depth outlines, or render targets.
 
 Lights, shadows, bounce, exposure, tone mapping and post live in **`scenewright-lighting`**. This file keeps what belongs to
-raymarching and participating media. Source: abyssal-garden (`shaders.js`: S_G, S_B, W_WATER, W_SURF, W_RAYS, W_RBLUR,
+raymarching and participating media, plus stylized post passes (tilt-shift, edges, toon water, §10–12). Source: abyssal-garden (`shaders.js`: S_G, S_B, W_WATER, W_SURF, W_RAYS, W_RBLUR,
 W_POST; `world.js`: volume bakes); quoted code is abyssal-garden's (author Noniv, MIT license).
 
 Contents
@@ -14,6 +16,12 @@ Contents
 7. Water surface seen from below; background at infinity
 8. (moved) Post chain → `scenewright-lighting` `references/units-exposure.md` §9
 9. Render targets, anti-aliasing, reverse depth
+10. Tilt-shift: the miniature / diorama lens
+11. Edges for stylized looks: cut edge, depth-silhouette line
+12. Stylized water that is cheap (toon, paper, painted)
+
+§10–12 come from papertrails (`src/render/post.js`, `water.js`) and papercraft (`references/look.md` §3, §6, §9),
+© 2026 Shikhar, MIT; quoted constants are theirs.
 
 ---
 
@@ -127,3 +135,102 @@ Moved to `scenewright-lighting` `references/units-exposure.md` §9. God rays (§
 - **Post passes that read depth** (shafts, fog, DOF) must run **before** any pass that clears depth, such as a subject
   drawn on top of the scene. *Why:* in the realistic forest-flight test scene the ladybug pass cleared depth before the
   shaft pass, so every pixel read as infinitely far and shafts painted checkered bright blocks over near trunks.
+
+## 10. Tilt-shift: the miniature / diorama lens
+
+A shallow, tilted band of focus is what makes a scene read as a **small model photographed up close**. It is the core of
+the diorama, papercraft and "toy town" looks; any low-poly or toon scene seen from above gains from it.
+
+**Framing first** (`camera.md`): a long lens (vertical FOV 24–32°) looking down 40–55°, no horizon in frame, ground past
+every edge, large blurred pieces along the bottom edge. Without the framing the blur alone reads as a smeared game.
+
+**Circle of confusion** (`scenewright-lighting` `templates/stylized-look.js` `tiltShiftCoC`, `TILT_SHIFT_COC_GLSL`):
+- `c = mix(y − focusY, (z − zFocus)/zFocus · kD, 0.8)` with `kD = 1/(fovY · cot(pitch))` (`tiltDepthScale`): mostly
+  depth (so close-ups still focus correctly), partly screen height (so the band stays a band).
+- Zero inside a **focus band** (half-width ~0.15 of the frame; the part that looks crisp is ~36–45 % of the frame
+  height), then a smooth ramp (~0.3) to **max blur 12–18 px at 1080p**, scaled with the frame's short side. The near
+  side blurs ~1.6× sooner. **Never a step**: a hard switch draws a visible line.
+- **Debug view** `?diag=coc`: near red, far green, sharp black. Check the band covers the subject in every pose.
+
+**Gather pass** (half resolution, CoC in the prefilter's alpha, signed: negative = near):
+- Golden-angle (Vogel) disc rotated per pixel by IGN; taps denser at the centre, weighted back by `r^(2/3)`.
+- A tap counts only if **its own** blur reaches the centre (scatter-as-gather), and a tap behind the centre may not
+  spread further than the centre's own blur: no halos of sharp objects onto the background.
+- Weight bright taps up a little (`1 + k·min(luma, 6)`) so lit windows become bokeh discs.
+- A 1/8-res **tile of max near CoC** lets foreground blur bleed over the sharp band; dilate only at a real foreground
+  silhouette, or smooth ramps go blocky.
+- Composite: sharp full-res layer mixed with the half-res blur by CoC; push the blur lookup away from sharp silhouettes;
+  a slight unsharp mask inside the band gives the "bite" of a macro lens.
+
+| | Light | Showcase | Video |
+|---|---|---|---|
+| Taps (`TILT_TAPS`) | 14, half res, no tile pass (or 1/8 tile only) | 24–36, half res + tile + fill | 40+, full res allowed |
+| DPR | 1 | up to 2 | as rendered |
+
+*Why:* papertrails' low tier (DPR 1, 1024 shadow, no AO or bloom, 14 taps) keeps the look on integrated GPUs; its high
+tier (36 taps, 4096 shadow, MSAA 4) is far over the light budget. Critics called a hard blur switch "a line across the
+frame" and an unblurred bottom third "mush" in papercraft's rounds.
+- **Without TAA the gather pattern must not change per frame:** a per-frame rotation of the sample disc (and of the output
+  dither) made the blurred near and far bands boil; use a fixed per-pixel pattern and clamp bright samples (a few hot
+  samples turned distant window bokeh into sparkles). Demo 09: still-camera day σ 0.0038 → 0.0003.
+
+## 11. Edges for stylized looks: cut edge, depth-silhouette line
+
+Black inverted-hull outlines suit cel shading (`scenewright-director` `references/styles.md`). Paper, toy and diorama looks need a
+**cut edge** instead: the visible thickness of a real piece.
+
+- **Printed into the surface, once per silhouette** (best; `scenewright-materials` `families-paper.md` §3): a thin dark-brown line
+  at the silhouette (1.5–2.5 px) plus a pale highlight just inside it **only on edges facing the key**, both colours
+  derived from the surface's own mean colour (light warm tone, dark warm brown, never black). Folds and joins get none.
+- **Post depth-silhouette line** (when edges can't be printed): mark pixels that are the front side of a depth step,
+  with the step threshold **relative to distance** (`zfar − z > 0.0035·z`, two tap rings for a 2–3 px band), fade it
+  where the tilt-shift blur is above ~1.5 px, and **darken** toward a warm brown (multiply the pixel's own colour)
+  rather than paint a pale band.
+- **Never both.** A shader rim plus a pale post line plus pale side faces read as a "white sticker halo" round every
+  piece; papertrails switched its post line from cream to a darker multiply for exactly that reason.
+Cost: the post line is ~8 depth taps at full res; light profile OK, or skip it when edges are printed.
+
+## 12. Stylized water that is cheap (toon, paper, painted)
+
+For rivers, ponds and coasts in a stylized scene, water is **printed**, not simulated: one flat quad per tile with a
+shader. Realistic water stays in §3, §7 and `scenewright-lighting`.
+
+- **Shore mask in the alpha:** bake a blurred land/water mask into the ground texture's alpha, with 0.5 = the
+  shoreline. One fetch then gives coverage, a pale rim at the waterline, a darker band just inside it and depth steps.
+- **Flow without seams:** compute the flow direction analytically per tile from how the river enters and leaves
+  (its sockets in a tiled world, `wfc.md`), project world motion onto it, and make the dash pattern repeat per tile and
+  mirror-symmetric, so it continues across tile seams. Flow ~0.17 units/s; cross-fade two phases so dashes never shear.
+- **Reflections of what stands at the bank** are the strongest "alive" cue: a planar mirror at **half resolution
+  (≤ 1024 px wide), no MSAA**, rendered only when water is inside the frustum, clipped with an oblique near plane
+  (no clip-plane shader variants), reusing last frame's shadow maps; ripple-distort and fade it with distance. Off on the
+  light profile's lowest tier.
+- Living detail: drifting dashes, a slow sparkle on the lit side only, ripples around anything that touches the water.
+
+| | Light | Showcase |
+|---|---|---|
+| Shore mask, flow dashes, rim | Yes | Yes |
+| Planar mirror | Off on low; half-res on med if fps allows | Half res, all big objects |
+
+*Why:* papertrails' water (shore mask, socket flow, gated mirror) reads as alive and costs one fetch plus an optional
+half-res pass; papercraft lists mirrored reflections at the bank as "the strongest alive cue" for water.
+- **Ripple rings from footfalls:** one pooled instanced quad mesh (≈ 28 rings, each with an age attribute, ~1.1 s
+  life), spawned by the footstep events and a slow ring while standing in water; one draw call. Draw them brighter than
+  the grade expects (a first try at 0.8 white and 0.32 units was invisible after tone mapping and tilt-shift).
+- **Draw the current as short pale ripple strokes moving along the flow**, sparse and staggered, never a line down the
+  middle: a centre dash reads as a road marking (the user took a demo 09 river for a road). Run the strokes in the
+  channel's flow frame, tile the pattern a whole number of times per tile so it survives seams whatever the neighbour's
+  rotation, take the flow sign from a projection on a fixed world axis so a river flows one way, and fade strokes
+  thinner than a pixel. Floating bits (leaves, snowflakes) follow the same `flowAt` field.
+- **Reflections of what stands at the bank:** a half-res planar mirror on its own layer, enabled only when water is in
+  range (here 6 tiles) and refreshed every other frame, sampled by the water print with a ripple wobble and masked to
+  water pixels. Enable that layer on the lights too (three filters lights by the camera's layers), and check the mirror
+  alone (`?diag=refl`) before tuning its strength: a correct but faint mirror looks like no mirror. Demo 09: +6–8 draw
+  calls on average at a quarter of the pixels; the hero wading, ducks and reeds read in the water.
+- **Rain that reads:** streaks as ribbons of a fixed screen width (~1.8 px) joining their two ends along the fall, drawn
+  double-sided (the facing flips with the streak's screen direction), light blue-white at 0.5–0.85 opacity, enough of
+  them (~700) to show in the sharp band; splashes from one shared instanced pool at a measured rate (~320 drops/s): rings
+  on water (0.2–0.32 units, 0.8 s), small crowns on the ground. Place spawns with a real hash (`hash2`), not an integer
+  multiply: consecutive drops landed on the same spot and 60 rings read as one (demo 09).
+- **Petals vs leaves:** a cherry petal is a wide rounded tip with a small notch and a narrow claw, pale with a deeper pink
+  base, tumbling on two axes so the paler back flashes; leaves keep a leaf outline. The user read rounded leaf-like
+  cards as "leaves, not petals" (demo 09).

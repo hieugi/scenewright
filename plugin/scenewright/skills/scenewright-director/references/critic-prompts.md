@@ -97,7 +97,7 @@ game: a book edge, a dark table, more glow, more sound); without the block a fix
 
 Build the blind sheet, **write your verdict (JSON as in §2–3) before opening the key**, then decode, and say in the
 round log that the critique was self-run. A self-run critique is weaker evidence; say so in NOTES, and have the
-coordinating session run fresh critics on the same frames before the user sees the round. *Why:* in the paper-diorama build the
+coordinating session run fresh critics on the same frames before the user sees the round. *Why:* in demo 09 the
 self-run round scored 5–6/10; two fresh critics on the same frames scored 3/10 (`verify.md` §2).
 
 ## 8. World-logic critic (every round of a scene with a world: places, creatures, day and night)
@@ -118,6 +118,6 @@ At most 25 tool calls. JSON only: {"issues": [{"what": "", "where": "<image + re
 ```
 
 The `check` field is the point: each confirmed issue becomes an acceptance check in the brief (`autopilot.md` §2), so
-the next rounds catch it by machine. *Why:* in the paper-diorama build the user named lamps around houses, sheep at night, unflat folded
+the next rounds catch it by machine. *Why:* in demo 09 the user named lamps around houses, sheep at night, unflat folded
 trees and a river that read as a road; no look critic flagged them, and each was cheap to check once named.
 

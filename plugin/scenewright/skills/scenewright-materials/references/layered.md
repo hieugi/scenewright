@@ -1,5 +1,7 @@
 # Layered materials
 
+Read this when: a material needs clearcoat, sheen, translucency, anisotropy, transmission or iridescence, and you weigh the cost.
+
 Contents
 1. When one PBR layer is not enough
 2. Clearcoat

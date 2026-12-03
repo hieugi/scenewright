@@ -36,6 +36,9 @@ run in the browser; a laptop with an integrated GPU is the target.
 <td><a href="https://hieugi.github.io/scenewright/07a-forest-flight-anime/"><img src="demos/07a-forest-flight-anime/screenshot.jpg" alt="Following a ladybug over a painted forest"></a><br><b>07a · Anime forest flight</b><br>Endless flight behind a ladybug. <a href="demos/07a-forest-flight-anime/">notes</a></td>
 <td><a href="https://hieugi.github.io/scenewright/08-character-control/"><img src="demos/08-character-control/screenshot.jpg" alt="A fox character in a courtyard"></a><br><b>08 · Character control</b><br>A fox modeled and rigged by script. <a href="demos/08-character-control/">notes</a></td>
 </tr>
+<tr>
+<td><a href="https://hieugi.github.io/scenewright/09-paper-diorama/"><img src="demos/09-paper-diorama/screenshot.jpg" alt="A pop-up paper world seen from above"></a><br><b>09 · Paper diorama</b><br>An endless pop-up paper world in six lands. <a href="demos/09-paper-diorama/">notes</a></td>
+</tr>
 </table>
 
 ## Skills
@@ -48,6 +51,7 @@ run in the browser; a laptop with an integrated GPU is the target.
 | `scenewright-lighting` | Lights in real units, exposure and tone mapping, shadows, bounce light and AO, sun and sky, checked with clay renders and metering. |
 | `scenewright-materials` | Physically based materials generated in code: measured values, layers, weathering, glass and liquids, food, fabric, wood, porcelain. |
 | `scenewright-animation` | Characters that move: rigging in headless Blender or in code, shared clips, foot locking, props in the hand, hair, tails and cloth. |
+| `scenewright-gameplay` | Making a scene playable: game loop, input, character controller and collision, creatures and enemy AI, feedback, save games. |
 
 In Claude Code each skill is `/scenewright:<name>`, for example `/scenewright:scenewright-director`. Start there for a
 whole scene; for one area (only a material, a model, a light) use that skill directly.
@@ -62,6 +66,14 @@ claude plugin install scenewright@scenewright --scope user
 
 Restart Claude Code to load the skills. To update later: `git pull`, then
 `claude plugin marketplace update scenewright && claude plugin update scenewright@scenewright`.
+
+The skills follow the [Agent Skills](https://agentskills.io) format, so the
+[`skills` CLI](https://github.com/vercel-labs/skills) can install them into other clients, where they are untested:
+
+```bash
+npx skills add hieugi/scenewright --list
+npx skills add hieugi/scenewright
+```
 
 ## Try it
 
@@ -119,7 +131,7 @@ node --test "tests/*.test.mjs"
 ## Credits
 
 Parts of the skills are derived from [abyssal-garden](https://github.com/Noniv/abyssal-garden) by Maksymilian Dendura
-(Noniv) and from [papercraft](https://github.com/xikhar/papercraft) by Shikhar, MIT License. Full notices:
+(Noniv) and from [papercraft](https://github.com/xikhar/papercraft) and [papertrails](https://github.com/xikhar/papertrails) by Shikhar, MIT License. Full notices:
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## License

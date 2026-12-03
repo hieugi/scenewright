@@ -1,5 +1,7 @@
 # Pipeline: from a mesh to a controllable character
 
+Read this when: you start any character-motion job and need the industry recipe and what each template in this skill does.
+
 ## 1. The industry recipe and where each step lives here
 
 | Step | Studio practice | Here |

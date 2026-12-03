@@ -1,5 +1,7 @@
 # Project profiles: light, showcase, video
 
+Read this when: you choose the light, showcase or video profile: devices, browsers, APIs, speed targets, budgets, and what each sibling skill picks per profile.
+
 Chosen in stage 1 and written into `SCENE-BRIEF.md`, the profile sets the **budget** and **technical choices** of every sibling
 skill; siblings read it from the brief instead of setting their own targets.
 

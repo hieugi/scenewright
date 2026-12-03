@@ -1,5 +1,7 @@
 # Material lookdev room
 
+Read this when: you run the lookdev room: check rounds and critic questions for materials.
+
 Contents
 1. Why a lookdev room
 2. What is in the room

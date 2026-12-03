@@ -29,11 +29,11 @@ Contents
 | `?clay=1` | **Clay render:** all materials neutral grey clay, light and shadows kept | 3D scenes |
 | `?fuzz=1` | Random camera test, violations in `window.__check()` | If the camera is controllable |
 | `?<part>=0` | Turn one part off to measure its cost (`clouds=0`, `ground=0`, `audio=0`...) | Heavy scenes |
-| `?qset=key:val,...` | Override single fields of the quality tier | If there are levels |
+| `?qset=key:val,...` | Override single fields of the quality tier (`scenewright-procedural` `references/perf.md` §10) | If there are levels |
 | `?size=WxH` / `?aspect=9:16` | Output frame of an exact size or shape (`formats.md` §2) | Video, social formats |
 | `?safe=1` | Draw the vertical-video safe box over the frame (preview only) | 9:16 deliverables |
 | `?diag=<name>` | Diagnostic view (`key`: key light only, `coc`: depth-of-field radius...) | When a sibling defines one |
-| `?newgame`, `?save=1`, `?reel=<name>` | Game pages: wipe the save, allow saving under `?manual`, play a scripted run (where they exist) | Playable scenes |
+| `?newgame`, `?save=1`, `?reel=<name>` | Game pages: wipe the save, allow saving under `?manual`, play a scripted run (`scenewright-gameplay`) | Playable scenes |
 
 ## 2. HUD
 
@@ -54,8 +54,8 @@ internal / display resolution, quality level and whether it is locked; draw call
 - `window.__setVariant(...)` for scenes with variants (`scenewright-procedural` `references/variants.md`).
 - `__check().info.render = { calls, triangles, programs }`, read from `renderer.info` **right after the scene pass, before
   post-processing** (`info.autoReset` clears it on every render call; reading after the post pass gave 1 call, 2 triangles
-  in the paper-diorama build), so every shot carries its
-  cost (`scripts/shot.sh` prints it). Playable scenes add `__check().gameplay` (where they exist).
+  in demo 09), so every shot carries its
+  cost (`scripts/shot.sh` prints it). Playable scenes add `__check().gameplay` (`scenewright-gameplay`).
 - **Warnings name the fix.** When the page detects a known problem (a hidden hero, a missing model, a clipped light, a
   failed shader link), `console.warn` says what to do and **which reference section to read** ("hero hidden 1.2 s:
   `scenewright-procedural` `references/camera.md` §5"). *Why:* a warning that points at its fix gets fixed in the next pass

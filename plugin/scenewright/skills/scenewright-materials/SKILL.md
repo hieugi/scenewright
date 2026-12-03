@@ -1,9 +1,16 @@
 ---
 name: scenewright-materials
 description: "Code-only materials and surfaces for web 3D scenes (Three.js, WebGL2): measured physical values (albedo, roughness, IOR), seamless procedural PBR textures baked on the GPU without freezing the page, layered materials (clearcoat, sheen, subsurface, transmission), cause-driven weathering (rust, moss, peeling paint, wear, wetness), close-up detail without sparkle, glass, liquids, food, fabric, wood, porcelain; checked in a lookdev room under standard rigs, shown with presentation lighting. Use whenever the user wants to create or fix a material, texture or surface shader; when something looks like plastic, fake, dull, tiles visibly or blurs when zoomed; needs rust, moss, dirt or age; wants glass, liquid, food or cloth to look real; needs a loaded model's materials fixed; or scenewright-director hands off materials. Lights and exposure: scenewright-lighting; shapes: scenewright-procedural; model loading: scenewright-models."
+license: MIT
+compatibility: Claude Code or any Agent Skills client. Three.js / WebGL2 in a modern browser; the lookdev room is served over HTTP; templates tested with Node 20+.
+metadata:
+  suite: "scenewright"
+  version: "0.33.2"
 ---
 
 # scenewright-materials: how surfaces look
+
+Sibling skills are named `scenewright-<name>` in every client.
 
 A sub-skill of the `scenewright` set. For a **whole scene**, start from `scenewright-director`: it picks the profile (light / showcase /
 video), writes `SCENE-BRIEF.md` and hands materials over **after the lighting has passed its clay render**
@@ -146,7 +153,7 @@ real-object strength hold in every profile.
 | Cheese, skin, wax, leaves, fruit slices | Wrap + fast translucency | `layered.md` §4 |
 | Brushed metal, wood grain | Anisotropy + one-direction scratches | `layered.md` §5 |
 | Glass, bottles, liquids, labels | r170 transmission rules, two-sided label | `glass-liquid.md` |
-| Food, plants, fabric, skin / metal, brick, stone, wood, porcelain, plastic | Family recipes | `families-organic.md` / `families-hard.md` |
+| Food, plants, fabric, skin / metal, brick, stone, wood, porcelain, plastic / paper, card | Family recipes | `families-organic.md` / `families-hard.md` / `families-paper.md` |
 | Objects seen close up | Shader detail in real coordinates; specular AA | `closeup.md` |
 | A loaded model's materials | `checkPBR`, fix in code, keep its textures | `approach.md` §5 |
 | Text, labels, decals | Canvas 2D, aged with `destination-out` | `bake-and-shade.md` §5 |
@@ -158,6 +165,7 @@ real-object strength hold in every profile.
 | `templates/physical-values.js` | 52 measured materials (CC0 database and papers, estimates marked), `checkPBR`, `f0FromIor`, `GREY_RAMP`. Test: `tests/physical-values.test.mjs` |
 | `templates/matcore.js` | CPU (Node, Worker, browser): seamless noise, Voronoi, scratches, damage masks, cavity, convexity, Sobel normal, `bakeSurface`. Test: `tests/matcore.test.mjs` |
 | `templates/pbr-bake.js` | Three.js r170 `PBRBaker`: GPU MRT bake kept on the GPU, 256² first, tiled large sizes, per-material size, `onAssign`, `onPreview`, `stats()`; plus `GLSL_NOISE`, `EXAMPLES`, `scaleUV` |
+| `templates/paper.js` | CPU paper surface: tileable fibre (Worley pebbles + value noise + curved fibres) packed RGBA (normal, tooth, cloud), `sheetLines`, `toothRelRms`; adapted from papertrails (MIT). Test: `tests/stylized-look.test.mjs` |
 | `templates/lookdev/` | Lookdev room: `scenewright-lighting` standard rigs, grey and chrome balls, grey ramp, turntable, 4 zoom levels, A/B, `?debug=`, `?lib=`, `scenewright-director` contract |
 
 ## Reference map
@@ -173,14 +181,17 @@ real-object strength hold in every profile.
 | `references/weathering.md` | Any ageing, dirt, wetness, moss, `wear` |
 | `references/families-hard.md` | Metal, brick, stone, concrete, wood, porcelain, plastic |
 | `references/families-organic.md` | Food, leaves, fabric, skin; limits of code |
+| `references/families-paper.md` | Paper and card: fibre in code, cut edge, printed art, diffuse-only light (papercraft / diorama looks, books, posters, boxes) |
 | `references/glass-liquid.md` | Glass, liquids, labels, cheap path, transparent shadows |
-| `references/closeup.md` | Anything the camera gets close to |
+| `references/closeup.md` | Anything the camera gets close to; periodic patterns without moire (analytic box filter); rooms behind windows (interior mapping) |
 | `references/observe-reference.md` | Asking for and reading reference photos; baked-in lighting on models |
 | `references/lookdev.md` | Running the lookdev room, check rounds, critic questions |
 
 ## Licensing
 
 - abyssal-garden (MIT, original author Noniv): techniques paraphrased and credited; verbatim code keeps the MIT notice.
+- papertrails and papercraft (© 2026 Shikhar, MIT): `templates/paper.js` and `families-paper.md` adapt their paper
+  fibre and paper-look numbers; credited in place, licence text in `THIRD_PARTY_NOTICES.md`.
 - `templates/` code is new and free to use; literature formulas (fast translucency, specular AA, Toksvig) are
   re-implemented and credited by name.
 - Physical values: the Physically Based database (CC0) and the papers in `physical-values.md`; numbers only.

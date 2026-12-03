@@ -1,5 +1,13 @@
 # Verifying motion
 
+Read this when: you check character motion: metrics, frame sheets, scripted demos, code-built vs model A/B.
+
+Contents
+1. Metrics in __check.anim
+2. Scripted, deterministic runs
+3. Numbers before eyes, eyes before the user
+4. A/B: code-built vs model
+
 ## 1. Metrics in `__check().anim` (per character)
 
 | Metric | Meaning | Target |

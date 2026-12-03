@@ -45,7 +45,7 @@ the user picks:
   with at most one round; don't offer autopilot for it.
 - If the user does not answer, use **manual**: nobody should be billed for an unattended loop they did not ask for.
 
-*Why:* in the paper-diorama build every round stopped for the user. That gave good steering, but nine rounds of waiting; the user asked
+*Why:* in demo 09 every round stopped for the user. That gave good steering, but nine rounds of waiting; the user asked
 for a closed loop for public use, and also asked that the token cost be stated and that manual rounds stay available.
 
 ## 2. What has to exist before round 1
@@ -60,7 +60,7 @@ The loop is only as good as what it can check. Before the first build, write int
   `__check()` (a count that must be 0, a range, a boolean) or a measured gate.
 - **Standing decisions** (§6b): everything the user has already decided, pasted into every agent prompt.
 
-*Why:* of the user's ~25 notes on the paper-diorama build, about two thirds were checkable by a machine once named (sheep at night,
+*Why:* of the user's ~25 notes on demo 09, about two thirds were checkable by a machine once named (sheep at night,
 lamps off the road, folded pieces not flat, the hero showing one face, far flicker, a lantern centred wrong, an echo on
 every step); critics looking at stills caught almost none of them. The rest were taste (mood, density, speed) and could
 only be asked up front or judged at the end.
@@ -83,7 +83,7 @@ Same in both modes. The lead session runs it; the builder is a subagent.
    shot and on a slow walk, `record-sfx.mjs` for sounds (peak, length, tail; an echo shows as a long tail or repeats).
 5. **Critics:** 2–3 fresh focused critics plus the **world-logic critic** and the **regression judge**
    (`critic-prompts.md` §2–4, §8), on blind sheets (`ab-sheet.mjs`). Critics are spawned by the lead session, never by
-   the builder (a builder grading itself scored 5–6/10 where fresh critics gave 3/10 in the paper-diorama build).
+   the builder (a builder grading itself scored 5–6/10 where fresh critics gave 3/10 in demo 09).
 6. **Merge** everything into one ranked defect list: failing gates first, then defects by severity, cheap fixes before
    expensive ones, standing decisions filtered out. That list is the next round's input.
 
@@ -100,7 +100,7 @@ Record the round and let the script decide (`scripts/loop.mjs`, §5), so the rul
   round, that is round 0, the build the loop started from; deliver that and say so.
 - **CONTINUE** otherwise, with the merged defect list.
 
-Never loop "until the critics can't tell it from the reference": against a reference made with drawn assets the paper-diorama
+Never loop "until the critics can't tell it from the reference": against a reference made with drawn assets the demo-09
 day score stayed at 3/10 for three rounds. Deliver the **best** round, not necessarily the last.
 
 ## 5. State on disk

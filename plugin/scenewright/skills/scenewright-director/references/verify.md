@@ -32,7 +32,7 @@ Contents
 - Record draw calls and triangles with each shot (`__check().info.render`; `shot.sh` prints them).
 - **Scenes that move by themselves or are played** (a walking character, a scripted run): capture with
   `scripts/frames.mjs` (page clock via `__renderAt`, `--query=reel=<name>`), not `shot.sh`. *Why:* `shot.sh` waits in
-  real time; under software rendering at < 1 fps the paper-diorama traveller had barely left the start after 20 s.
+  real time; under software rendering at < 1 fps the demo 09 traveller had barely left the start after 20 s.
 - A shot run that logged page errors exits non-zero (`shot.sh`, code 3): fix the page before any critic sees it.
 
 *Why frame runs:* in the sky-flight demo a critic shown only stills missed constantly stretching cirrus and sparkling
@@ -48,7 +48,7 @@ Templates: `critic-prompts.md`. Ask for:
 - **motion bugs:** shimmer, clouds or objects stretching or "breathing", LOD popping, crawling noise, camera shake.
 
 **Critics must be fresh and spawned by the session that coordinates.** A subagent that builds the scene often cannot
-spawn subagents itself, and a builder grading its own frames is generous: the paper-diorama build's builder, following the self-review
+spawn subagents itself, and a builder grading its own frames is generous: demo 09's builder, following the self-review
 fallback, scored its round 5–6/10; two fresh critics on the same frames gave 3/10. When the build is delegated, the lead
 runs the critic round on the delivered frames.
 
@@ -134,7 +134,7 @@ density, local contrast, palette in CIELAB) and prints PASS/WARN with a fix hint
   black corners). Style-dependent numbers are info until you **calibrate from approved frames**:
   `measure.mjs approved/*.png --calibrate > SCENE-RANGES.json`, then `--ranges SCENE-RANGES.json` on later rounds. A WARN
   then means "further off than anything the user approved", never "bad".
-- **Measure against the look target from the first capture**, not only against your previous round. *Why:* in the paper-diorama build
+- **Measure against the look target from the first capture**, not only against your previous round. *Why:* in demo 09
   round 1, measuring each pass against the previous one showed no problem, while `--target` on the style reference
   flagged at once what two fresh critics later named as the top tells: bare flat area 72 % vs 36 %, edge density 0.05 vs
   0.10, local contrast 0.06 vs 0.09 (a sparse world without printed detail). The critics scored it 3/10 against 8/10.
@@ -146,17 +146,17 @@ density, local contrast, palette in CIELAB) and prints PASS/WARN with a fix hint
 - **Prove a metric responds to its knob before tuning against it.** Change the knob, re-measure, see it move. *Why:* in
   that project a shadow-depth metric never moved while fill and ambient changed, and lighting time went into chasing it.
   The reverse also happens: the detail metrics (`flatPct`, `edgeDensity`) use absolute gradient thresholds, so an exposure
-  or contrast change moves them too (the paper-diorama build: lifting shadows raised `flatPct` from 32 to 41 with no content change).
+  or contrast change moves them too (demo 09: lifting shadows raised `flatPct` from 32 to 41 with no content change).
   Re-read them after any grade change before concluding that density regressed. `edgeDensity` also rewards speckle:
   larger, legible motifs lower it while reading better, so judge print legibility on enlarged crops, not on that number.
 - **In scripted edits, append comments as `/* */`, never `//`.** A `//` comment inserted mid-line swallows the rest of the
   line; when the rest is a complete statement the file stays valid, so `node --check` passes and the code silently stops
   running. Also grep the edited files for comments that contain code, e.g. `grep -nE '//[^\n]*[a-zA-Z_.]+ *= *[^=]' *.js`,
-  and read every hit. *Why:* in the paper-diorama build it happened three times: twice a syntax error (caught by `node --check`), once two
+  and read every hit. *Why:* in demo 09 it happened three times: twice a syntax error (caught by `node --check`), once two
   swallowed statements that set every sound's gain and pan, so each footstep played at full, unducked level and the user
   heard an echo.
 - **Capture every mode in the first pass** (day and night, each area or biome): a night-only bug (an undefined `dt` in a
-  night-only path) slipped past a day-only capture and broke every night frame in the paper-diorama build round 5.
+  night-only path) slipped past a day-only capture and broke every night frame in demo 09 round 5.
 
 ## 9. Gaps pass against a target
 

@@ -1,5 +1,16 @@
 # Rigging: source check, landmarks, skeleton, skin weights, answer key, code-built skinning
 
+Read this when: a model has no rig, a bad rig or a rig you must rebuild, or a code-built character needs a skeleton: source check, landmarks, bone names, chains, skin weights, the answer key.
+
+Contents
+1. Check the source first
+2. Which rig: keep it, rebuild it against the original, or build one
+3. Skeleton convention
+4. Landmarks from the mesh
+5. Skin weights
+6. Answer key and stress poses
+7. Characters made by Claude
+
 ## 1. Check the source first
 
 Rig only an official download: the author's FBX / GLB / .blend with every texture. Signs that a file was pulled out of a

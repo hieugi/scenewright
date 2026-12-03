@@ -1,5 +1,7 @@
 # Blending models with a code-drawn scene
 
+Read this when: a model must blend with a code-drawn scene: scale, lighting, contact shadow, camera, style.
+
 Typical case: room, table, lamps, sky, terrain in code (`scenewright-procedural`); a few real objects as models. Goal: the viewer
 can't tell which object is a model. This file points to the other skills' techniques rather than repeating them.
 

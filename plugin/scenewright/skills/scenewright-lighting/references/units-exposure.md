@@ -1,5 +1,7 @@
 # Units, colour temperature, exposure, tone mapping, post
 
+Read this when: you set intensities, exposure or tone mapping, build the post chain, meter a frame, or need an exact on-screen colour.
+
 The math lives in `templates/light-units.js` (tested). The post chain in §9 is derived from abyssal-garden
 (`shaders.js` W_POST, original author Noniv, MIT).
 
@@ -14,6 +16,7 @@ Contents
 8. Tone mapping
 9. Post chain
 10. Metering targets per scenario
+11. Exact on-screen colours: inverse tone
 
 ---
 
@@ -160,6 +163,11 @@ Example, clay studio: incident gives p95 = 0.59; +1 EV and contrast 0.35 give p9
 - **No auto exposure** in a scene meant for looking at or product shots: the image "breathes" as the camera turns. Use it
   only when moving between very different light zones (cave to sunlight), and then adapt slowly (time constant
   0.5–2 s), clamp to an EV range, and meter with log-average luminance (`exposureFromAverage`).
+  A sturdier meter for games that move through very different areas (city by day and night, interiors): a **32-bin log
+  histogram** of ~40×24 centre-weighted taps, average of the **40–60 % band** (a median, so a bright sky or one lamp
+  can't swing it), and **partial compensation** (`histogramExposure(..., { strength: 0.6 })`): bright places stay
+  brighter than dark ones. Tune the shoulder against percentile targets on real frames (p95 0.45–0.8, p99 ≤ 0.85, under
+  1 % clipped) (browser city game case study).
 
 ## 7. Exposure per preset, checked by numbers
 
@@ -183,6 +191,9 @@ Taught by the time-of-day variants of the sky-flight demo, where the first night
   `exposure^-k`, k ≈ 0.5–0.6, or they clip in dark presets and vanish in bright ones. Thin emissive lines (roads, wires,
   rims) turn into "lasers" at high exposure: damp that term with a conditional factor that equals 1 for the base preset.
   Broad distant emissive areas need damping too, or they become "spreading lava".
+- **Thin emitters keep a minimum on-screen width.** A neon tube or wire that shrinks under ~0.6 px with distance shimmers;
+  widen its radius with distance so it stays ≥ 0.6 px and lower its radiance to keep the flux. Compress very bright
+  screens with `m/(1+m)` before exposure so whites don't clip into flat patches.
 
 Smooth transitions between presets, and keeping the base preset identical to the approved version: procedural
 `variants.md`.
@@ -266,6 +277,9 @@ Test preset switching while running **on a real GPU** (`verify.md` §3).
 area: windows, screens, sky, sunlit walls. Only bulbs, the sun disc and glints should exceed it. In the outdoor clay test
 night windows of 25 nit came out at about 2.4 after exposure, above a 2.0 threshold, so every window glowed ("too much
 halo on the windows"). Compute `preExpose(luminance, EV)` for each kind of emitter and compare with the threshold.
+- **Contrast about a pivot before a dark lift pushes darks below zero:** `c = (c − p)·k + p` with k > 1 maps darks under
+  `p·(k−1)/k` to negative values, which clip to black. Lift the darks first, or make the lift larger than `p·(k − 1)`
+  (≈ 0.04 in demo 09's night grade, where night shadows went pure black).
 
 ## 10. Metering targets per scenario
 
@@ -278,3 +292,19 @@ Measured on the tone-mapped image with `?check=1` (`verify.md`). Stops are on li
 | Outdoor noon | Mean luma 0.5–0.65; on the ground, shade 2–3 stops below sun |
 | Golden hour | Luma 0.35–0.5; long shadows; on the ground shade only about 1 stop below sun, sun-facing verticals glow |
 | Night with practicals | Mean luma 0.12–0.2; bright pools under lamps, real darkness between them; sky near black but horizon still visible |
+
+## 11. Exact on-screen colours: inverse tone
+
+A background, sky card or page surround often has to **equal a design hex** (brand colour, a page colour the scene sits
+in, the paper colour of a diorama). After exposure, tone mapping and grading, the authored colour never lands there, and
+it drifts again whenever the grade changes.
+
+- Write the page's whole colour pipeline as a function (exposure → tone map → grade → sRGB encode) and solve backwards
+  for the linear input: `inverseTone(hexToSrgb('#f3e6cf'), pipeline)` (`templates/stylized-look.js`, multiplicative
+  fixed-point iteration, ~60 steps, error < 1/255 for monotonic pipelines).
+- Re-solve when exposure or grade change (per preset), not per frame.
+- Only for surfaces that must match a design value; lit content keeps real units.
+
+*Why:* papertrails solves its page and table colours this way so the surround stays the designed cream in every biome
+grade and at night (papertrails `src/render/post.js` `inverseTone`, MIT); without it, every grade change shifts the
+backdrop and breaks the match with the HTML page around the canvas.

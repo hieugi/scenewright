@@ -1,5 +1,7 @@
 # Damage, dirt and wear by cause
 
+Read this when: a surface needs age: dirt, rust, moss, peeling paint, wear, wetness.
+
 Contents
 1. Two rules: cluster, and have a cause
 2. Mask sources

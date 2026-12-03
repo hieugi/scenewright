@@ -1,5 +1,7 @@
 # Building in code from a model ("model as mold")
 
+Read this when: a model should give only the shape while colour is made in code (model as mould): when to suggest it, the relightable impostor, region labels, decimated mesh, measurements only.
+
 A third option between **fully code-drawn** and **full model**. The model (source A, B or C1) contributes only what code
 does badly — **shape** (silhouette, proportions, folds, posture); the surface (color, roughness, dirt, wetness) is generated
 in code by `scenewright-materials`. Scanned or bundled textures **don't ship**, so the page is far lighter.
@@ -9,6 +11,13 @@ in code by `scenewright-materials`. Scanned or bundled textures **don't ship**, 
 "realistic, no problem" (SSIM 0.92–0.99 against the scanned colors; a blind critic called it a tie at sunset and at night).
 In a close-up (about 550 px) it looked fake — plainer shirt, uniform hair, no beard — and the critic picked the scan. So
 the skill offers the option and suggests it when the user can't decide.
+
+Contents
+1. When to suggest it
+2. Three forms, by camera freedom
+3. Form 1 workflow
+3b. Molds for large objects in wide scenes
+4. Limits to state up front
 
 ## 1. When to suggest it
 

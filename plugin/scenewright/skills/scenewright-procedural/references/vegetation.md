@@ -1,5 +1,7 @@
 # Real vegetation and small creatures: fields, lawns, flower clumps, low woodland
 
+Read this when: plants or creatures must look real: observing, branching and growth stages, clumps, canopy darkness, massed density, layered motion, close-up leaves, closed forest.
+
 From the daisy-field demo (`demos/04-daisy-field`), graded blind A/B against a real photo. The no-skill version won:
 the skill version read from afar as "separate flowers stuck into hard green tiles" (bright ground, sparse). Both shared the
 root error, **one stem, one flower**, while a real daisy is a branching plant with many heads at different stages.

@@ -1,5 +1,7 @@
 # Physical values for PBR materials
 
+Read this when: you choose albedo, roughness, F0, IOR, absorption or scattering values and their sources.
+
 Tables and checker: `templates/physical-values.js` (tested). Numbers come mostly from the Physically Based database
 (CC0), gaps from colour-measurement papers; **estimates are marked**. All colours are **linear** sRGB.
 

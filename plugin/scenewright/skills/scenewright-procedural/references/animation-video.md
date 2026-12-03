@@ -1,6 +1,16 @@
 # Motion over time and video export
 
+Read this when: motion is a function of time: camera splines, comfortable or subject-following cameras, rendering a scene to video.
+
 Motion patterns in §2 come from abyssal-garden (MIT, author Noniv).
+
+Contents
+1. Principle
+2. Motion patterns
+3. Camera
+4. Frame-by-frame video export
+5. Audio for video
+6. Verification frames for the critic
 
 ## 1. Principle
 
@@ -69,6 +79,10 @@ Birds, insects, vehicles, autonomous characters; camera behind or beside.
 - **Measure in numbers:** subject screen trajectory (std dev, energy above 0.5 Hz), camera angular velocity, horizon angle over time. Give the critic a sequence several seconds long.
 
 *Why:* in the stylized forest-flight demo (following a ladybug) the page ran at about 51 fps on a mid-range integrated-GPU laptop and still felt "queasy, laggy": the ladybug wobbled at 0.7–4 Hz, about 7° of view, and the camera was rigidly attached to the weaving path. The viewer asked for a minimum, not zero, to keep the cinematic feel.
+
+For a **player-controlled** subject (a game), the camera reacts to input instead of a known path: use the follow window,
+delayed look-ahead and SmoothDamp of `camera.md` §10. The same comfort rules hold there: roll from turning capped near 5°,
+shake only on hits and heavy landings.
 
 ### Free control
 

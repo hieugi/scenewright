@@ -19,7 +19,7 @@ const binData = [...src.matchAll(/data:(image|audio|video|font|model|application
 R.external = { urls, refs, fetches, binData };
 R.seed = { seedWords: (src.match(/seed/gi) || []).length, mulberryOrHash: /mulberry|0x6d2b79f5|fnv|2166136261|xorshift|pcg|sfc32/i.test(src), mathRandom: (src.match(/Math\.random\s*\(/g) || []).length };
 R.api = { webgpu: /navigator\.gpu/.test(src), webgl: /getContext\(\s*["']webgl2?/.test(src), webaudio: /AudioContext/.test(src) };
-execFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), 'shot.sh'), [html, shots, '8', '16', '24', '--size=960x540'], { stdio: 'inherit' });
+execFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), 'shot.sh'), [html, shots, '8', '16', '24', '--size=960x540', '--allow-errors'], { stdio: 'inherit' });
 const con = readFileSync(path.join(shots, 'console.log'), 'utf8');
 R.pageErrors = con.split('\n').filter(l => /^\[pageerror\]|^\[error\]/.test(l));
 R.adapter = (con.match(/webgpu adapter: (.*)/) || [])[1];

@@ -1,5 +1,7 @@
 # Materials that hold up close
 
+Read this when: the camera gets close to a surface, highlights sparkle when zooming, a periodic pattern shows moire, or windows need rooms behind them.
+
 Contents
 1. When it is needed
 2. Unlimited zoom detail: baked base + shader detail layer
@@ -7,6 +9,8 @@ Contents
 4. Small objects are real geometry; contacts have reasons
 5. View-dependent effects
 6. Verification
+7. Periodic patterns at every distance: analytic box filter
+8. Fake depth behind glass: interior mapping
 
 ---
 
@@ -81,3 +85,36 @@ In the lookdev room (`lookdev.md`): **4 zoom levels** (whole, half, a detail, th
 8-frame **turntable sequence**. Ask the critic (images only, plus a reference photo if any): does detail hold at the
 closest zoom (blur, blocks, texels)? any sparkle while turning? do small objects sink in with a contact shadow? does each
 material show its own gloss?
+
+## 7. Periodic patterns at every distance: analytic box filter
+
+Window grids, brick courses, planks, stripes and tiles drawn with `fract()` alias into moire and pop as the camera moves
+away. Fading octaves (§2) doesn't help a single hard-edged pattern; filter it exactly instead.
+
+- The average of a pulse train (1 where `fract(x) < duty`) over the pixel footprint `w = fwidth(x)` has a closed form:
+  `(I(x + w/2) − I(x − w/2)) / w` with `I(x) = floor(x)·duty + min(fract(x), duty)` (`scenewright-lighting`
+  `templates/stylized-look.js` `periodicBox`, `PERIODIC_BOX_GLSL`). 2D grids multiply one per axis.
+- Sharp edges up close, the exact duty-cycle average far away, never a flicker in between; cheaper than supersampling.
+- Use the same footprint to **switch detail to its average**: a lit window under ~1.5 px takes the floor's expected
+  emission (`subpixelFade`), a brick under a pixel takes the wall's mean colour.
+*Why:* in a browser city game case study the facade shader resolves window rows and piers at any distance this way;
+the far city averages to the right brightness instead of shimmering.
+
+## 8. Fake depth behind glass: interior mapping
+
+Flat glass with a painted room reads as a sticker once the camera moves; real rooms are too expensive. **Interior
+mapping** ray-traces a box room inside the shader, without geometry or UVs (Van Dongen 2008).
+
+- In world (or object) space, split the facade into room cells (floor height × bay width × room depth). Per pixel,
+  intersect the view ray with the cell's back wall, side walls, floor and ceiling (three plane tests, take the nearest).
+- Shade each face in code: back wall from a small atlas of room types drawn on canvas (`bake-and-shade.md` §5), side
+  walls darker, floor and ceiling with soft light panels that fade with depth; add per-room hashed curtains or blinds
+  at a random height in front.
+- Window glass on top: Fresnel reflection of the sky env, small per-panel normal tilt so the reflection breaks up
+  (texel-scale noise reads as frosted glass instead).
+- Lit or dark per room from the same hash as the night lighting (`scenewright-lighting` `references/rigs.md` §5b), so a lit room
+  shows its interior and a dark one mostly reflection.
+- Works on instanced meshes; one material for all buildings. Cost: one extra branchy fragment path on window pixels;
+  light profile OK when windows cover a modest share of the screen, otherwise only within a few hundred metres.
+*Why:* the browser city game case study uses it on every building; parallax inside windows is the cheapest strong
+"real city" cue, and a code-drawn atlas keeps it within the code-only rule (`approach.md` §1).

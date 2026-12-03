@@ -1,5 +1,7 @@
 # Sun and sky as light sources
 
+Read this when: the sun or sky is a light source: hand-tuned sky, atmosphere, env from the sky, time of day, night.
+
 Functions: `templates/light-units.js` (`sunDirection`, `sunLight`, `skyLux`, `airMass`, `kelvinToRGB`). §3–4 moved here
 from procedural `gaps.md` (common techniques, sources cited). Drawing clouds, raymarched fog, water, caustics and god
 rays stays in `scenewright-procedural` (`gaps.md`, `lighting-post.md`).
@@ -124,6 +126,13 @@ Henyey-Greenstein: `(1 - g²) / (4π(1 + g² - 2gμ)^1.5)`.
   bright smear). Keep only the halo.
 - Continuous time of day: rebuild the PMREM sparsely (every 0.5–1 s, or when the sun moves more than 1°), not per
   frame. Smooth transitions and re-baking by band: procedural `variants.md` §6.
+- **Spread each re-bake over frames.** Rendering six cube faces plus PMREM in one frame is a hitch on integrated GPUs.
+  Render the env cube **one face per frame** into a `WebGLCubeRenderTarget` (a `CubeCamera` whose faces you render one by
+  one), run PMREM from that cube on the 7th frame, then swap `scene.environment`; keep the previous env until the swap. In a
+  browser city game case study a ~2.5 s preset blend re-bakes this way, so the cost is spread instead of landing in one
+  frame. Same rule for every periodic heavy job:
+  `scenewright-procedural` `perf.md` §11.
+- **Sun → moon handover** at about −3° elevation, where both are near zero, so the key light never jumps.
 
 ## 6. Time of day and weather
 

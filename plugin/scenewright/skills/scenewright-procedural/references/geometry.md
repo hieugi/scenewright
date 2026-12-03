@@ -1,12 +1,14 @@
 # Shape: terrain, meshes, scattering
 
+Read this when: you generate shapes: terrain (SDF + Surface Nets, heightmaps), mathematical meshes, the hard-surface builder, density scattering, leaf ribbons, one material by part id.
+
 Contents
 1. SDF terrain → Surface Nets (organic, caves/arches)
 2. Organic meshes from math
 3. Hard-surface builder (man-made objects)
 4. Scattering by density function
 5. Leaves / ribbons built entirely in the vertex shader
-6. Compact instance formats
+6. Compact instance formats (6b: one material for all props, part id per vertex)
 
 ---
 
@@ -155,3 +157,19 @@ Works for grass, rice, feathers, ribbons, strip smoke, sails.
 - Leaf instance, 36 bytes: 8 floats + 4 unorm8 (type, s1, s2, curvature).
 - The seed lives in the instance, so the shader derives colour, phase and speed via `hash(seed)` with no extra data.
 - Sort all instance buffers by cull cell, store `start[cell]` and `lo/hi` (height) per cell.
+
+### 6b. One material for all props: a part id per vertex
+
+Instead of one material per part (body paint, glass, chrome, rubber, lamp...), give every vertex a small integer **part
+id** (a `Uint8` attribute written by the builder of §3: `box(...)` takes the part as well as the bucket), and look the
+part's roughness, metalness, base tint and emission up in a small uniform table in the shader. Per-instance attributes add
+a paint tint and a state (traffic light phase, lit windows, damage).
+- One material, so one program and **one draw per instanced kind** for hundreds of prop and vehicle types; the bucket
+  merge of §3 collapses to one bucket.
+- Fits code-only materials: the table is the place where `scenewright-materials` values (`physical-values.js`) go, per part.
+- Limit: parts that need different shading models (transmission glass, clearcoat paint) keep their own material; put
+  them in a second, small bucket.
+- Light vs showcase: the same; showcase can add a per-part detail normal.
+
+*Why:* a browser city game case study renders all its props and vehicles (hundreds of types) through one part-id
+material with around two dozen parts, so adding a prop type adds no program and no material switch.

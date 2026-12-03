@@ -1,5 +1,7 @@
 # Baking and shading: method A, method B, shader patches, decals, ground maps
 
+Read this when: you implement a material: GPU or CPU bakes, shader patches, decals, ground maps.
+
 Contents
 1. Method A: one detail texture, triplanar, material branches (abyssal-garden)
 2. Method B: material table, MRT bake, Sobel normal

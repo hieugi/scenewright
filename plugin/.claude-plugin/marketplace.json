@@ -8,7 +8,7 @@
     {
       "name": "scenewright",
       "source": "./scenewright",
-      "description": "/scenewright:scenewright-director orchestrates a whole scene (purpose, performance profile, plan, delegation, verification); /scenewright:scenewright-procedural builds shapes, terrain, sound, games and video in code with minimal assets; /scenewright:scenewright-models brings existing 3D models into web scenes; /scenewright:scenewright-lighting handles lights, exposure, shadows and sky, checked with clay renders; /scenewright:scenewright-materials generates PBR materials in code, checked in a lookdev room"
+      "description": "/scenewright:scenewright-director orchestrates a whole scene (purpose, performance profile, plan, delegation, verification); /scenewright:scenewright-procedural builds shapes, terrain, sound, games and video in code with minimal assets; /scenewright:scenewright-models brings existing 3D models into web scenes; /scenewright:scenewright-lighting handles lights, exposure, shadows and sky, checked with clay renders; /scenewright:scenewright-materials generates PBR materials in code, checked in a lookdev room; /scenewright:scenewright-animation rigs and animates characters; /scenewright:scenewright-gameplay makes scenes playable"
     }
   ]
 }

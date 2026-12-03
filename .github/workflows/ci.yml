@@ -32,6 +32,10 @@ jobs:
             grep -q '^name: ' "$f" && grep -q '^description: ' "$f" || { echo "$f: missing name/description"; exit 1; }
             len=$(grep -m1 '^description: ' "$f" | sed 's/^description: //' | wc -m)
             [ "$len" -le 1025 ] || { echo "$f: description is $len chars (max 1024)"; exit 1; }
+            dir=$(basename "$(dirname "$f")")
+            grep -qx "name: $dir" "$f" || { echo "$f: name must match its folder ($dir)"; exit 1; }
+            ver=$(node -p 'require("./plugin/scenewright/.claude-plugin/plugin.json").version')
+            grep -q "^  version: \"$ver\"" "$f" || { echo "$f: metadata.version must be \"$ver\" (plugin.json)"; exit 1; }
             echo "ok $f"
           done
       - name: Test templates

@@ -1,5 +1,7 @@
 # Organic materials: food, plants, fabric, skin
 
+Read this when: the surface is food, leaves, fabric or skin, or you need the limits of code for organic materials.
+
 Contents
 1. Food: general principles
 2. Food table: each item differs by physical parameters

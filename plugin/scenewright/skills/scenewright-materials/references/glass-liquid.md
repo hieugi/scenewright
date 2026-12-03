@@ -1,5 +1,7 @@
 # Glass and liquids
 
+Read this when: the object is glass or a liquid: labels, the cheap path, transparent shadows.
+
 Contents
 1. What makes glass look real
 2. Three.js parameters for glass

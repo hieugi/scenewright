@@ -1,5 +1,7 @@
 # Presentation page: showing materials at their best
 
+Read this when: you build the page the user sees for a material (presentation light, not the evaluation rigs).
+
 Contents
 1. Lookdev to judge, presentation page to show
 2. Fix the presentation intent before building

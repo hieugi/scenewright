@@ -1,5 +1,5 @@
 // Frame-exact captures through ?manual=1 + window.__renderAt(t, warm): the page's own clock, not wall time, so a walking
-// character or a scripted run (?reel=<name>) reaches the same place at the same t on any machine, even in
+// character or a scripted run (?reel=<name>, scenewright-gameplay) reaches the same place at the same t on any machine, even in
 // software rendering at < 1 fps (where shot.sh, which waits in real time, sees the character barely leave the start).
 // Usage: node frames.mjs <http(s)://url | file.html> <out_dir> <t1> [t2 ...] [--size=960x540|reel|...] [--scale=0.5]
 //        [--warm=3] [--query=a=1&b=2] [--allow-errors]

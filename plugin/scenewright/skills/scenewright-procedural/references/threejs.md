@@ -1,10 +1,24 @@
 # Code-generated content on Three.js
 
+Read this when: you build with Three.js: when to use it, packaging, builder and merge, PBR bake, shader patches, instancing, skeletons, version pitfalls.
+
 Use when the user picks Three.js, or the scene needs what Three.js does well out of the box: PBR + shadows + environment,
 many object types, skinned characters, standard post-processing.
 
 Source: the harbor FPS case study (Three.js r180) plus common practice. **Check API names against
 your Three.js version**: they get renamed often.
+
+Contents
+1. When to use
+2. Packaging
+3. Shape builder
+4. Materials
+5. Lighting, environment, shadows
+6. Instancing, particles, text
+7. Skinned characters
+8. Post-processing
+9. Performance
+10. Version and GPU pitfalls
 
 ## 1. When to use
 
@@ -85,3 +99,28 @@ rigid-part creatures (each part a `Mesh` under an `Object3D` joint): `characters
 - `renderer.setPixelRatio(min(devicePixelRatio, 1.5))` on laptops; pick the quality level at load and lock it
   (`raymarch.md` §4 applies here too).
 - Measure with `renderer.info` plus an fps HUD on the real target machine; `.dispose()` what you no longer use.
+- Hitches on first use, per-pass GPU time, big worlds, instance pools: `perf.md` §9–13.
+
+## 10. Version and GPU pitfalls
+
+Each was hit in a Three.js r186 project (a browser city game case study); **verify on your three version** before
+working around it, and keep the workaround behind a flag so it can be dropped on upgrade.
+- **Cards with an offset back copy (thickness) must be mirrored through the atlas rect (UV), never by negative scale**,
+  or the core shows on the wrong side.
+- **Negative scale per instance flips the winding** (Three.js fixes it per object, not per instance), so mirrored
+  `DoubleSide` cards in an `InstancedMesh` are lit as back faces and turn dark. Flip the normal by the sign of the
+  instance matrix determinant in the shader, or mirror the UVs instead of the scale (demo 09).
+- **16 fragment texture units.** Macs and ANGLE on D3D11 often expose 16 samplers per fragment shader. A material that
+  adds samplers (shadow cascades + env + several maps + a light-data texture) **fails to link and the mesh silently
+  disappears**. After warm-up (`perf.md` §9), list programs whose link failed (`renderer.debug.onShaderError`, or check
+  `renderer.info.programs` diagnostics), and rebuild those materials with a define that drops optional samplers (a uniform
+  array instead of a data texture, fewer cascades). Test on the lowest device before calling a scene done.
+- **Redundant uniform uploads.** Matrix-array uniforms (cascade matrices, bone arrays) can be re-uploaded on every
+  material switch even when unchanged; one case measured ~100 uploads costing ~13 ms per frame. If per-pass timing shows
+  CPU-bound frames with many materials, cache the last array value per program and location and skip identical uploads.
+- **Layer filters in the shadow pass.** In r186 the shadow pass tested object layers against the main camera, not the
+  shadow camera, so "this layer casts only into far cascades" was ignored. Workaround: swap the camera's layer mask while
+  each shadow light renders.
+- **`polygonOffset` with `reversedDepthBuffer`.** Only the factor was negated, so decals and coplanar overlays
+  flickered; re-issue the offset with both factor and units negated (or lift decals a few mm instead).
+- **Mixed batched and plain shadow casters** rebuild the depth program twice per frame: `perf.md` §12.

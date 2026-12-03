@@ -1,5 +1,7 @@
 # Raymarched scenes: performance and artifact control
 
+Read this when: a ray-marched scene is slow or must keep its look while getting faster: cost model, HUD, optimisation ladder, tiers, anti-firefly, depth cues that must survive.
+
 For any scene where a full-screen shader marches rays through a medium (sky, clouds, fog, smoke, heightmap/SDF terrain,
 water). Learned on the sky-flight demo (`demos/01-sky-flight-sunset`): the first version ran at **12 fps on an
 integrated-GPU laptop** even at 0.5× resolution, with fireflies in distant clouds.

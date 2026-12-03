@@ -1,9 +1,16 @@
 ---
 name: scenewright-animation
 description: Rig and animate characters for web scenes and games (Three.js) - build a skeleton and skin weights for an unrigged humanoid or animal model in headless Blender (or rebuild a bad rig), rig a character built in code, author clips once in character space so they drive any skeleton with standard bone names, run them with a state machine (idle/walk/run blend, jump, one-shot actions with body masks), foot locking and stride matching, props held in the hand (grip normalization, hand targets, two-hand IK), hair/tail/ears as spring chains, cloth (scarf, cape) as Verlet strips with body colliders, and sounds fired on contact frames. Use whenever someone wants a character to move, be controlled, hold a weapon or tool, have flowing cloth or hair, or needs a model rigged, re-rigged or retargeted; also for walk cycles, foot sliding, jittery motion, a prop not staying in the hand. Model loading is scenewright-models; code-built shapes are scenewright-procedural; whole scenes start at scenewright-director.
+license: MIT
+compatibility: Claude Code or any Agent Skills client. Three.js in a modern browser; Blender LTS (headless) for rigging scripts; templates tested with Node 20+.
+metadata:
+  suite: "scenewright"
+  version: "0.33.2"
 ---
 
 # scenewright-animation — rigging, clips, runtime motion, secondary motion
+
+Sibling skills are named `scenewright-<name>` in every client.
 
 Sibling of `scenewright-models` (bring a model in) and `scenewright-procedural` (build shapes in code). This skill makes any of them
 move: one skeleton convention, one clip library, one runtime, shared by a model and a code-built character.
@@ -51,7 +58,8 @@ Written from demo 08 (a fox controlled in a courtyard, code-built vs rigged mode
    ears; Verlet strips for scarves and capes; 120 Hz substeps; colliders from bones (radii include clothes).
    `references/secondary.md`.
 7. **Ask the motion style; game motion is exaggerated.** Action anime, bouncy cartoon or heavy action each has its
-   own poses, timing and effects (`references/game-feel.md`). *Why:* demo 08's real-life motion scored 7/10,
+   own poses, timing and effects; a calm diorama style ("bold once, subtle always") exists for slow exploration pieces
+   (`references/game-feel.md`). *Why:* demo 08's real-life motion scored 7/10,
    "tiptoeing"; the action-anime pass added held poses, 0.1 s anticipations, snaps, hit-stop, shake, trails, dust.
 8. **Verify motion with numbers and frame sheets, on scripted runs.** Foot slide (raw vs locked), IK error, cloth
    penetration, NaN bones, event timing; frame sheets from deterministic `?manual=1&demo=` runs; fps only on the real
@@ -103,11 +111,11 @@ continuous cloth flutter layer driven by cloth speed.
 | Industry recipe, what each template does | `references/pipeline.md` |
 | Source check, landmarks, skeleton names, chains, skin weights, answer key, code-built skinning | `references/rigging.md` |
 | Axes and signs, mirroring, cycles vs actions, digitigrade legs, timing tables, events, hard poses | `references/clips.md` |
-| Animator layers, stride matching, foot locking, props and sockets, hand targets, camera | `references/runtime.md` |
-| Spring chains, Verlet cloth, colliders, fixed step, wind | `references/secondary.md` |
+| Animator layers, stride matching, foot locking, props and sockets, hand targets, camera; rate vs stride, blend matrix, the simulation→animation contract, crowds at scale | `references/runtime.md` |
+| Spring chains, Verlet cloth, colliders, fixed step, wind; settle spring, hanging-prop pendulum | `references/secondary.md` |
 | Sounds from events, flutter, levels | `references/sound.md` |
 | Metrics, frame sheets, scripted demos, A/B code vs model | `references/verify.md` |
-| Motion styles (action anime, cartoon, heavy), exaggeration, hit-stop, shake, trails, dust, jump feel | `references/game-feel.md` |
+| Motion styles (action anime, cartoon, heavy, calm diorama), exaggeration, graded hit-stop and time-scale stack, landing tiers, hinge springs, shake, trails, dust, jump feel | `references/game-feel.md` |
 
 ## Common traps
 
@@ -117,6 +125,11 @@ continuous cloth flutter layer driven by cloth speed.
   Solve raised poses by FK or a hand target.
 - **Smoothstep on cycles** → stuttering feet and surging body. Spline them.
 - **Lock on height** → flicker. Lock on phase windows; release over ~0.1 s.
+- **Walk phase driven by time** (`φ = t·speed`) → feet slide whenever the character is blocked or accelerates. Drive it by
+  the distance actually moved (`motion-feel.js` `gaitAdvance`).
+- **One global blend time** → attacks feel late or landings pop. Use a per-transition table (`runtime.md` §7).
+- **Gameplay and animation writing each other's variables** → every fix breaks the other side. One-way contract
+  (`runtime.md` §8); input timing and AI live in `scenewright-gameplay`.
 - **Guessing that a hand is "modeled closed"** and leaving out its finger bones: compare it with the mirrored other hand
   and with the source rig first. A hand that holds a prop needs fingers and a grip pose in every clip.
 - **Bodies under clothes are hollow** (VRChat models): slice scans see holes; require a persistent gap (crotch).
@@ -136,6 +149,9 @@ continuous cloth flutter layer driven by cloth speed.
 
 - `templates/anim-core.js` — pure math, tested (`tests/anim-core.test.mjs`): character-space Euler quaternions, clip
   sampling (spline / eased), events, mirroring, two-bone IK, spring chains, Verlet cloth and penetration count.
+- `templates/motion-feel.js` — pure math, tested (`tests/motion-feel.test.mjs`): distance-driven gait phase with footstep
+  events, two-regime hinge spring and its CSS `linear()` easing, settle spring, hanging-prop pendulum, time-scale stack
+  (graded hit-stop, slow-mo), stable quaternion blending.
 - `templates/rig.js` — Three.js: `CharacterRig`, `Animator`, `MASKS`, `SpringChains`, `solveArmIK`, `solveLegIK`,
   `boneCapsules`, `capsuleSpheres`, props: `boneVertexCenter`, `propFrame`, `regripProp`.
 - `templates/cloth.js` — `Scarf` (collar on a chest bone + simulated tails, knitted sheen material in code).

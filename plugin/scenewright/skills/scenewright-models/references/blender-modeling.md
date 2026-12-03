@@ -1,5 +1,7 @@
 # Source (C1): Claude builds an object in Blender from reference photos
 
+Read this when: Claude builds a designed object in Blender from photos (source C1): measuring, phases, silhouette IoU and size gates.
+
 Claude writes a headless Blender Python script that builds the object from reference photos and one real dimension,
 checks the result numerically against the photos, and exports a GLB that continues through this skill like any model.
 

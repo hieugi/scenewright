@@ -1,10 +1,18 @@
 # Stylized looks: what to ask, what to pick
 
+Read this when: the user asks for a stylized look (cartoon, anime, low-poly, painted, papercraft): asking for a style line, the table of lines with cost and technique, the default, rules that carry across lines.
+
 Use when the user says "cartoon", "stylized", "anime", "cute", "like a film", "low-poly", or names a film or studio.
 "Cartoon" is not a style: the user usually has one famous line in mind, and the skill's default may be another.
 
 *Why:* in the stylized forest-flight demo the user asked for "an animated-film style" picturing Ghibli-like painted
 backgrounds (3D that reads as 2D); the low-poly toon delivery was "a bit off-brief" and the style was redone in round 2.
+
+Contents
+1. How to ask
+2. Common lines
+3. Default and traps
+4. Rules that carry across stylized lines
 
 ## 1. How to ask
 
@@ -26,6 +34,7 @@ Names point at the **visual language of a genre**; never copy characters, settin
 | **Low-poly 3D toon** (indie games, dioramas) | Faceted forms, flat colour per face, 2–3 toon bands | Very light | Flat shading, ramp, little post. **Default** |
 | **Feature-film 3D** (Pixar-like) | Exaggerated round forms, soft near-real materials, soft light, subsurface in skin and leaves | Heaviest; reduced version on the light profile | Real PBR on stylized forms; baked GI and AO; soft shadows |
 | **Watercolour, picture book** | Bleeding edges, textured paper, pale transparent colour, fine pencil lines | Medium (bleed post) | Bleed and edge darkening by depth; paper grain fixed to the screen |
+| **Pop-up papercraft / paper diorama** (storybook pop-ups, tabletop models) | Printed card pieces with thin cut edges standing on a printed ground, soft shadows coloured by the world, tilt-shift miniature lens looking down | Medium on the light profile **only with the low tier** (DPR 1, 1024 shadow map, no AO pass, 14-tap tilt-shift, one atlas material, MSAA 4× with alpha-to-coverage on cut-outs, or the thin cut edge stair-steps); full template settings are showcase | Diffuse-only paper with fibre (`scenewright-materials` `families-paper.md`), wrap + leak shadows (`scenewright-lighting` `shadows.md` §13), cut edge (procedural `lighting-post.md` §11), tilt-shift (§10), calm hinge motion (`scenewright-animation` `game-feel.md`). Full pop-up build: the external MIT skill papercraft, https://github.com/xikhar/papercraft |
 
 Offer the 3–4 lines that fit, not the whole table.
 
@@ -38,3 +47,27 @@ Offer the 3–4 lines that fit, not the whole table.
   only when chosen, and it still takes the scene's sun, sky and ground colour so it doesn't look pasted on.
 - A real photo as reference with a stylized look requested: take **composition, lighting and palette** from the photo, shapes
   and strokes from the chosen line.
+
+## 4. Rules that carry across stylized lines
+
+Measured in papercraft's paper look (© 2026 Shikhar, MIT, `references/look.md`, `palettes.md`, `worlds.md`) and true of
+painted, toon and diorama looks alike:
+
+- **Detail inside surfaces beats more grading.** Each piece carries drawn or printed detail (3–5 inks, motifs that
+  contrast with their base, a few dark accents); flat colour reads as stickers. *Why:* illustrated prints won 6 of 6
+  blind comparisons, and a 33-minute art pass beat 7.7 hours of light and grade fixes.
+- **Shadows take the world's colour**, never grey or black (`scenewright-lighting` `shadows.md` §13).
+- **Palette by roles:** a background/page colour, a two-tone ground, one lead colour family on the pieces, accents that
+  contrast with their base, an ink for lines, a shadow (leak) colour, a haze colour. The ground sits 0.16–0.22 brighter
+  and 0.16–0.25 less saturated than the pieces on it (author it paler still: a warm key and ACES push it warmer); the
+  warm accent stays under ~5 % of the frame; no pure white or black anywhere.
+- **Density you can count:** 100–250 pieces of ~20 kinds in a frame, in groups of 4–8 different pieces each anchored
+  to something, at most 3 identical pieces in view, the sharp part of the frame at most ~55 % bare, one leading line
+  (path, river) that bends at least twice in frame. *Why:* "a flat map with tiny scattered pieces" was the commonest
+  critic complaint against early builds.
+- **An outline the line asks for:** black inverted hull for cel shading; a thin warm cut edge lit on the key side for
+  paper and toys (procedural `lighting-post.md` §11); none for painted backgrounds.
+- **Miniature reads need the lens:** tilt-shift plus a long lens looking down (procedural `lighting-post.md` §10).
+- **Calm beats busy** for looks meant to be watched for minutes: bold motion once, subtle always (`scenewright-animation`
+  `game-feel.md`).
+- Write these numbers into `SCENE-BRIEF.md` §5 as acceptance criteria and into the critic's rubric (`verify.md`).

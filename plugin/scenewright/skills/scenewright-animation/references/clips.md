@@ -1,5 +1,18 @@
 # Clips: axes, cycles vs actions, digitigrade legs, timing, events, hard poses
 
+Read this when: you write or fix a clip: axes and signs, mirroring, cycles vs one-shot actions, digitigrade legs, timing tables, events, hard poses such as raised arms.
+
+Contents
+1. Write rotations in character space
+2. Stand pose first
+3. Cycles vs actions
+4. Digitigrade walk and run
+5. Actions used in demo 08
+6. Game-feel tracks
+7. Events
+8. Hard poses: targets, not guesses
+9. Aligning locomotion clips
+
 ## 1. Write rotations in character space
 
 A key is Euler degrees about the **character's** axes as seen in the rest pose, applied Z, then Y, then X
@@ -88,3 +101,11 @@ When a pose has to put a hand or a prop somewhere (prop overhead, two hands on a
 target** (position in character space + prop direction) solved by IK at runtime (`runtime.md` §4), or search the angles
 numerically with forward kinematics on the measured joints. Check reach first: shoulder→wrist length is often short on
 stylized characters (0.38 m on demo 08's fox), so "two hands on a handle far in front of the face" is impossible.
+
+## 9. Aligning locomotion clips
+
+All locomotion cycles (walk, jog, run, sprint, strafe) start at the **same event**, e.g. left-foot touchdown at phase 0, so
+blending on a shared phase (`runtime.md` §2) keeps the feet in step. Find the touchdown automatically: per frame, the
+planted foot is the one whose world-space speed (with the root held still) is near the clip's median minimum; the
+touchdown is where that foot's speed drops below a threshold. Shift the clip's phase so it lands at 0 and record it in the
+clip (`events`, `footLock`). *Why:* hand-aligned clips drift by a few frames and the blend makes the feet scissor.

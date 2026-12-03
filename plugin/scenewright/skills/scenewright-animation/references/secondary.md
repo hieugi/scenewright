@@ -1,5 +1,14 @@
 # Secondary motion: spring chains, cloth, colliders
 
+Read this when: hair, tails, ears, cloth, capes or hanging props should follow the motion: spring chains, Verlet cloth, colliders, fixed step, wind, settle springs, pendulum props.
+
+Contents
+1. Spring chains
+2. Cloth strips
+3. Colliders from the skeleton
+4. Budget
+5. Body settle and hanging props
+
 ## 1. Spring chains (hair, tail, ears, antennae)
 
 VRM SpringBone style (`springStep`): each bone's tail point has inertia (Verlet with drag), is pulled toward where the
@@ -38,3 +47,17 @@ Draw them (debug toggle) when tuning.
 
 Springs: a few hundred operations per chain. Cloth: 2 tails × 72 particles × 6 iterations × 2 substeps ≈ 10 k
 constraint solves per frame per character: negligible on the CPU next to rendering.
+
+## 5. Body settle and hanging props
+
+Two cheap springs that make any controlled character feel alive (papertrails, MIT; `templates/motion-feel.js`):
+- **Settle spring:** forward lean (or a card's tilt) follows its target through an under-damped spring (~3.4 Hz,
+  ζ 0.5–0.8), so the body **rocks back past upright once** when the character stops (`settleStep`). Roll into turns
+  `−yawRate × 0.035`, capped at ~4°.
+- **Hanging prop as a 2-axis pendulum** (lantern, bag, sword on a belt, keys): ~1.5 Hz, ζ ~0.22, driven by the body's
+  horizontal **acceleration** (not velocity), plus a small kick on each footstep event, clamped at ~28°
+  (`pendulumStep`, `pendulumKick`).
+  *Why acceleration:* a pendulum driven by velocity leans while walking at constant speed, which a hanging object does not do;
+  it swings when the carrier starts, stops and turns.
+- Sub-step every spring at **120 Hz** so the motion is the same at any frame rate. Amplitudes follow the motion style:
+  calm diorama values above; action styles ×2–3.

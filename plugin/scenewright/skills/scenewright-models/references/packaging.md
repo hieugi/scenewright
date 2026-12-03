@@ -1,5 +1,7 @@
 # Packaging and release
 
+Read this when: you deliver a page with models: single file vs folder, base64 embedding, credits on release.
+
 Three options, chosen by how the user will open the page. If they haven't said, use a **folder** and say so.
 
 | Option | Layout | Fits when | Caveats |

@@ -1,5 +1,7 @@
 # Hard materials: metal, stone, brick, concrete, wood, ceramics, plastic
 
+Read this when: the surface is metal, brick, stone, concrete, wood, porcelain or plastic.
+
 Contents
 1. Bare, brushed, painted and rusty metal
 2. Brick and mortar

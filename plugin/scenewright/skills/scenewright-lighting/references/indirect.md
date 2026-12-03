@@ -1,5 +1,7 @@
 # Bounce light (GI) and AO
 
+Read this when: corners are black or shading is flat: hemisphere light, env built in code, fake bounce lights, sky-light volume, AO (tinted for stylized looks), lightmaps.
+
 §6 is derived from abyssal-garden (`world.js` volume bake, original author Noniv, MIT). Sections marked "untested" are
 common techniques not yet validated in a test scene: tell the user when you use them and check carefully on a clay
 render.
@@ -107,6 +109,9 @@ unnaturally black.
   full-screen pass also darkens **direct sunlit areas**, which is wrong: keep intensity low and radius small (a few cm
   for a tabletop, tens of cm for a room), as a complement to baked AO.
 - Dense vegetation: darken by depth in the canopy (procedural `vegetation.md` §3).
+- **Stylized looks:** tint AO with the world's dark colour (warm umber on a warm ground, navy at night), never grey;
+  grey AO reads as dirt. Cheap version for upright cut-outs and cards: bake 10–14 % darkening into the bottom ~11 % of
+  each piece. Full recipe: `shadows.md` §13.
 
 ## 8. Baking light for static scenes
 

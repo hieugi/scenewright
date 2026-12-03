@@ -1,6 +1,25 @@
 # Sound and music in code
 
-Basic DSP helpers (seeded noise, biquad, envelopes, modal, loop crossfade, WAV) are in `templates/procgen-core.js`.
+Read this when: a scene needs sound: live graph vs offline DSP, recipes, buses, reverb, music, ambience, many events per second, foley, adaptive music, reward sounds.
+
+Basic DSP helpers (seeded noise, biquad, envelopes, modal, loop crossfade, WAV) are in `templates/procgen-core.js`; the
+event governor (rate limit, ducking, voice stealing, no-repeat variants) is in `templates/sfx-governor.js` (§11).
+
+Contents
+1. Choose a model
+2. Model A: abyssal-garden
+3. Model B: the harbor FPS
+4. Recipe book
+5. Buses, reverb, 3D sound
+6. Music layered by intensity
+7. Splitting synthesis
+8. Levels and safety
+9. Scenes to watch: music follows the style, ambience follows the place
+10. The subject's own sound woven into the music
+11. Many events per second: the sound governor
+12. Grain-based foley: paper, cloth, leaves, debris
+13. Adaptive music, ducking and rewards in key
+14. A soft felt piano in code
 
 ---
 
@@ -73,6 +92,8 @@ rifle_shot: { gen, n: 4, sr: 44100, peak: .97, bus: "near", max: 5, pri: 9, boot
 | Birds (sky scene) | Sine with fast pitch modulation (20–40 Hz trill) + glide; groups of 3–6 calls. |
 | Passing cloud or aircraft | Bandpassed noise, frequency and gain by speed, Doppler (playbackRate) as it passes. |
 | UI | Short sine or triangle, two notes a fifth apart, 50–150 ms envelope. |
+| Paper, cloth, dry leaves, gravel, snow | Grain-based foley (§12), not smooth band-passed noise. |
+| Pickup, reward | A note of the current chord (§13), not a fixed ding. |
 
 **Game SFX rules** (from blind-labelled A/B listening in the game SFX demo):
 - **Impacts (hit, punch, bullet hit) are short and harsh:** about 60–120 ms, strong transient in the first 5–10 ms, short tail, plus a distorted layer (square through `tanh`, or light bitcrush) for a sense of "hurt". A 0.10 s version with a distorted square layer beat a softer 0.21 s one; long tails feel slow and out of sync with the picture.
@@ -82,9 +103,14 @@ rifle_shot: { gen, n: 4, sr: 44100, peak: .97, bus: "near", max: 5, pri: 9, boot
 ## 5. Buses, reverb, 3D sound
 
 - **Buses (harbor FPS):** world / near / amb / dry / music → lowpass (closes indoors) → compressor → oversampled soft-clip `WaveShaper` → out.
+- **Compressor: gentle or none for transient-rich sounds.** A fast bus compressor flattens onsets, and paper, cloth,
+  footsteps and clicks live in their first milliseconds: papercraft (MIT) removed it and kept a `tanh` soft limiter only.
+  For dense action mixes keep it gentle (ratio ≤ 4, attack ≥ 10 ms) and limit the peaks after it; manage density before
+  the bus instead (§11).
 - **Reverb:** generated IRs, outdoor and warehouse, mixed by whether the player is indoors.
 - **3D:** `PannerNode` HRTF for near sounds, equalpower for far (HRTF costs CPU).
-- **Voice limits:** per-sound maximum; when full, steal the lowest-priority or oldest voice.
+- **Voice limits:** per-sound maximum; when full, steal the lowest-priority or oldest voice. Many identical events per
+  second need more than that: §11.
 - **Fallback:** without Web Audio, a stub with the same API; the game runs silent instead of crashing.
 
 ## 6. Music layered by intensity
@@ -94,6 +120,11 @@ Harbor FPS: 100 BPM, 8 bars, 4 chords; pad of 3 detuned saws through a sweeping 
 - All layers run on **one beat clock** and always play; only gains change, so nothing enters off-beat.
 - Varying layers draw scale notes from an RNG seeded by bar number, so repeats still sound familiar.
 - For scenes to watch, a drone plus random pentatonic bells (abyssal) is enough: pentatonic has no dissonant notes.
+- **Composed pieces that vary on every repeat** (papertrails, MIT): a written 16-bar piece where the variation is a seeded
+  rule per pass, not random notes: thin the left hand every third pass, drop the right hand an octave on alternate passes,
+  drop ~20 % of melody notes by seed; humanise timing ±0.02 beat; slow the last bar of each 8-bar phrase slightly
+  (a breath). Schedule ~1.2 s ahead on `ctx.currentTime` from a 60 ms timer, never from the frame loop. Adaptive cues:
+  §13.
 
 ## 7. Splitting synthesis
 
@@ -108,6 +139,12 @@ Sixty sounds × variants can take seconds of CPU. Synthesise `boot` sounds immed
 - Normalise each sound to its `peak` and limit the master; raw signal never reaches the speakers (a DSP bug can be very loud).
 - Change gains with `setTargetAtTime` or ramps (no clicks). Target −16 to −19 LUFS, peaks below −1 dBFS.
 - Start silent, enable on user interaction, provide a mute key.
+- **Loudness QA per file or generated sound:** record integrated LUFS, true peak, the level step at the loop seam, band
+  energies and spectral centroid in the recipe table or manifest; check them like any other number before delivery
+  (`scenewright-director` `scripts/record-sfx.mjs` gives the raw recording).
+- **Owners keep asking for "quieter, lower, fewer":** in papercraft's shipped game every listening round lowered the effects
+  (gain −15 dB overall, footsteps ~16 dB under a fold, band limit down to ~2.6 kHz) and the owner's ears overruled
+  spectral targets five times. Start quiet and low, get the user listening early.
 
 ## 9. Scenes to watch: music follows the style, ambience follows the place
 
@@ -132,3 +169,63 @@ For a continuously active subject (wing beats, engine, footsteps) under backgrou
 - **Measure before delivery** in an `OfflineAudioContext` with the page's exact graph: layer RMS vs music; energy share above 150 Hz; pitch vs the constant; entry/exit sample jumps no larger than steady state; silence at rest.
 
 *Why:* in the stylized forest-flight demo the pigeon's wing sound was called "very bad": sound while the bird was not flapping, too loud, abrupt. The ladybug redo (buzz on E2 82.4 Hz, the dominant of A major) went through three steps on a laptop: −17 dB with a 120 Hz highpass was inaudible; −11 dB with harmonics 2–8 barely audible; −6 dB approved. Practice behind it: tuning SFX to the score (Splinter Cell; Audiokinetic talk by Vincent Gagnon) and state-driven continuous layers (Wwise RTPC).
+
+## 11. Many events per second: the sound governor
+
+Crowds stepping, tiles flapping, bullets, rain on props, pickups in a row: dozens of identical events per second turn into
+a noise bed and a 60 Hz rattle (events fired on the same frame start in lockstep). Put a governor between game events and
+the player: `templates/sfx-governor.js` (`SfxGovernor`, `SpacedQueue`, tested). Ideas from papertrails' paper sound engine
+(MIT) and a browser city game case study.
+- **Token bucket** for starts (e.g. 24/s, burst 8). Small "detail" sounds cost more and cannot take the last few tokens, so
+  important sounds always get through.
+- **Ducking by overlap:** each new voice's gain × `1/√(1 + k·active)` (k ≈ 0.35): overlaps sum to a steady level.
+- **Voice stealing:** when full, steal the **quietest** voice with a short fade (~15 ms); a request quieter than every
+  playing voice is dropped instead.
+- **Onset jitter** up to one frame (1/60 s): breaks the lockstep rattle.
+- **One gesture = one sound:** events sharing a gesture key (the 6–8 parts of one tile, the feet of one landing) within
+  ~0.15 s play once.
+- **Minimum spacing per sound name** (~30 ms); **variants never repeat twice in a row**; **pitch jitter 3–5 %**
+  (`pickVariant`, `pitch`). *Why:* the same sample twice in a row is the "machine gun" effect; more than ~5 % pitch
+  changes the object's identity.
+- **Spaced queue** for sounds that must never overlap (folds, page turns): one start per ~0.55 s, the loudest waiting
+  goes next and loses gain the longer it waited, stale ones drop.
+- Distance: gain falls steeply (papertrails used the 4th power of a normalised distance) and pan is halved, so the world
+  stays behind the hero's own sounds.
+
+## 12. Grain-based foley: paper, cloth, leaves, debris
+
+Paper is not a smooth hiss but many tiny clicks; the same holds for cloth, dry leaves, gravel, snow. Model B (offline DSP),
+from papercraft and papertrails (MIT):
+- **Grains:** dozens of noise bursts of 0.1–1.5 ms (3-sample fade-in, exponential decay), denser at the start of the
+  gesture, random levels from a heavy-tailed distribution (`0.35 + 3.25·r⁴`).
+- **Gated bed:** a soft noise bed whose level jumps to a new heavy-tailed target every ~0.35 ms (crackle, not hiss).
+- **Body:** grains and bed through three short resonances of the object (card: ~1.35, 2.75, 4.9 kHz, scaled by one size
+  factor; cloth lower and broader; leaves brighter).
+- **Onset snap:** the loudest sample within the first ~5 ms (a crisp start); a tick at the stop; an optional low thump
+  for heavy pieces.
+- **Per surface:** grain count, resonances and knock per material (grass, path, wood bridge) from one table.
+- Band-limit gently (papercraft's approved paper sounds sit under ~2.6 kHz) and keep levels low (§8).
+- Starting points: fold/flap = 0.1–0.25 s, 20–60 grains; crumple = 0.4–1 s, several hundred grains in bursts; slide =
+  a long gated bed with few grains; tear = a fast grain train with a rising resonance.
+
+## 13. Adaptive music, ducking and rewards in key
+
+- **Switch cues on the bar line:** all stems start at one `AudioContext` time; a new state (explore → combat → hero) is
+  applied at the next bar with short time constants (~0.1–0.15 s) between orchestral cues and long ones (~1 s) into and out
+  of them. **Linger:** a brief stop keeps the current cue for several seconds; **earned states:** e.g. long fast travel
+  unlocks a hero theme (browser city game case study). *Why:* switching on the event makes the music jump with every input.
+- **Day/night (or calm/tense) beds** crossfade at equal power by a continuous value, not a switch.
+- **Ducking per event:** big moments duck the music by an amount, hold, release (level-up −0.45 for 1.8 s / release 1.4 s;
+  heavy landing −0.3 for 0.5 s). Duck with gain automation on the music bus, never by stopping stems.
+- **Reward sounds in the current chord** (papertrails, papercraft, MIT): a pickup or discovery plays a note chosen from the
+  current bar's chord within the sound's range (small pickup: high, single; big one: low, warm; achievement: a rising
+  pair), through the music bus's reverb, at most one per ~0.25 s. *Why:* a fixed "ding" clashes with half the bars; a note
+  of the chord sounds like the music answering. Extends §10 (tuning continuous layers) to one-shots.
+
+## 14. A soft felt piano in code
+
+For calm pieces (papertrails, MIT), per note: partials `k = 1..N` at `f·k·√(1 + B·k²)` (string stiffness stretches the
+partials, B ≈ 1e-4–4e-4), amplitude `∝ k^−2.4` shaped by the hammer position (a comb that dips partials near
+multiples of ~8.3), two strings detuned ±(0.5 + 0.12k) cents, a two-stage decay that is faster for higher partials, and a
+low-pass that opens with velocity (~350 → 1900 Hz). Synthesise a few notes per timer tick (Model B) so loading never
+hitches; keep it low-passed and soft.

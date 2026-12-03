@@ -1,9 +1,23 @@
 # Runtime: animator, stride matching, foot locking, props, hand targets, control
 
+Read this when: clips run in the page: animator layers and masks, stride matching, foot locking, props and sockets, hand targets, rate vs stride, the blend matrix, the simulation-to-animation contract, crowds.
+
+Contents
+1. Order of work per frame
+2. Animator
+3. Stride matching and foot locking
+4. Props: grip, sockets, hand targets, second hand
+5. Control and camera
+6. Speed: split it between playback rate and stride
+7. Blend times per transition, traits per state
+8. Semantic contract between simulation and animation
+9. Crowds at scale
+
 ## 1. Order of work per frame
 
 1. Controller: input → speed, heading, jump physics, collisions (circles are enough for a courtyard).
-2. `Animator.update(dt, {speed, grounded, vy, sitting})` → pose, root offset, events, IK requests.
+2. `Animator.update(dt, {speed, grounded, vy, sitting})` → pose, root offset, events, IK requests. In a game the
+   argument is the full simulation state of §8 (the animator only reads it).
 3. `CharacterRig.setPose(pose, root)`.
 4. Prop hand target (right arm IK + wrist turn), then second hand on the prop (left arm IK).
 5. Foot locking (leg IK).
@@ -68,3 +82,59 @@ Sub-systems in their own `try/catch`; NaN bones counted in `__check()`.
 - Third-person camera: orbit by drag, zoom by wheel, follow with damping, pull in when an obstacle stands between the
   target and the camera (`scenewright-procedural` `camera.md`).
 - Two characters side by side (A/B) share one controller and are offset along the character's X axis.
+
+## 6. Speed: split it between playback rate and stride
+
+When the character moves faster or slower than a cycle's authored speed, do not only speed the clip up: split the ratio
+`r = speed / clipSpeed` into a **playback-rate** part and a **stride** part, `rate = r^k`, `stride = r / rate`, with
+`k ≈ 0.6` at walking speeds falling to `≈ 0.32` at run speeds (more stride when running), and clamp the rate to ~0.75–1.4
+(browser city game case study). Real gait does both: cadence rises with speed (walk ≈ 0.53 + 0.29 × v Hz), and so does step
+length, capped near 1.3 × leg length. *Why:* rate alone makes a fast walk look like a sped-up film and a slow one like
+wading; stride alone makes legs reach unnaturally. Stride is applied by scaling the leg swing amplitude (and the foot-lock
+calibration of §3 per stride factor). Align every locomotion clip on the same event (left-foot touchdown, `clips.md` §9),
+so blends between them keep feet in step.
+
+## 7. Blend times per transition, traits per state
+
+- A table `blend[from][to]` (with a default row and column) sets crossfade times: 0.08 s into an attack, 0.15 s run → walk,
+  0.3–0.4 s land → idle. *Why:* one global blend time is always wrong somewhere: too slow for attacks, too abrupt for
+  settling.
+- Each state carries **traits**: foot-IK weight (1 on ground, 0 in the air or mid-attack), look-at weight, hand-IK weight
+  (prop held, ledge grab), and which root frame it uses. The animator blends the traits with the same weights as the
+  poses, so IK fades in and out with the state instead of popping.
+
+## 8. Semantic contract between simulation and animation
+
+The game simulation (movement, combat, traversal: `scenewright-gameplay`) publishes one state object per frame; the animator only
+reads it and never moves the character:
+
+```
+{ mode: 'ground'|'air'|'swing'|'wall'|'combat'|..., sub: 'skid'|'land'|..., tInMode, speed, vel, vy, grounded,
+  turnRate, bank, landSeverity, contacts: {L, R, hand}, action: {name, t, phase}, trick }
+```
+
+*Why:* when gameplay and animation share variables both ways, every fix on one side breaks the other; with a one-way
+contract either side can be rewritten and tested alone (scripted runs feed recorded states into the animator). Game-feel
+values that depend on both (landing severity, time scale) are computed once in the simulation and read here.
+
+**Quaternion blending with hemisphere memory:** q and −q are the same rotation; a weighted blend that picks the sign per
+frame flips a joint by up to 180° in one frame when an input crosses the hemisphere boundary (seen as a 134° snap in the
+case study). Align every input to the **previous frame's output** before blending (`qBlendStable` in
+`templates/motion-feel.js`). Slerp between two inputs is already safe (`qSlerp` aligns them).
+
+## 9. Crowds at scale
+
+For many walking people or animals, a skinned mesh per character is too expensive (one draw and one skeleton update
+each). A browser city game case study draws thousands of pedestrians like this; scale it down for the light profile:
+- **Bake clips into a texture:** per frame, each bone's 3×4 matrix (3 RGBA texels); rows = frames of all clips
+  (~18 bones × 3 texels wide, ~2000 rows for 14 clips ≈ 2 MB at float32; use half-float on the light profile).
+- **Skin on the GPU per instance:** each instance carries its clip row offset, length, speed, start time (and a crossfade
+  target); the vertex shader fetches and blends two frames. Thousands of characters, one draw per (variant, LOD).
+- **Pools per variant × LOD** (e.g. 2 LODs on the light profile: full near, ~1/3 vertices mid; beyond that a card or
+  nothing); outfit colours by region id per vertex, tinted per instance (code-only materials).
+- **Blob contact shadows:** one instanced draw of soft dark ellipses under the feet (feet positions from the same baked rows),
+  up to a few hundred within ~60 m. Real shadow maps only for the hero.
+- **Streaming:** seed each block or cell by its id, populate within a radius, release beyond a larger one (hysteresis),
+  at most **N spawns per frame** (3 is plenty), the rest wait. Nearby look-alikes (same variant and colours within ~20 m)
+  are re-dressed from a derived seed (a few tries): an **anti-clone pass**.
+- Clips authored with this skill's character-space clips can be baked into the same format by sampling the runtime pose.

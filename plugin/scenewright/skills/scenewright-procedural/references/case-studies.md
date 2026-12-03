@@ -1,5 +1,7 @@
 # The two source projects
 
+Read this when: you want the numbers and structure of the two source projects, and what to take from them or avoid.
+
 Both were written by AI and reach high quality with almost no asset files. The harbor FPS details below were checked
 in its beautified bundle.
 

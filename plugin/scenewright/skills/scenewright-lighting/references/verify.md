@@ -1,5 +1,7 @@
 # Checking light: clay render, numbers, critic
 
+Read this when: you check lighting: clay render, fixed angles, `__check().light`, leak checks, the critic checklist.
+
 URL parameters, `window.__check()` and the capture / grading / A/B tools are the shared contract of `scenewright-director`
 (`references/conventions.md`, `scripts/README.md`). This file covers only the lighting part: `?clay=1` and
 `__check().light`.

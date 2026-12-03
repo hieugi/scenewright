@@ -1,5 +1,7 @@
 # What the two source projects do not teach
 
+Read this when: the setting is new to the source projects: clouds, far terrain, cities from above or walkable, sea from above, sense of speed.
+
 Nothing below exists in either case study: these are common real-time techniques, cited by paper. Tell the
 user which parts are unvalidated and budget critic rounds. Lessons marked "sky-flight demo" are graded results from
 `demos/01-sky-flight-sunset`; the rest is unvalidated.
@@ -184,6 +186,34 @@ parallax, but façades, lights and LOD are harder, and cost grows with cells cro
   (`sin` stripes at a random angle), borders from small `F2 - F1`. **One flat color per cell reads as colored polygons**
   (sky-flight demo): keep cells small, irregular, terrain-following (`raymarch.md` §8), varied inside. Surface work
   belongs to `scenewright-materials`.
+
+### A whole city you can move through: layout as data, districts, horizon
+
+From a browser city game case study (a large walkable island city in Three.js), restated as general rules; untested
+in this suite.
+- **The layout is a pure-data module.** Avenue and street tables (position, width class), closed segments for
+  T-junctions and plazas, and **authored replacement regions**: inside a set rectangle the grid is swapped for a
+  hand-drawn street polyline map (an old quarter, a crooked downtown). Resample the shoreline at street-row
+  boundaries so each row's land is a simple shape (exact clipping, analytic ground height). Buildings, roads, traffic,
+  crowds, collision and the minimap all **read the same tables**. *Why:* one source of truth; nothing can disagree
+  about where a street is.
+- **Districts as fields, buildings as archetypes.** Sum a few Gaussian "district" fields (downtown, old town, harbour,
+  residential) to get, per lot, tower probability, height range and palette. Pick a massing shape from a small
+  catalogue (podium + tower, twin towers, notched, setback top, slab, U-shaped court, L, slender, drum, cantilever,
+  asymmetric...) with ~a dozen parameters each. **Snap heights to whole floors.** Landmarks enter the same generator as
+  reserved lots or forced overrides, never pasted on top. *Why:* variety costs nothing on the GPU; a dozen shapes ×
+  district fields read as a real city, while random boxes read as a bar chart.
+- **Windows, night lights, interiors:** lit-window occupancy and fake interiors are shader work, see `scenewright-materials`
+  `references/closeup.md` (periodic patterns, interior mapping) and `scenewright-lighting` `references/rigs.md` (night city
+  without real lights).
+- **Horizon for almost nothing.** Past the playable area, one InstancedMesh of bottomless boxes (no shadows, no
+  collision) whose cell size grows with distance, heights flattened far out, empty patches (parks, rail yards) left by a
+  coarse hash, and the floor-band pattern faded to an average colour with distance: about one draw call for a skyline
+  to the horizon.
+- **Far shore in two bands:** near (to ~1.5 km) real facade boxes with collision; mid (to ~4 km) one massed box per
+  block; beyond, only a baked ground map. Distant trees as ~20-triangle blobs in one InstancedMesh.
+- Scale every budget down for the light profile (the case study recommends a discrete GPU): fewer tiles in range,
+  fewer LOD tiers, shadows only near. Tiling, batching and streaming rules: `perf.md`.
 
 ## 6. Ocean seen from above
 

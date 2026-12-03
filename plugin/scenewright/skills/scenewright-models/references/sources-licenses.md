@@ -1,5 +1,7 @@
 # Source (A): finding models, reading licenses, candidate table, credits
 
+Read this when: you look for free models: sources, reading licences, the candidate table, CREDITS.
+
 For source (A): Claude searches, checks licenses and proposes; the user approves before anything is downloaded. Models the
 user brings (source B) skip this file — see `intake.md`.
 

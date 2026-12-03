@@ -4,6 +4,22 @@ What changed in each version of the `scenewright` skills, why, and which demo it
 plugin (`plugin/scenewright/.claude-plugin/plugin.json`). The review rounds of a demo are in its own `CHANGELOG.md`.
 "Laptop" means an integrated-GPU laptop. Skill files are cited as `file.md §N`.
 
+## v0.33.2
+
+### Demos
+- **09 Paper diorama**: an endless pop-up paper world across six lands, in nine rounds. The idea comes from
+  papertrails and papercraft by Shikhar.
+
+### Added
+- v0.33: more than four biomes, lands that declare what they do not have, perched creatures that move with their host,
+  rain as ribbons with splashes at a measured rate.
+- v0.32: installable as plain Agent Skills. A stylized night rig, water strokes and reflections, one size table against
+  the hero, tiles that fold completely flat, and scripted runs of played scenes.
+- v0.31: **`scenewright-gameplay`**. Chunked wave function collapse, paper in code, a game follow camera, a sound event governor.
+
+### Fixed
+- The walk cycle advances with distance, not time, so feet no longer slide.
+
 ## v0.25.1
 
 ### Demos
