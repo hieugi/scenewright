@@ -1,0 +1,148 @@
+{
+ "_comment": "Example rig config (demo 08: a stylized anthro fox downloaded with its own rig, digitigrade legs, wrench in the right hand). Copy per character: source file, real height, materials (which texture goes where), mesh roles (body | clothing | hair | tail | head | prop | drop) with triangle budgets, props held in the hand (hold_with: the source hand bone, when the source keeps the prop on its own bone), rig chains and overrides. Landmarks are found from the mesh; override any of them in rig.landmarks as [x, y, z] (Blender space: Z up, facing -Y, meters).",
+ "source": {
+  "zip": "bonfire-fox-revamped-vrchat-vrm-ready.zip",
+  "inner_zip": "source/Bonfire Fox Sketchfab.zip",
+  "file": "Bonfire Fox Sketchfab.fbx"
+ },
+ "height_m": 1.62,
+ "materials": {
+  "Suit1": {
+   "base": "Suit1.png",
+   "normal": "Suit 1 Normal.png",
+   "rough": 0.85
+  },
+  "OXGN": {
+   "base": "OXGN.png",
+   "normal": "OXGN - Normal.png",
+   "rough": 0.8
+  },
+  "Bodysuit": {
+   "base": "baju balu_Bodysuit_Diffuse.png",
+   "normal": "baju balu_Bodysuit_Normal.png",
+   "rough": 0.6
+  },
+  "Body": {
+   "base": "Body.png",
+   "rough": 0.9
+  },
+  "Tail": {
+   "base": "Tail.png",
+   "rough": 0.9
+  },
+  "Mane": {
+   "base": "Mane.png",
+   "rough": 0.85
+  },
+  "Wrench": {
+   "base": "Wrench_Wrench_BaseColor.png",
+   "normal": "Wrench_Wrench_Normal.png",
+   "metal": "Wrench_Wrench_Metallic.png",
+   "roughmap": "Wrench_Wrench_Roughness.png"
+  }
+ },
+ "texture_size": {
+  "default": 1024,
+  "Body.png": 2048
+ },
+ "meshes": {
+  "Body": {
+   "role": "body",
+   "tris": 26000
+  },
+  "Suit1": {
+   "role": "clothing",
+   "tris": 9000
+  },
+  "OXGN Sailor Moon": {
+   "role": "clothing",
+   "tris": 4000
+  },
+  "Bodysuit": {
+   "role": "clothing",
+   "tris": 2500
+  },
+  "Mane": {
+   "role": "hair",
+   "tris": 6000
+  },
+  "Facial Hair": {
+   "role": "head",
+   "tris": 1500
+  },
+  "Pupil": {
+   "role": "head",
+   "tris": 1920
+  },
+  "Tongue": {
+   "role": "drop"
+  },
+  "Tail": {
+   "role": "tail",
+   "tris": 2432
+  },
+  "Wrench": {
+   "role": "prop",
+   "tris": 3000,
+   "socket": "rightHand",
+   "hold_with": "Hand 1.R"
+  }
+ },
+ "rig": {
+  "elbow_ratio": 0.44,
+  "chains": [
+   {
+    "name": "tail",
+    "mesh": "Tail",
+    "parent": "hips",
+    "bones": 6
+   },
+   {
+    "name": "hair",
+    "mesh": "Mane",
+    "parent": "head",
+    "bones": 5,
+    "region": "behind_head",
+    "tip": "low",
+    "root_offset": [
+     0,
+     0.03,
+     0.03
+    ]
+   },
+   {
+    "name": "ear.L",
+    "mesh": null,
+    "parent": "head",
+    "bones": 2,
+    "region": "above_head_left",
+    "root_offset": [
+     0.035,
+     0,
+     0.05
+    ],
+    "tip": "high"
+   },
+   {
+    "name": "ear.R",
+    "mesh": null,
+    "parent": "head",
+    "bones": 2,
+    "region": "above_head_right",
+    "root_offset": [
+     -0.035,
+     0,
+     0.05
+    ],
+    "tip": "high"
+   }
+  ],
+  "landmarks": {},
+  "finger_hands": [
+   "left",
+   "right"
+  ],
+  "shoulder_x": 1.1,
+  "mirror_from": "left"
+ }
+}

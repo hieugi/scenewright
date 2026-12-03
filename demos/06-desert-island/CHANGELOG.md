@@ -3,7 +3,7 @@
 Four review rounds, newest first. Rounds 1–3 used a person impostor baked from a user-supplied scan and stayed local;
 round 4 rebuilt the person in code and published the demo. Plugin versions refer to the repo `CHANGELOG.md`.
 
-## Round 4b — user feedback on round 4
+## Round 4b — user feedback on round 4 (v0.25.1)
 
 ### Changes
 - Shark rate by weather (user): noon + sunny or clear a bit more often (one visit every 80–110 s, fin up ~27 % of the
@@ -14,7 +14,11 @@ round 4 rebuilt the person in code and published the demo. Plugin versions refer
 ### Review
 - The person: "ugly, but with the fixed, distant camera it does not matter much; fine for this case".
 
-## Round 4 (100 % code, light-profile pass)
+### Skill updates
+- `scenewright-procedural` `references/variants.md` §7: a visit rate that depends on the state = one schedule at the highest
+  rate + a rank per visit (v0.25.1).
+
+## Round 4 — scenewright-director v0.25 (100 % code, light-profile pass)
 
 ### Changes
 - **The castaway is built in code at page load** (the user chose this over a Blender-built file): a signed distance
@@ -57,7 +61,15 @@ round 4 rebuilt the person in code and published the demo. Plugin versions refer
   billboard-like flame.
 - Not measured here: fps on the laptop (HUD), the person in motion, the shark rate.
 
+### Skill updates
+- `scenewright-animation` `references/rigging.md` §7b (new) and SKILL.md step 2: pure-code characters built at load as a
+  blended SDF, the anatomy traps above, and the expected score up close (v0.25.0).
+- `scenewright-procedural` `references/gaps.md` §6 (surf wider than the mesh), `variants.md` §5 (wildlife per weather row) and §7
+  (rare visitors as visits), `perf.md` §4 (stepped auto scale) and §7 (finding the expensive part), `geometry.md` §2
+  (non-indexed primitives, keeping random draws) (v0.25.0).
+
 ### Not yet in the skills
+- Distribute a glance over the spine also for walking characters (`scenewright-animation` runtime has look-at only on the head).
 - The marbled look of a tiled small-wave normal map at grazing angles (needs a fix in the sea shading first).
 
 ## Round 3 — scenewright-director v0.19

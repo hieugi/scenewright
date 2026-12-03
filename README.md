@@ -34,6 +34,7 @@ run in the browser; a laptop with an integrated GPU is the target.
 </tr>
 <tr>
 <td><a href="https://hieugi.github.io/scenewright/07a-forest-flight-anime/"><img src="demos/07a-forest-flight-anime/screenshot.jpg" alt="Following a ladybug over a painted forest"></a><br><b>07a · Anime forest flight</b><br>Endless flight behind a ladybug. <a href="demos/07a-forest-flight-anime/">notes</a></td>
+<td><a href="https://hieugi.github.io/scenewright/08-character-control/"><img src="demos/08-character-control/screenshot.jpg" alt="A fox character in a courtyard"></a><br><b>08 · Character control</b><br>A fox modeled and rigged by script. <a href="demos/08-character-control/">notes</a></td>
 </tr>
 </table>
 
@@ -46,6 +47,7 @@ run in the browser; a laptop with an integrated GPU is the target.
 | `scenewright-models` | Existing 3D models in Three.js scenes: source and license, real size and orientation, optimizing, blending with code-drawn parts, credits. |
 | `scenewright-lighting` | Lights in real units, exposure and tone mapping, shadows, bounce light and AO, sun and sky, checked with clay renders and metering. |
 | `scenewright-materials` | Physically based materials generated in code: measured values, layers, weathering, glass and liquids, food, fabric, wood, porcelain. |
+| `scenewright-animation` | Characters that move: rigging in headless Blender or in code, shared clips, foot locking, props in the hand, hair, tails and cloth. |
 
 In Claude Code each skill is `/scenewright:<name>`, for example `/scenewright:scenewright-director`. Start there for a
 whole scene; for one area (only a material, a model, a light) use that skill directly.

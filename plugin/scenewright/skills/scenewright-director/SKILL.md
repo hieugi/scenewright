@@ -1,6 +1,6 @@
 ---
 name: scenewright-director
-description: Lead skill of the scenewright suite. Plans and coordinates a whole web scene or experience - a 3D scene to look at, a game, a product showcase, an animated wallpaper, an intro, a video, a landscape with a controllable camera. Asks purpose and profile (light for an integrated-GPU laptop, showcase for a strong machine, video rendered frame by frame), style, reference photos and content source (code or models), writes SCENE-BRIEF.md, hands work to scenewright-procedural, scenewright-models, scenewright-lighting and scenewright-materials, then verifies the result. Owns the shared page contract (URL params, HUD, check API, NOTES) and the test toolkit (screenshots, grading, blind A/B, flicker, audio capture, LAN viewing). Use it whenever a request builds a full scene or touches several areas, even if the user never says "director". For a narrow one-area request (only a material, a model, a sound), use that sibling skill directly.
+description: Lead skill of the scenewright suite. Plans and coordinates a whole web scene or experience - a 3D scene to look at, a game, a product showcase, an animated wallpaper, an intro, a video, a landscape with a controllable camera. Asks purpose and profile (light for an integrated-GPU laptop, showcase for a strong machine, video rendered frame by frame), style, reference photos and content source (code or models), writes SCENE-BRIEF.md, hands work to scenewright-procedural, scenewright-models, scenewright-lighting, scenewright-materials and scenewright-animation, then verifies the result. Owns the shared page contract (URL params, HUD, check API, NOTES) and the test toolkit (screenshots, grading, blind A/B, flicker, audio capture, LAN viewing). Use it whenever a request builds a full scene or touches several areas, even if the user never says "director". For a narrow one-area request (only a material, a model, a sound), use that sibling skill directly.
 ---
 
 # scenewright-director: coordinating the `scenewright` skills
@@ -13,6 +13,7 @@ This skill owns the **workflow and the shared contract**; the sibling skills own
 | `scenewright-models` | Bringing existing 3D models into a scene: sources and licences, normalising, optimising, loading, blending in |
 | `scenewright-lighting` | Light sources, shadows, bounce light, light rigs, sky and atmosphere, exposure, tone mapping |
 | `scenewright-materials` | Surfaces: physical values, layering, wear, close-up detail, glass and liquids |
+| `scenewright-animation` | Characters that move: rigging (also unrigged or re-rigged models), clips in character space, controls, foot locking, props in hand, hair/tail springs, cloth, sounds on contact frames |
 
 A narrow request that goes straight to a sibling skill still follows the three habits and the verification below, at small
 scale: no `SCENE-BRIEF.md` is needed, but ask briefly, verify per `references/verify.md` and keep the shared contract.
@@ -59,6 +60,11 @@ stopping to ask. Bundle it into **one round of at most 4 questions**:
   `references/styles.md`.
   *Why:* in the stylized forest-flight demo the user said "cartoon" and pictured Ghibli-like painted backgrounds; the
   delivered low-poly toon was called "a bit off-brief".
+- **Motion style** (when characters move or fight): ask which game feel — action anime (Genshin, Zelda: snappy,
+  posed, flowing hair and cloth), bouncy cartoon (Fortnite, Ratchet: strong squash and stretch), heavy action (Souls,
+  Monster Hunter: weighty wind-ups, long hit-stop). Details: `scenewright-animation` `references/game-feel.md`.
+  *Why:* demo 08's first round moved like real life and was scored 7/10, "tiptoeing, afraid to break something";
+  game motion is exaggerated and genre-specific.
 - **Review loop** (whole scenes): **manual rounds** (the user gives notes after each round) or **autopilot** (rounds of
   build → verify → fix run on their own until a stop rule fires; the user reviews at the end, optionally after round 1).
   **State the cost and wait for a yes**: show the tokens and time from `scripts/loop.mjs estimate`, the round cap and the
@@ -104,7 +110,7 @@ Load the sibling skills from the table (Skill tool), one area at a time, buildin
    of the scene's character and ties everything together. Check with a **clay render** (`?clay=1`) before materials.
 3. **Materials** (`scenewright-materials`).
 4. Detail, scattering, camera-dependent level of detail (`scenewright-procedural`).
-5. Motion and camera (`scenewright-procedural`; `scenewright-models` if a model is rigged).
+5. Motion and camera (`scenewright-procedural`; characters, rigs, props and cloth: `scenewright-animation`).
 6. Post-processing (`scenewright-lighting`), then audio (`scenewright-procedural`).
 
 After each layer, re-capture the same fixed poses to compare (`references/verify.md` §1). Every area follows the contract in

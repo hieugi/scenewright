@@ -10,8 +10,8 @@ and seen up close. Both share one scene: studio, terrain and sky in code; food, 
 Three.js code can't manage (kettle, vintage camera, desk lamp, turned-leg chair) are built by Claude in Blender from
 reference photos (source C1) and then follow the same path as any model.
 
-Scope: Three.js (WebGL2/WebGPU). Rigged models can play the animations in the file; rigging a model that has no skeleton
-is not covered yet.
+Scope: Three.js (WebGL2/WebGPU). Rigged models can play the animations in the file. Rigging a model (with or without a
+skeleton), clips, controls, props in hand and cloth: `scenewright-animation`.
 
 ## Five core principles
 
@@ -185,6 +185,6 @@ Blender: 4.2+ LTS available as `blender` on PATH, always run as `blender -b --fa
 
 ## Not covered yet
 
-Rigging models without a skeleton (spine chains for fish, snakes, tails; headless Blender for animals and people) and code
-animation on existing skeletons (walk cycles, foot IK — see `scenewright-procedural` `references/characters.md`).
+Rigging and animating people and animals moved to `scenewright-animation` (headless Blender auto-rig, clips, runtime, cloth).
+Spine chains for fish and snakes: `scenewright-procedural` `references/characters.md` §3.
 Gaussian splats and point clouds are out of scope; ask the user to export a mesh from the scanning app.

@@ -32,6 +32,11 @@ When a covering layer comes in (full overcast, thick fog, murky water, smoke, a 
 - *Why:* in the test, cover 0.8 still left 20 %, so moon, halo and stars showed through storm clouds. The critic rated this the worst fault: "a thunderstorm with stars".
 - Keep a tiny share for things that *should* show faintly, such as a brighter patch toward the sun behind thin cloud.
 
+**Wildlife and props that depend on the state get one explicit value per axis value**, and every row is checked:
+rough-weather rows (strong wind with a rough sea, rain, storm) hide birds, crabs and fins entirely. *Why:* in the
+desert-island demo strong wind kept gulls at 0.45 and crabs at 0.4 while the sea was rough; the user saw creatures out
+in a storm-like sea. Read the table row by row against the brief, not just the calm and storm extremes.
+
 ## 6. Transitions between variants
 
 - **Interpolate the parameter vector** over 2–3 s with smoothstep. If interrupted, start from the state *currently shown*. Renormalise interpolated directions.
@@ -48,6 +53,16 @@ Lightning, shooting stars, birdcalls, passing cars, spawning enemies: **do not g
 - Divide time into cells (for example 1.7 s).
 - `hash(cell index, seed)` decides whether an event happens, when, where (relative to the camera at that moment) and what form.
 - The state at `t` only needs the current and previous cell.
+
+**Rare visitors are visits, not patrols.** Something that draws the eye (a shark fin, a ship, a big bird) should be
+absent most of the time and come in scheduled visits: first one soon after load, then one every few minutes, each a
+short pass kept inside the frame, mostly far away. Write the rate in the brief ("one visit every 2–3 min, 20–30 s"),
+then measure it from the path function (fraction of time visible, fraction of that inside the frame). *Why:* in the
+desert-island demo the shark patrolled in front of the camera most of the time and the user found it too frequent.
+When the rate depends on the state (more often in calm sun, rarer in light wind, never in a rough sea), schedule visits
+once at the **highest** rate and give each an evenly spread rank (`fract(0.15 + k·0.618)`); a visit shows while its
+rank is under the current state's rate, fading over a narrow band. The path stays one deterministic function of `t`,
+and a state change mid-visit fades the visitor instead of teleporting it or rebuilding the schedule.
 
 Benefits (core principle 5, "time is a parameter"): every frame renders correctly, video export works, **verification can capture the event moment** via an API listing events in a `t` range, and sound triggers from the same function (delayed by distance where physical; thunder 343 m/s). Give overlaid events (bolts, tracers) depth so scene objects can occlude them.
 

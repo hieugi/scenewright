@@ -70,12 +70,9 @@ What stays here because it is geometry:
 
 ## 7. Skinned characters
 
-Two levels, details in `characters.md` §3:
-- **Rigid parts:** each part is a `Mesh` under an `Object3D` joint; rotate joints by `t`. No skinning; suits low-poly or robots.
-- **Soft skeleton:** a `Bone` hierarchy + `Skeleton`. Merge geometry from the parts, compute `skinIndex`/`skinWeight`
-  (4 nearest bones by distance to the bone segment, smooth weights), create a `SkinnedMesh` and `bind(skeleton)`. Animate
-  by rotating bones by `t`, or build an `AnimationClip` from `QuaternionKeyframeTrack`s and play it through an
-  `AnimationMixer` to blend actions (walk to run).
+Use `scenewright-animation`: skeleton with standard names built from joint numbers, tubes along bones with parametric skin
+weights, clips in character space shared with model rigs, runtime (`templates/rig.js`), springs and cloth. Quick
+rigid-part creatures (each part a `Mesh` under an `Object3D` joint): `characters.md` §3.
 
 ## 8. Post-processing
 

@@ -1,0 +1,200 @@
+{
+ "_comment": "Rig config for the code-made fox (tools/build_codefox.py). Its skeleton is known by construction, so the main landmarks are given instead of detected; fingers, ears, hair and tail chains are found on the mesh.",
+ "height_m": 1.62,
+ "materials": {},
+ "texture_size": {
+  "default": 512
+ },
+ "meshes": {
+  "Body": {
+   "role": "body"
+  },
+  "Head": {
+   "role": "head"
+  },
+  "Hair": {
+   "role": "hair"
+  },
+  "Sweater": {
+   "role": "clothing"
+  },
+  "Shorts": {
+   "role": "clothing"
+  },
+  "Wrench": {
+   "role": "prop"
+  }
+ },
+ "rig": {
+  "finger_hands": [
+   "left",
+   "right"
+  ],
+  "body_chains": [
+   "tail",
+   "ear.L",
+   "ear.R"
+  ],
+  "chains": [
+   {
+    "name": "tail",
+    "mesh": null,
+    "parent": "hips",
+    "bones": 6,
+    "region": "behind_low"
+   },
+   {
+    "name": "hair",
+    "mesh": "Hair",
+    "parent": "head",
+    "bones": 5,
+    "region": "behind_head",
+    "tip": "low",
+    "root_offset": [
+     0,
+     0.03,
+     0.03
+    ]
+   },
+   {
+    "name": "ear.L",
+    "mesh": null,
+    "parent": "head",
+    "bones": 2,
+    "region": "above_head_left",
+    "root_offset": [
+     0.035,
+     0,
+     0.05
+    ],
+    "tip": "high"
+   },
+   {
+    "name": "ear.R",
+    "mesh": null,
+    "parent": "head",
+    "bones": 2,
+    "region": "above_head_right",
+    "root_offset": [
+     -0.035,
+     0,
+     0.05
+    ],
+    "tip": "high"
+   }
+  ],
+  "landmarks": {
+   "hips": [
+    0.0,
+    0.0349,
+    0.6512
+   ],
+   "spine": [
+    0.0,
+    0.0349,
+    0.8051
+   ],
+   "chest": [
+    0.0,
+    0.0635,
+    0.9607
+   ],
+   "upperChest": [
+    0.0,
+    0.0347,
+    1.0917
+   ],
+   "neck": [
+    0.0,
+    0.0511,
+    1.2145
+   ],
+   "head": [
+    0.0,
+    0.0241,
+    1.2715
+   ],
+   "leftShoulder": [
+    0.06,
+    0.0347,
+    1.1261
+   ],
+   "rightShoulder": [
+    -0.06,
+    0.0347,
+    1.1261
+   ],
+   "leftUpperArm": [
+    0.1651,
+    0.0814,
+    1.1358
+   ],
+   "leftLowerArm": [
+    0.3312,
+    0.1001,
+    1.1389
+   ],
+   "leftHand": [
+    0.5426,
+    0.0824,
+    1.1312
+   ],
+   "rightUpperArm": [
+    -0.1651,
+    0.0814,
+    1.1358
+   ],
+   "rightLowerArm": [
+    -0.3312,
+    0.1001,
+    1.1389
+   ],
+   "rightHand": [
+    -0.5426,
+    0.0824,
+    1.1312
+   ],
+   "leftUpperLeg": [
+    0.0881,
+    0.0464,
+    0.6512
+   ],
+   "leftLowerLeg": [
+    0.0548,
+    0.043,
+    0.473
+   ],
+   "leftFoot": [
+    0.0768,
+    0.1309,
+    0.2203
+   ],
+   "leftToes": [
+    0.077,
+    0.0043,
+    0.0206
+   ],
+   "rightUpperLeg": [
+    -0.0881,
+    0.0464,
+    0.6512
+   ],
+   "rightLowerLeg": [
+    -0.0548,
+    0.043,
+    0.473
+   ],
+   "rightFoot": [
+    -0.0768,
+    0.1309,
+    0.2203
+   ],
+   "rightToes": [
+    -0.077,
+    0.0043,
+    0.0206
+   ]
+  },
+  "mirror_from": "left"
+ }
+}

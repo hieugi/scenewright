@@ -193,6 +193,13 @@ parallax, but façades, lights and LOD are harder, and cost grows with cells cro
   with roughness rising with distance (folding in unrenderable small waves); crest foam from the FFT Jacobian or Gerstner
   slope.
 - **Shore:** shallow color from depth (heightmap), breaking waves as foam bands `sin(distance_to_shore - t)`.
+- **Surf that displaces the mesh must stay wider than the mesh can draw.** Keep every crest's front face at least ~2 mesh
+  cells wide (`width >= k * distance` on a camera-centred fan whose ring spacing grows with distance), keep crests long
+  along the shore (slow, shallow variation; never short segments), soft-cap the height, and fade the open-sea swell out
+  in the surf zone instead of adding both. *Why:* in the desert-island demo, storm surf with a 0.75 m front, ~9 m
+  segments and up to ~2.9 m height on a ~1 m mesh made single vertices shoot up; the user saw "sharp stakes sticking out
+  of the sea" and a blind critic "glass walls" and "a teal slab". The same rule holds for any displaced feature (dunes,
+  ripples, footprints): narrower than the vertex spacing means spikes, not detail. Check with frame runs, not one still.
 
 ## 7. Sense of flight and speed
 

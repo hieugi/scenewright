@@ -72,6 +72,12 @@ Source: abyssal-garden, `world.js` (meshChunk, meshLathe, meshCoral, meshTubes, 
 | **Manta** | Parametric surface: along span `u ∈ [-1,1]`, each slice a flat ellipse of thickness `th(u)`, leading/trailing edges functions of `|u|`. Aux channel stores `u` so the shader flaps by phase. |
 | **Fish** | 5 hexagonal rings + 2 tail triangles. At distance, shape matters less than motion and colour. |
 
+- **Three.js primitives are non-indexed** (`IcosahedronGeometry`, ...): `computeVertexNormals()` then gives one normal
+  per face and a displaced "rock" reads as crumpled paper. `mergeVertices` first (drop normal/uv), displace, then
+  compute normals; store a per-vertex shade from the displacement (pits dark, bumps light) so smooth rocks do not read
+  as dough. When replacing a generator inside a seeded scene, **consume the same number of random draws** as the old
+  one (take what you need, burn the rest), or everything placed after it moves (desert-island demo).
+
 **Shared `Mesh` class:** `v()`, `tri()`, `quad()`, `sweep()`, `tube()`, `build()`. Area-weighted normals. Compact vertex:
 `f32x3` position + `snorm8x4` (normal + one aux channel) = 16 bytes.
 

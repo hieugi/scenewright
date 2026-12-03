@@ -25,6 +25,12 @@ Contents
   no scripts, no `npm install`; open `.blend` only with headless Blender and `--disable-autoexec` (blocks embedded scripts).
 - List all files to find the main mesh and its textures. Absolute texture paths from the author's machine
   (`C:\Users\...`) in `.mtl`/`.gltf` are the most common fault.
+- **Files pulled out of a web 3D viewer are not a model download.** Signs: `model_0.obj … model_N.obj` each naming a
+  missing `.mtl`, textures named `*.tga.png` or a color map missing, a floor quad thousands of units wide, duplicate
+  meshes without UVs (outline/shadow passes), wireframe- or point-only copies, one unit-length "bone" mesh, props at the
+  origin. They are incomplete (no rig, missing maps) and usually not licensed for use. Say what the files show in one
+  line and ask for the official download or another model. *Why:* in demo 08 two such zips each cost a full intake
+  pass before the gaps showed (`scenewright-animation` `references/rigging.md` §1).
 
 ## 2. Identifying the format
 

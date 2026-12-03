@@ -4,6 +4,21 @@ What changed in each version of the `scenewright` skills, why, and which demo it
 plugin (`plugin/scenewright/.claude-plugin/plugin.json`). The review rounds of a demo are in its own `CHANGELOG.md`.
 "Laptop" means an integrated-GPU laptop. Skill files are cited as `file.md §N`.
 
+## v0.25.1
+
+### Demos
+- **08 Character control**: walk, run, jump, cast and bow with a fox modeled by a Blender script; the same clips also
+  drive a model you download.
+
+### Added
+- **`scenewright-animation`** (v0.24): rigs in headless Blender or in code, clips written once in character space,
+  stride matching and foot locking, props in the hand, springs and cloth. Planted feet slid 0.67 m/s walking before foot
+  locking and 0.016 m/s after.
+- Ask for the motion style before writing clips. The first round, close to real motion, was judged "tiptoeing".
+- Three cases for a rig: keep the author's, rebuild it after the author's, or confirm the skeleton with the user.
+- Lessons of demo 06: a person built in the browser from a distance field, surf never narrower than the mesh can draw,
+  wildlife that follows the weather, rare visitors as scheduled visits.
+
 ## v0.23.3
 
 ### Demos

@@ -1,5 +1,9 @@
 # Characters in code: 2D, 3D, seeded
 
+Rigging, clips, controls, props in hand, hair/tail springs and cloth for 3D characters (code-built or models) are in
+`scenewright-animation`: it has a tested runtime and a full demo (08). This file keeps 2D characters, seeded variety and quick
+rigid-part creatures.
+
 This is **not in the two source projects** (apart from abyssal's mathematically built fish and manta rays) and **has not been through a human-graded test**. These are common techniques; when you use them, say so to the user and tune with a critic loop that includes motion sequences.
 
 ## 1. 2D characters on Canvas

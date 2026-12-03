@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Character control — code fox vs model</title>
+<style>
+  :root { --bg: #0e1116; --panel: rgba(16, 20, 26, 0.72); --ink: #e9edf2; --dim: #9aa4b1; --accent: #f0b44c; --line: rgba(255,255,255,0.12); }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 13px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; }
+  #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #hud { position: fixed; top: 8px; left: 8px; margin: 0; padding: 6px 8px; background: var(--panel); border-radius: 6px; font: 11px/1.4 ui-monospace, monospace; white-space: pre; pointer-events: none; }
+  #ui { position: fixed; inset: 0; pointer-events: none; }
+  .panel { pointer-events: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; backdrop-filter: blur(6px); }
+  #top { position: absolute; top: 10px; right: 10px; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; max-width: calc(100% - 20px); }
+  #charseg, #toggles { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; justify-content: flex-end; }
+  #actions { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); display: flex; flex-wrap: wrap; gap: 6px; padding: 6px; justify-content: center; max-width: calc(100% - 24px); }
+  button { appearance: none; border: 1px solid var(--line); background: rgba(255,255,255,0.06); color: var(--ink); border-radius: 7px; padding: 7px 11px; font: inherit; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+  button:hover { background: rgba(255,255,255,0.14); }
+  button.on { background: var(--accent); color: #1b1407; border-color: transparent; }
+  button:disabled { opacity: 0.4; cursor: default; }
+  kbd { font: 10px ui-monospace, monospace; color: var(--dim); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+  button.on kbd { color: #3a2a0a; }
+  #help { position: absolute; bottom: 64px; left: 12px; padding: 8px 10px; color: var(--dim); font-size: 12px; max-width: 300px; }
+  #help b { color: var(--ink); font-weight: 600; }
+  #msg { position: absolute; top: 10px; left: 12px; padding: 7px 10px; max-width: min(330px, calc(100% - 24px)); font-size: 12px; color: var(--ink); }
+  @media (max-width: 860px) { #msg { top: 146px; } }
+  #msg code, #msg a { color: var(--accent); }
+  @media (max-width: 640px) { #help { display: none; } button { padding: 6px 8px; } }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<pre id="hud" hidden></pre>
+<div id="ui">
+  <div id="top">
+    <div id="charseg" class="panel" title="Which character"></div>
+    <div id="toggles" class="panel"></div>
+  </div>
+  <div id="help" class="panel"><b>Move</b> W A S D / arrows · <b>Run</b> R (toggle) or hold Shift · <b>Camera</b> drag, wheel<br>Same clips, cloth and sounds drive both foxes: the left one is built in code, the right one is the rigged 3D model.</div>
+  <div id="actions" class="panel"></div>
+  <div id="msg" class="panel" hidden></div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

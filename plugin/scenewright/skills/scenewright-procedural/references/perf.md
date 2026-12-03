@@ -68,6 +68,10 @@ remaining pixels. When fast, reverse.
   - Why: in the sky-flight demo, cirrus LOD computed from render resolution with changes every 0.5 s made the clouds
     "stretch constantly".
 - **Quality floor:** cut march steps → draw distance → pixels, never below ~0.5× for scenes with clouds or fog.
+- **Mesh scenes in Three.js without timestamps (light profile):** start at render scale 1.0, check every 2 s during the
+  first ~16 s (skip the first 3 s of shader compiles), step down 1.0 → 0.85 → 0.72 → 0.6 while the mean frame is over
+  ~34 ms, step up only on a fast high-DPI screen, then lock. One step at a time with the frame buffer cleared between
+  checks; the HUD shows the chosen scale. A single "if slow, drop to 0.75" check either overshoots or does too little.
 
 ## 5. Quality tiers and self-recovery
 
@@ -102,6 +106,13 @@ Pick a tier before generating anything: `LV` 0 = High, 1 = Medium, 2 = Low.
 - `renderer.info` counts triangles by **instances drawn**, including instances the vertex shader scaled to 0 or culled per
   vertex. To lower the count, lower the instance count or per-cell visible distance. *Why:* in the realistic forest-flight
   test scene, shrinking in the shader did not lower the count, and the GPU still processed those vertices.
+- **Find the expensive part before optimizing:** time one frame (read back one pixel to force completion) with each
+  system switched off by URL (`?sea=0`, `?shadows=0`...) and at two render scales; the difference between scales is the
+  pixel cost, the rest is geometry. On a software renderer this only ranks costs, it is not fps. *Why:* in the
+  desert-island demo the sea was ~85 % of the frame; its fan mesh spent a quarter of its rings beyond the fog
+  distance (cut: same rings up to 2.5 km, 6 coarse rings beyond), its fragment shader computed the fog colour per
+  pixel (moved to the vertex shader) and evaluated moon and fire glints when there was no moon or fire (uniform
+  branches), with no visible change.
 - Measure with GPU timestamps (first pass start to last pass end) along a scripted flight: mean, p99, max. A key-toggled
   HUD shows fps, worst frame, late frames, GPU ms, resolution.
 
