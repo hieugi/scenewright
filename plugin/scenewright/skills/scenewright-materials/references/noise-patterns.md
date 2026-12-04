@@ -9,6 +9,9 @@ Contents
 4. Man-made patterns: brick grid, planks, painted lines
 5. Natural patterns: wood grain, strata, weave, fibres
 6. Sample recipes from abyssal-garden
+7. Hue rotation without leaving the palette's brightness
+8. Contour and stripe lines of even width
+9. Recipes for specific patterns
 
 Building blocks only; full recipes are in `families-hard.md` and `families-organic.md`. CPU versions:
 `templates/matcore.js`; GLSL: `templates/pbr-bake.js` (`GLSL_NOISE`).
@@ -91,3 +94,25 @@ thick **slubs**; height from whichever thread is on top.
   in blue light.
 - **Ray (fish):** dark back to light belly by `normal.y`; gills as `sin(z*110)` stripes in a band; white spots behind the
   eyes; iridescence `0.5 + 0.5*cos(2π*(vec3(0, .33, .67) + ndv*1.1 + noise))`.
+
+## 7. Hue rotation without leaving the palette's brightness
+
+Animating or varying a colour's hue by converting to HSV and back is costly in a shader and jumps at the wrap. Rotate the
+RGB vector about the grey axis `a = normalize(1, 1, 1)` instead (Rodrigues' formula):
+`c' = c·cosθ + (a × c)·sinθ + a·(a·c)·(1 − cosθ)`.
+- Luminance stays close (exactly for the grey component), saturated colours swing through the hue wheel smoothly.
+- Small θ (±0.2 rad) per object varies a palette without changing its value structure; larger angles for effects.
+
+## 8. Contour and stripe lines of even width
+
+Lines drawn at a fixed threshold of a field (`abs(fract(f) − 0.5) < 0.05`) are thick where the field changes slowly and
+vanish where it changes fast. Divide by the field's screen derivative: `w = fwidth(f)`,
+`line = 1 − smoothstep(0, w·px, abs(fract(f − 0.5) − 0.5))` for a line `px` pixels wide everywhere. The same applies to
+topographic maps, wire grids on terrain and stripe patterns. A periodic pattern far away still needs the box filter
+(`closeup.md` §7).
+
+## 9. Recipes for specific patterns
+
+Satin and twill weaves (floats, the 5-harness binding rule): `recipes/satin-weave.md`. Sawn plank grain from rings cut
+by a plane: `recipes/sawn-plank-wood.md`. Index: `recipes/README.md`.
+

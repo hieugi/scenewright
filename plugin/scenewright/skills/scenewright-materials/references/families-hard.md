@@ -10,6 +10,7 @@ Contents
 5. Ceramics (glazed porcelain, terracotta)
 6. Plastic and rubber
 7. Workshop floor paint (epoxy)
+8. Recipes for hard materials
 
 Each section: layers, physical values (numbers in `templates/physical-values.js`), patterns (`noise-patterns.md`),
 damage (`weathering.md`), and "looks fake when". These are **easy** in code; in the moss-brick/rusted-steel demo the
@@ -103,3 +104,9 @@ dark env leaves nothing to reflect.
 Patches with the glossy coat intact and patches worn matte; matte "walking lanes" (fbm stretched along one axis);
 scratches in many directions; lines bent gently by sin (`noise-patterns.md` §4); black tyre marks; spreading oil stains
 with light iridescence (`layered.md` §7).
+
+## 8. Recipes for hard materials
+
+Sawn planks whose grain comes from tree rings cut by a plane, one pith per plank: `recipes/sawn-plank-wood.md`.
+Brushed metal streaks on a fake (2D) sphere or knob: `recipes/brushed-anisotropic-fake.md`. Index: `recipes/README.md`.
+

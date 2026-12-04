@@ -2,7 +2,7 @@
 
 Scenes built with the `scenewright` skills and used to test them. Each demo is a brief run through the skills, reviewed by a human
 (often as a blind A/B test against a run without the skill), revised over several rounds, and mined for lessons that go
-back into the skills. Each demo is live at `https://hieugi.github.io/scenewright/<folder>/`.
+back into the skills. Each demo is live at `https://hieugi.github.io/scenewright/<folder>/`. Demo 10 is the exception: its model is built locally.
 
 | # | Scene | Main skills | What it taught |
 |---|---|---|---|
@@ -15,6 +15,7 @@ back into the skills. Each demo is live at `https://hieugi.github.io/scenewright
 | [07a](07a-forest-flight-anime/) | Endless forest flight behind a ladybug, anime painted-background style | director, procedural | Ask which style line "cartoon" means, a comfortable follow camera, subject sound woven into the music |
 | [08](08-character-control/) | Control a fox: walk, run, jump, cast, strike, wave, bow, sit; fox modeled by a Blender script vs re-rigged model, scarf cloth, action-anime motion | animation, models, lighting | Clips in character space shared by two skeletons, ask the motion style (game motion is exaggerated), spline cycles, stride matching and foot locking, prop grip normalization, cloth and springs against body colliders (the model is downloaded by the user, not redistributed) |
 | [09](09-paper-diorama/) | Explore an endless pop-up paper diorama on foot across six lands (farmland, pine wood, snowy hamlet, desert oasis, rainforest, spring blossom): tiles fold up flat-to-3D as you approach, wade rivers and ponds, ducks, hens, birds, butterflies, weather, a mysterious lamp-lit night, a control panel | director, procedural, lighting, materials, animation, gameplay | Chunked WFC, reveal on approach and parallel-fold pop-ups, hero-relative size table, tilt-shift, world-tinted shadows and a stylized night rig, paper in code, follow camera with a window, water strokes and reflections, sound governor; nine rounds of critics and measurements against a look reference |
+| [10](10-painted-house/) | A hand-painted-style cottage with a curled orange tile roof, built by a Blender script from one reference picture, in a Three.js viewer | models, lighting | Source C1 on a stylized building, colour baked from code, Neutral tone mapping for painted hues, a see-through check for closed shells (the model is built locally, not redistributed) |
 
 One more scene was part of the work but is not published, because it depends on third-party model files: a realistic
 broadleaf forest flight (scene 7b, light through the canopy from one shared opacity map). Its lessons are in the skills

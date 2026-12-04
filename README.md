@@ -41,6 +41,9 @@ run in the browser; a laptop with an integrated GPU is the target.
 </tr>
 </table>
 
+[Demo 10, a painted cottage](demos/10-painted-house/), has no picture or live page: its model imitates a reference
+picture that is not redistributed, so you build it locally with the Blender script.
+
 ## Skills
 
 | Skill | Use it for |
@@ -115,6 +118,7 @@ scripts/        director only: the shared test toolkit (Node + Playwright)
 evals/          test cases in the `claude plugin eval` format
 ```
 
+`references/recipes/` holds one short file per object or effect, read only when that object is asked for.
 The suite is built and tested with Claude Code and Claude models.
 
 ## Requirements

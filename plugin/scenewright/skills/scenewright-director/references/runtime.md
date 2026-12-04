@@ -81,4 +81,4 @@ shaders by hand), close the audio context, terminate workers.
 stop when everything has settled.
 
 **Resolution:** cap DPR by profile, and for heavy full-screen shaders use a governor that lowers the pixel ratio fast and
-raises it slowly, with a floor (`scenewright-procedural` `references/perf.md` §4).
+raises it slowly, with a floor (`scenewright-procedural` `references/perf.md` §4). 2D canvases: `references/canvas-type.md` there.

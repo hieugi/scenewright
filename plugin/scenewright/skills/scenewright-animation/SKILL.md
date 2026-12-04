@@ -5,7 +5,7 @@ license: MIT
 compatibility: Claude Code or any Agent Skills client. Three.js in a modern browser; Blender LTS (headless) for rigging scripts; templates tested with Node 20+.
 metadata:
   suite: "scenewright"
-  version: "0.33.2"
+  version: "0.35.1"
 ---
 
 # scenewright-animation — rigging, clips, runtime motion, secondary motion
@@ -116,6 +116,7 @@ continuous cloth flutter layer driven by cloth speed.
 | Sounds from events, flutter, levels | `references/sound.md` |
 | Metrics, frame sheets, scripted demos, A/B code vs model | `references/verify.md` |
 | Motion styles (action anime, cartoon, heavy, calm diorama), exaggeration, graded hit-stop and time-scale stack, landing tiers, hinge springs, shake, trails, dust, jump feel | `references/game-feel.md` |
+| One specific cheap deformer (a bending page, a waving cloth card): read the index, open only the matching recipe | `references/recipes/README.md` |
 
 ## Common traps
 

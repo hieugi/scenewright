@@ -102,6 +102,15 @@ z = 0. The front photo looks from −Y, so the image's left is −X.
   color.
 - The image-only critic gets reference and 3/4 clay shot side by side: "where do shape, part proportions or missing parts
   differ?". State which parts are guessed (back, base).
+- **See-through check for closed shells** (buildings, vehicles, anything with an inside): orbit the exported GLB in the
+  viewer at many angles, not only the fixed render views, with a bright emissive or a point light **inside** the model so
+  every gap glows. Seams between walls and roofs and between roof slopes must be closed: hide roof cells by their full
+  footprint, not by their centre (a centre test leaves a ragged edge along the valley), and raise wall tops to meet a
+  curved roof. *Why:* in demo 10 the fixed Cycles views looked closed, but the user saw into the house as soon as they
+  orbited it in Three.js.
+- **One picture is not a spec:** with a single 3/4 view (no orthographic views, so no IoU gate), list which faces are
+  guessed and estimate scale from a known feature (a door ~2.0–2.6 m); report the size error per axis
+  (`manifest.json`). Demo 10: width and height within 5 %, depth 14 % off (the back was a guess).
 
 ## 7. Measured results (first trial)
 

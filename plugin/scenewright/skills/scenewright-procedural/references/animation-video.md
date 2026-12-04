@@ -11,6 +11,7 @@ Contents
 4. Frame-by-frame video export
 5. Audio for video
 6. Verification frames for the critic
+7. Ambient particles that stay in view (leaves, petals, snow, embers)
 
 ## 1. Principle
 
@@ -138,3 +139,17 @@ Reuse the export mechanism:
 - **Motion sequences are required:** 6–8 frames 0.1–0.25 s apart (`renderAt(t)`, fixed step), tiled into a grid, 2–3 sequences. Stills hide breathing, sparkling grain, LOD popping and camera shake.
 - Machine check: render **the same camera pose** at two nearby `t` and diff pixels. Static parts (sky, cirrus) should barely change; a large difference means flicker or breathing.
 - The critic is a subagent that **receives only images**. Ask it to read each grid as a film clip and list motion faults by severity (major, moderate, minor).
+
+## 7. Ambient particles that stay in view (leaves, petals, snow, embers)
+
+- **Respawn inside the camera's view cone, not around the camera.** Pick the new position in the frustum between a near
+  and far distance (random direction inside the field of view, random depth with density ∝ depth² so the screen fill is
+  even), above the top edge for falling things. Spawning in a sphere around the camera puts most particles behind or
+  beside it: half the budget is never seen. Wrap particles that leave the volume back to the opposite side.
+- A budget of 100–200 instanced quads then reads as a full flurry; count only what is on screen.
+- **Tumbling leaves** turn about two axes at different rates and lean their face into the fall and back (a slow sine on
+  the tilt), drifting sideways with the lean; a flat spin about one axis looks like a coin.
+- Stateless per particle when possible: position from `fract(t·rate + seed)` in the vertex shader (no CPU update), as in
+  `recipes/stateless-vortex-particles.md`. Keep a CPU pool when particles must react (wind gusts, the player).
+- Rain and splashes: `lighting-post.md` §12. Falling paper or card pieces: `scenewright-materials` `families-paper.md` §5.
+

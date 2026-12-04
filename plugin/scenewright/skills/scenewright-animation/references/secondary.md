@@ -8,6 +8,7 @@ Contents
 3. Colliders from the skeleton
 4. Budget
 5. Body settle and hanging props
+6. Cheaper than Verlet: shape springs and height-field cloth
 
 ## 1. Spring chains (hair, tail, ears, antennae)
 
@@ -61,3 +62,15 @@ Two cheap springs that make any controlled character feel alive (papertrails, MI
   it swings when the carrier starts, stops and turns.
 - Sub-step every spring at **120 Hz** so the motion is the same at any frame rate. Amplitudes follow the motion style:
   calm diorama values above; action styles ×2–3.
+
+## 6. Cheaper than Verlet: shape springs and height-field cloth
+
+Verlet strips (§2) are right when cloth hangs, collides with a body and changes shape freely. Two cheaper models cover
+common cases where it does not:
+- **A page, card or flap that bends as a whole:** drive two or three scalars (bend, twist) with damped springs and map
+  them to vertex positions with a fixed shape function. No constraints, no instability, analytic normals are possible:
+  `recipes/page-bend.md`.
+- **A flat cloth panel that ripples in place** (banner, card, curtain seen from the front): a height field on a grid
+  stepped by the wave equation, forced by wind and the pointer: `recipes/wave-equation-cloth-card.md`.
+- Both run in a fixed sub-step like the springs above. Index: `recipes/README.md`.
+

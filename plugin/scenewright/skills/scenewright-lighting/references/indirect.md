@@ -16,6 +16,7 @@ Contents
 7. AO
 8. Baking light for static scenes
 9. Checks
+10. Studio environment as a data texture (no meshes)
 
 ---
 
@@ -135,3 +136,21 @@ On a clay render (`verify.md`):
 - Under the table, narrow gaps and object undersides are **darker** than open surfaces; if they are as bright, env or
   hemisphere is leaking in and AO is missing.
 - Bounce carries the bounce surface's colour (wooden floor → warm ceiling), not oversaturated.
+
+## 10. Studio environment as a data texture (no meshes)
+
+`envFromPanels` (§4) places emissive meshes and renders them. For a small product, UI object or glass piece a cheaper and
+fully controlled variant is to **write the equirect image directly**: a `Float32Array` of about 512×256 RGB, wrapped in a
+`DataTexture` (`FloatType` or `HalfFloatType`, `EquirectangularReflectionMapping`), then `PMREMGenerator.fromEquirectangular`.
+- Each softbox is an **ellipse** in (longitude, latitude): `k = 1 − smoothstep(0.8, 1, length((Δlon/rx, Δlat/ry)))`. A
+  product of two 1D falloffs makes rectangles whose corners show as sharp marks in round, glossy objects.
+- Intensities in HDR: a backdrop around 0.05–0.2 and softboxes 6–70× brighter, so highlights clip into tone mapping like a
+  real studio and reflections read as crisp shapes, not grey smears.
+- **A softbox behind the subject** (opposite the camera's longitude) draws the rim on glass and chrome, separating it
+  from a dark background.
+- Generate once at load (well under 50 ms for 512×256 on a laptop CPU); keep the generator a pure function so context
+  restore can rebuild it (`scenewright-director` `runtime.md` "Page lifecycle").
+- **Resize by moving the camera, not by scaling the mesh**, when the object uses transmission or thickness: scaling changes
+  the optical thickness and the glass turns clearer or darker as the window resizes.
+- This is a presentation environment: evaluation still uses the standard rigs (`rigs.md` §6).
+

@@ -19,6 +19,7 @@ Contents
 11. Spreading heavy work over frames
 12. Big static worlds: tiles, super-tiles, streaming without hitches
 13. Instance pools and dithered LOD cross-fades (`templates/pool.js`)
+14. Silent costs and pixel-size bugs (shader backgrounds, components, many canvases)
 
 The light profile (integrated-GPU laptop, WebGL2) is the baseline for §9–13; each item says what changes for showcase.
 
@@ -263,3 +264,32 @@ in frame runs (`scenewright-director` `verify.md` §1), and the complementary di
   from 48–55 to 18–27 draw calls with more kinds on screen.
 - **Hide empty instanced meshes** (`visible = count > 0`): an empty smoke, bat or firefly mesh still costs a draw call
   (spring scenes in demo 09 went from 40–41 to 37–38 calls).
+
+## 14. Silent costs and pixel-size bugs (shader backgrounds, components, many canvases)
+
+Bugs that don't throw and don't show in a single still, found reviewing a large catalogue of shader UI components.
+- **`uResolution` in CSS pixels while `gl_FragCoord` is in buffer pixels.** At DPR 2 the UV runs 0..2: the pattern is
+  half size, the centre of a radial fade moves to a corner. Pass the drawing-buffer size (`renderer.getDrawingBufferSize`,
+  `gl.drawingBufferWidth`), and pass DPR separately for anything sized in CSS pixels (line widths, dot pitch).
+- **Point sizes ignore DPR:** `gl_PointSize` is in buffer pixels; multiply by the pixel ratio or points shrink on
+  high-DPI screens.
+- **Time from frame count** (`t += 1/60`): twice as fast at 120 Hz. Integrate `dt` (`scenewright-director` `runtime.md` "Page
+  lifecycle").
+- **`transparent: true` on every material** (often to get a fade-in): every object is sorted each frame, depth writes
+  are off, overdraw rises. Fade with `opacity` only while fading, then switch back to opaque; or dither.
+- **Several WebGL contexts on one page** (one per card or button): the browser keeps about 16, drops the oldest without
+  warning, and each context holds its own copies of shaders and textures. One renderer, scissored viewports.
+- **Several Three.js versions in one product** (a vendored build next to the npm one): duplicate engine weight and
+  behaviour that differs per scene (colour management changed around r152, lights to physical units around r155). Pin
+  one version and note it in NOTES.
+- **Deprecated colour API:** `renderer.outputEncoding` / `sRGBEncoding` were replaced by `outputColorSpace` /
+  `SRGBColorSpace` and are gone in recent releases; code copied from older examples silently renders with wrong gamma
+  or fails.
+- **Per-cell Canvas 2D drawing** (tens of thousands of `fillRect`/`arc` calls with a new `rgb()` string each): CPU-bound
+  on laptops. A grid of cells is a fragment shader; otherwise batch (`canvas-type.md`).
+- **Effects that never sleep:** a hover toggle or a hero background that renders forever, also off screen; pause and
+  render on demand (`scenewright-director` `runtime.md`).
+- **A governor for full-screen shaders and component canvases** without GPU timers: average frame time over ~1–2 s; above
+  ~23–26 ms lower the pixel ratio by a step (bigger step when far over), below ~14 ms raise slowly; keep a floor around
+  0.55 of the capped DPR, and hysteresis so it does not oscillate. Disable MSAA when the scale drops well below 1.
+

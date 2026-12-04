@@ -9,6 +9,9 @@ Contents
 4. Scattering by density function
 5. Leaves / ribbons built entirely in the vertex shader
 6. Compact instance formats (6b: one material for all props, part id per vertex)
+7. Swept tubes without twist: parallel-transport frames
+8. Polar terrain mesh with log-spaced rings
+9. Recipes for specific shapes
 
 ---
 
@@ -173,3 +176,47 @@ a paint tint and a state (traffic light phase, lit windows, damage).
 
 *Why:* a browser city game case study renders all its props and vehicles (hundreds of types) through one part-id
 material with around two dozen parts, so adding a prop type adds no program and no material switch.
+
+## 7. Swept tubes without twist: parallel-transport frames
+
+A tube, root, cable, rail or branch swept along a curve needs a frame (tangent T, normal N, binormal B) at every ring.
+- **A fixed up vector** (`N = normalize(cross(up, T))`) breaks where the curve turns vertical: the cross product goes to
+  zero, the rings spin half a turn and the tube pinches. **Frenet frames** flip at inflection points.
+- **Parallel transport:** start with any N perpendicular to T₀. For each next point, rotate the previous N by the rotation
+  that takes T_{i−1} to T_i (axis `cross(T_{i−1}, T_i)`, angle `acos(dot)`); if the axis is near zero, keep N. The frame
+  never twists more than the curve itself, so vertical runs and loops stay round.
+
+```js
+function transportFrames(T) {            // T: unit tangents, returns normals
+  const N = [anyPerpendicular(T[0])];
+  for (let i = 1; i < T.length; i++) {
+    const axis = cross(T[i - 1], T[i]), s = length(axis);
+    N.push(s < 1e-6 ? N[i - 1] : rotate(N[i - 1], scale(axis, 1 / s), Math.atan2(s, dot(T[i - 1], T[i]))));
+  }
+  return N;                               // B = cross(T, N)
+}
+```
+- Closed loops: the last frame differs from the first by an angle; spread that angle linearly along the tube.
+- Pair it with a **centripetal Catmull-Rom** curve (alpha 0.5): uniform Catmull-Rom makes loops and cusps at sharp,
+  uneven control points. Three.js: `CatmullRomCurve3(points, false, 'centripetal')`.
+- Cost: build time only. Coverage that follows the tube (moss on top, wear underneath) uses the frame to tell "up" from
+  "side": `scenewright-materials` recipe `moss-on-limbs.md`.
+
+## 8. Polar terrain mesh with log-spaced rings
+
+For terrain seen from one region (a hero landmark, a valley around the player), a grid wastes vertices far away and has
+too few nearby. A polar mesh with **radii growing geometrically**, `r_k = r0 · (r1/r0)^(k/(n−1))`, puts rings at roughly
+constant screen spacing in perspective, so every ring costs about the same number of pixels.
+- Angular segments stay constant (a few hundred); rings 40–60 cover from a few metres to kilometres with ~30–50 k
+  vertices, one draw call, no LOD system.
+- The height function is analytic (flat core where the action is, a smoothstep into hills, ridged multifractal with
+  amplitude growing with distance) so it can be evaluated again for placement and collision.
+- Colour by slope and height in the shader; snow bands with a noisy threshold.
+- Limits: the camera must stay near the centre (walking far shows the coarse outer rings); combine with a far skirt or fog.
+  For worlds the player crosses, use chunks (`perf.md`, `wfc.md`).
+
+## 9. Recipes for specific shapes
+
+Object-specific shapes are recipes (`recipes/README.md`), for example `recipes/asian-curved-roof.md` (curved roof with
+uplift only at the corners) and `recipes/fur-parting.md` (instanced fur or moss blades parted by the pointer).
+

@@ -17,6 +17,7 @@ Contents
 10. Verifying many variants
 11. Reveal on approach instead of popping in
 12. Look blending between biomes and day/night
+13. Build-up and scan reveals for a fixed scene
 
 ## 1. The approved version is one point in parameter space
 
@@ -169,3 +170,20 @@ When a world has regions with their own look (desert, snow, forest; districts of
 - **Past four biomes** pack weights into a second texture and normalise over all of them in the ground shader; keep the
   "must not border" rule as a list per biome (rainforest–snow, spring–desert, pine–desert in demo 09), each resolved
   with a buffer biome and counted in `__check()`.
+
+## 13. Build-up and scan reveals for a fixed scene
+
+§11 is for streamed worlds. A fixed scene (a landmark, a product, an intro) can show itself being made instead:
+- **Construction by a clipping plane.** One `THREE.Plane` (normal pointing down, constant rising over time) shared by the
+  `clippingPlanes` of **every** material of the object, `renderer.localClippingEnabled = true`. The object grows from the
+  ground up; cut faces are open, so put an emissive or darker band just under the cut (`smoothstep` on world height in a
+  shader patch) and, for buildings, show scaffolding that is removed above the cut. Shadows: give the depth material the
+  same plane, or the shadow shows the finished object.
+- **Scan pulse.** Discard fragments outside a sphere whose radius grows over time; make the front wavy with two slow
+  sines on angle, and draw a thin bright rim (`1 − smoothstep(0, w, abs(d))`) at the front. Run a wireframe or point
+  version slightly ahead and the solid surfaces a short lag behind, so the eye reads "scanned, then filled in".
+- Both are functions of `t` (`?t=` and `__renderAt` work), both end in the exact approved scene (assert in `__check()`
+  that the reveal parameter reached its end and no material still clips).
+- Cost: clipping is per fragment and nearly free; discard disables early depth tests on some GPUs, so switch the scan
+  shader variant off once the reveal has finished.
+

@@ -11,6 +11,7 @@ Contents
 6. Shadows of transparent objects (with `scenewright-lighting`)
 7. Traps
 8. Verification
+9. Stylized glass with dispersion (cheap screen-space)
 
 ---
 
@@ -137,3 +138,10 @@ In the lookdev room (`lookdev.md`): close-ups from 3 angles under all 3 rigs, **
 the grid floor shows refraction bending the lines. Ask the critic: are lights reflected down the body with edges brighter
 than the middle; is the background bent; is the liquid darker where thick, lighter at the edges, with a meniscus; is the
 shadow tinted with a bright spot; does the label read as paper?
+
+## 9. Stylized glass with dispersion (cheap screen-space)
+
+For stylized or UI glass (beads, pills, floating shapes), not realistic glass (§7 still applies there): sample the
+background render target per colour channel through `refract` with slightly different IORs. Recipe:
+`recipes/stylized-dispersion-glass.md`.
+

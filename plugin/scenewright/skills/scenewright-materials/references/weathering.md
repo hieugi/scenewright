@@ -13,6 +13,7 @@ Contents
 8. Moss, lichen, mould
 9. Fading, sun bleaching, yellowing
 10. Layer order and one `wear` parameter
+11. Coverage edges and haze; recipes
 
 CPU functions: `templates/matcore.js` (`damageMasks`, `convexity`, `cavity`). GLSL: `templates/pbr-bake.js`.
 
@@ -150,3 +151,16 @@ looks fake.
 
 Expose **one `wear` 0..1** for the chain: `0` new, `0.3` in use, `0.7` old, `1` abandoned. Every layer's thresholds shift
 with it, so one slider ages the whole material consistently. The reusable API takes `wear` (`SKILL.md` step 7).
+
+## 11. Coverage edges and haze; recipes
+
+- **A thin dark band where a coverage layer ends** (moss, lichen, snow, dust on a surface): `smoothstep(0, a, cover) ·
+  (1 − smoothstep(a, b, cover))` darkens the base just outside the layer. It reads as the contact shadow of a layer with
+  thickness; without it moss looks painted on.
+- **Coverage by direction is not only `normal.y`:** on steep or vertical parts use "facing the main light" or a tilted up
+  vector, so moss and dust do not vanish on every trunk and wall. Break the edge with world-space noise at three scales
+  (frayed edge, tongues running down, bare patches).
+- **Haze that lifts only the lit areas:** blend distant colour toward the fog colour with a weight scaled by the pixel's
+  brightness, so shadows keep depth instead of turning into flat grey (a pure `mix(c, fog, f)` raises the black floor).
+- Moss growing on swept roots and limbs, displaced, with the parallel-transport frame: `recipes/moss-on-limbs.md`.
+

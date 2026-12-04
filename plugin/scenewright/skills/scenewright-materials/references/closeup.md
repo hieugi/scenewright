@@ -11,6 +11,9 @@ Contents
 6. Verification
 7. Periodic patterns at every distance: analytic box filter
 8. Fake depth behind glass: interior mapping
+9. Bump without UVs or tangents: the surface gradient
+10. Hashes that hold on every GPU
+11. Recipes for close-up surfaces
 
 ---
 
@@ -118,3 +121,40 @@ mapping** ray-traces a box room inside the shader, without geometry or UVs (Van 
   light profile OK when windows cover a modest share of the screen, otherwise only within a few hundred metres.
 *Why:* the browser city game case study uses it on every building; parallax inside windows is the cheapest strong
 "real city" cue, and a code-drawn atlas keeps it within the code-only rule (`approach.md` §1).
+
+## 9. Bump without UVs or tangents: the surface gradient
+
+Procedural surfaces in world or object space (bark, stone, plaster on a generated mesh) often have no usable UVs or
+tangents. Perturb the normal from the screen-space derivatives of position and height instead (the surface-gradient
+method):
+
+```glsl
+vec3 bumpNormal(vec3 p, vec3 n, float h) {     // p: view or world position, h: height at this pixel
+  vec3 dpx = dFdx(p), dpy = dFdy(p);
+  float dhx = dFdx(h), dhy = dFdy(h);
+  vec3 r1 = cross(dpy, n), r2 = cross(n, dpx);
+  float det = dot(dpx, r1);
+  vec3 grad = sign(det) * (dhx * r1 + dhy * r2);
+  return normalize(abs(det) * n - grad);
+}
+```
+- Works on any mesh, any mapping, mirrored or not; one height evaluation per pixel.
+- The derivatives are per 2×2 pixel block, so the bump is as sharp as the pixel grid, not finer: give `h` an analytic
+  detail layer that fades by pixel footprint (§2), and don't feed it a magnified texture (§2, the warning above).
+- Anisotropic domains give bark and wood their direction: evaluate the height at `(u·7, v·0.6)`-style stretched
+  coordinates along the growth axis, warp it, then use a ridged profile for furrows.
+
+## 10. Hashes that hold on every GPU
+
+- **Avoid `fract(sin(x)·43758.5)`.** On mediump or some mobile and integrated GPUs, `sin` of large arguments loses
+  precision: the noise turns into visible stripes or blocks. Use an integer or multiply-and-fract hash without `sin`
+  (for example the PCG or `fract(p·vec3(.1031, .1030, .0973))` family, mixed with dot products).
+- **Grain from pixel position:** hash `mod(gl_FragCoord.xy, 512.0)` rather than the raw coordinate, so large screens and
+  long-running time offsets don't exceed float precision and band.
+- Time in hashes: wrap it (`mod(t, 1000.0)`), or a page left open for hours drifts into banding.
+
+## 11. Recipes for close-up surfaces
+
+Brushed-metal streaks on a code-drawn sphere or knob: `recipes/brushed-anisotropic-fake.md`. Index:
+`recipes/README.md`.
+

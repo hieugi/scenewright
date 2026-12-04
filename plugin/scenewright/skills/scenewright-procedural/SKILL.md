@@ -5,7 +5,7 @@ license: MIT
 compatibility: Claude Code or any Agent Skills client. Output runs in a modern browser (Canvas 2D, WebGL2, WebGPU, Web Audio). Templates are plain ES modules, tested with Node 20+; ffmpeg optional for video.
 metadata:
   suite: "scenewright"
-  version: "0.33.2"
+  version: "0.35.1"
 ---
 
 # scenewright-procedural: content generated in code, minimal assets
@@ -218,6 +218,8 @@ audio are outside this skill; their sources, licences and attribution belong to 
 | `references/variants.md` | Variants and toggles on approved content: axes + `combine`, derived parameters, hidden things off, transitions, events, overlays, toggle UI, verifying variants, reveal on approach (§11), look blending by region (§12) |
 | `references/threejs.md` | Three.js: when to use, packaging, builder + merge, PBR bake, shader patches, instancing, skeletons, performance |
 | `references/characters.md` | Characters: 2D Canvas skeletons and cycles driven by distance walked, IK, sprite atlas, seeded generation, 3D parts and skinning, lifelike motion, flat cards in 3D, card puppets, crowds |
+| `references/canvas-type.md` | Canvas 2D and type: text along a path, glyph caching, text to points and dust, point-cloud morphs, glyph atlas, 2D particles (curl field, mask-edge emitters, batched strokes), baked glow with dirty rects |
+| `references/recipes/README.md` | Building one specific object or effect (curved roof, CRT screen, pixel-art dither, light beam, lightning, neon sign, ripple water...): read the index, open only the matching recipe |
 | `templates/procgen-core.js` | RNG, hash, noise, fbm, basic DSP, WAV export; runs in browser and Node |
 | `templates/wfc.js` | Chunked WFC for endless tile worlds (adapted from papertrails, MIT); tested in `tests/wfc.test.mjs` |
 | `templates/pool.js` | Instance pool logic (buckets, view wedge, shadow-caster prefix, LOD weight with hysteresis); tested |

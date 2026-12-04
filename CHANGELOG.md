@@ -4,6 +4,23 @@ What changed in each version of the `scenewright` skills, why, and which demo it
 plugin (`plugin/scenewright/.claude-plugin/plugin.json`). The review rounds of a demo are in its own `CHANGELOG.md`.
 "Laptop" means an integrated-GPU laptop. Skill files are cited as `file.md §N`.
 
+## v0.35.1
+
+### Demos
+- **10 Painted cottage**: built by a Blender script from one picture (scored 7/10). The model is built locally.
+
+### Added
+- A see-through check for closed shells, and size error per axis when there is a single picture (models
+  `blender-modeling.md` §6).
+
+## v0.34.0
+
+### Added
+- **The recipe layer**: one file of at most 80 lines per object or effect, read only when it is asked for, so formulas
+  for single objects do not swell the skills. The first 21 recipes.
+- Canvas 2D and type (procedural `canvas-type.md`).
+- An audit of what the repository publishes, run in CI.
+
 ## v0.33.2
 
 ### Demos

@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Painted cottage — demo 10</title>
+<style>
+  :root { --ink: #f3ead8; --panel: rgba(12, 16, 30, 0.72); --line: rgba(255, 255, 255, 0.14); --accent: #f0a050; }
+  html, body { margin: 0; height: 100%; background: #0b1020; color: var(--ink); font: 13px/1.4 system-ui, sans-serif; overflow: hidden; }
+  canvas { display: block; }
+  #hud { position: fixed; top: 10px; left: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+         padding: 8px 10px; font-variant-numeric: tabular-nums; white-space: pre; pointer-events: none; }
+  #ctl { position: fixed; top: 10px; right: 10px; display: flex; flex-wrap: wrap; gap: 6px; max-width: 60vw; justify-content: flex-end; }
+  #ctl button { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px;
+                font: inherit; cursor: pointer; }
+  #ctl button.on { border-color: var(--accent); color: var(--accent); }
+  #msg { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; font-size: 15px; }
+  #help { position: fixed; bottom: 10px; left: 10px; opacity: 0.7; }
+</style>
+</head>
+<body>
+<div id="hud">loading…</div>
+<div id="ctl">
+  <button data-light="dusk" class="on">Dusk</button>
+  <button data-light="night">Night</button>
+  <button data-light="day">Day</button>
+  <button id="clay">Clay</button>
+  <button id="shadow" class="on">Shadows</button>
+  <button id="spin">Spin</button>
+</div>
+<div id="msg">Loading the model…</div>
+<div id="help">Drag: orbit · Wheel: zoom · Right drag: pan · Params: ?clay=1 &nbsp;?light=night &nbsp;?shadow=0</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { loadModel, fitModel } from './js/model-fit.js';
+
+const Q = new URLSearchParams(location.search);
+const hud = document.getElementById('hud'), msg = document.getElementById('msg');
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.NeutralToneMapping;       // keeps the painted hues (ACES pulls the orange toward pale yellow)
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.3, 400);
+camera.position.set(-3.5, 12.5, 21);                     // a high 3/4 view like the reference
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(1.0, 3.6, 0.6); controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI * 0.49; controls.minDistance = 3; controls.maxDistance = 60;
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+// ground + a dark grass ring (drawn in code)
+const ground = new THREE.Mesh(new THREE.CircleGeometry(60, 64), new THREE.MeshStandardMaterial({ color: 0x6b4a2c, roughness: 1 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+const grass = new THREE.Mesh(new THREE.RingGeometry(14, 60, 64), new THREE.MeshStandardMaterial({ color: 0x2b3a1e, roughness: 1 }));
+grass.rotation.x = -Math.PI / 2; grass.position.y = 0.01; grass.receiveShadow = true; scene.add(grass);
+
+const hemi = new THREE.HemisphereLight(0x8aa0ff, 0x3a2a1a, 1);
+const sun = new THREE.DirectionalLight(0xffc28a, 3);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 70 });
+sun.shadow.camera.updateProjectionMatrix();
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
+scene.add(hemi, sun, sun.target);
+
+// light: sun direction (front-left, as in the reference), colour, intensity, sky
+const LIGHTS = {
+  dusk:  { dir: [-1.0, 0.75, 0.35], sun: 0xffb070, sunI: 2.8, sky: 0x5a70c8, gnd: 0x3a2614, hemiI: 0.5, bg: 0x101830, env: 0.15, exp: 0.85 },
+  night: { dir: [-1.0, 0.8, 0.3], sun: 0xff9a50, sunI: 0.9, sky: 0x2a3c90, gnd: 0x1a120a, hemiI: 0.3, bg: 0x060a18, env: 0.05, exp: 0.8 },
+  day:   { dir: [-0.8, 1.4, 0.5], sun: 0xfff1dc, sunI: 3.0, sky: 0xbcd4ff, gnd: 0x6a5238, hemiI: 0.6, bg: 0x86a8d8, env: 0.25, exp: 0.85 },
+};
+let model = null, lightName = Q.get('light') in LIGHTS ? Q.get('light') : 'dusk';
+function applyLight(name) {
+  const L = LIGHTS[name]; lightName = name;
+  for (const k of ['sunI', 'hemiI', 'env', 'exp']) if (Q.has(k)) L[k] = +Q.get(k);   // tweak from the URL
+  sun.position.set(...L.dir).normalize().multiplyScalar(35).add(new THREE.Vector3(1, 0, 0)); sun.target.position.set(1, 3, 0);
+  sun.color.setHex(L.sun); sun.intensity = L.sunI;
+  hemi.color.setHex(L.sky); hemi.groundColor.setHex(L.gnd); hemi.intensity = L.hemiI;
+  scene.background = new THREE.Color(L.bg); scene.fog = new THREE.Fog(L.bg, 35, 90);
+  renderer.toneMappingExposure = L.exp;
+  if (model) model.traverse((o) => { if (o.isMesh && o.material.envMapIntensity != null) o.material.envMapIntensity = L.env; });
+  document.querySelectorAll('[data-light]').forEach((b) => b.classList.toggle('on', b.dataset.light === name));
+}
+document.querySelectorAll('[data-light]').forEach((b) => b.onclick = () => applyLight(b.dataset.light));
+
+// clay: swap the materials to judge the shapes
+const clayMat = new THREE.MeshStandardMaterial({ color: 0xb8b4ac, roughness: 0.85 });
+let clay = Q.get('clay') === '1';
+function applyClay() {
+  if (model) model.traverse((o) => { if (o.isMesh) o.material = clay ? clayMat : o.userData.mat; });
+  document.getElementById('clay').classList.toggle('on', clay);
+}
+document.getElementById('clay').onclick = () => { clay = !clay; applyClay(); };
+let shadows = Q.get('shadow') !== '0';
+function applyShadow() { sun.castShadow = shadows; document.getElementById('shadow').classList.toggle('on', shadows); }
+document.getElementById('shadow').onclick = () => { shadows = !shadows; applyShadow(); };
+let spin = false;
+document.getElementById('spin').onclick = (e) => { spin = !spin; controls.autoRotate = spin; e.target.classList.toggle('on', spin); };
+
+applyLight(lightName); applyShadow();
+
+const t0 = performance.now(); let loadMs = 0;
+try {
+  const gltf = await loadModel(THREE, 'assets/house/house_orange.glb', { GLTFLoader,
+    onProgress: (e) => { if (e.total) msg.textContent = `Loading the model… ${Math.round(e.loaded / e.total * 100)}%`; } });
+  model = fitModel(THREE, gltf.scene, { on: [0, 0, 0] });
+  model.traverse((o) => { if (o.isMesh) o.userData.mat = o.material; });
+  scene.add(model);
+  renderer.compile(scene, camera);
+  loadMs = performance.now() - t0;
+  msg.textContent = '';
+  applyLight(lightName); applyClay();
+} catch (err) {
+  console.error(err);
+  msg.innerHTML = '<div style="max-width:640px;margin:0 16px;padding:14px 18px;line-height:1.5;background:rgba(11,16,32,.85);border-radius:8px">The model <code>assets/house/house_orange.glb</code> is missing ' +
+    '(it is not in the repo: its design follows a reference picture of unknown source), or the page was opened from file://. ' +
+    'Build it once with Blender, then open the page over HTTP: ' +
+    '<code>blender -b --factory-startup --disable-autoexec -P tools/build_house_orange.py -- assets/house</code>. ' +
+    '<a style="pointer-events:auto;color:var(--accent)" href="https://github.com/hieugi/scenewright/tree/main/demos/10-painted-house#model" target="_blank" rel="noopener">How to build it</a>.</div>';
+}
+
+// HUD: fps (1 s average), slowest frame, draw calls, triangles
+let frames = 0, acc = 0, worst = 0, last = performance.now(), fps = 0, worstShown = 0;
+function frame(now) {
+  const dt = now - last; last = now; frames++; acc += dt; worst = Math.max(worst, dt);
+  if (acc >= 1000) { fps = frames * 1000 / acc; worstShown = worst; frames = 0; acc = 0; worst = 0; }
+  controls.update();
+  renderer.render(scene, camera);
+  const i = renderer.info.render;
+  hud.textContent = `fps ${fps.toFixed(0)}   slowest frame ${worstShown.toFixed(1)} ms\n` +
+    `draw calls ${i.calls}   triangles ${i.triangles.toLocaleString('en')}\n` +
+    `load ${(loadMs / 1000).toFixed(1)} s   ${renderer.domElement.width}×${renderer.domElement.height}   light: ${lightName}`;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.__check = () => ({ fps, worstMs: worstShown, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, loadMs, light: lightName, clay });
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>

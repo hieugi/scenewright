@@ -15,6 +15,7 @@ Contents
 6. Reference budget for integrated GPUs
 7. Look-preserving optimization: the A/B procedure
 8. Depth cues you must not sacrifice
+9. Marching displaced surfaces: step scale, misses, early-out
 
 **Read §7 and §8 before optimizing anything.** One round went from 12 to 50 fps by following §3 and was rated "only fps
 is better": 2D-looking clouds, polygon ground, half the contrast, flicker from tier switches.
@@ -204,3 +205,22 @@ These are what the eye uses to read volume and distance. Without them the scene 
 **Whole frame:**
 - Keep the contrast range (bright sky near the sun, dark shadowed ground); do not lift blacks or crush highlights.
 - Clear near / mid / far layering: big dense near clouds, small faint far ones, hazy horizon.
+
+## 9. Marching displaced surfaces: step scale, misses, early-out
+
+For solid SDF objects (a liquid blob, a displaced sphere, a logo in metal) rather than volumes.
+- **Displacement breaks the distance bound.** `d = sdSphere(p) + noise(p)·a` is no longer a true distance: the gradient
+  can exceed 1 and sphere tracing overshoots into the surface (holes, shimmering bands). Scale each step by ~0.6–0.8
+  (`t += d·0.7`), or divide by the bound on the displacement's slope (`d / (1 + a·freq)`).
+- **Running out of steps is not a hit.** Accept a hit only when `d < ε·t`; a ray that used all its steps near a grazing
+  silhouette must be treated as a miss (or shaded with the background blended by how close it came). Counting
+  "out of steps while still inside the far distance" as a hit gives a speckled rim.
+- **Early-out before the expensive part.** A shader that computes the whole effect (domain warps, dozens of sparks) for
+  every pixel and multiplies by a coverage mask at the end pays for the empty area too. Test a cheap bound first (the
+  2D SDF of the control, a bounding sphere) and return the background where it is outside.
+- **Analytic environment instead of a cubemap** for a small chrome or liquid object: a sum of lobes `pow(max(dot(r, l),
+  0), n)` plus a soft horizontal band reads as studio lighting, costs a few ALU ops and needs no texture. For a real
+  scene use PMREM (`scenewright-lighting` `indirect.md`).
+- Cost: a displaced, 3-octave surface at 60–70 steps is high on an integrated GPU at full screen; keep it to a small
+  screen area or a half-resolution target, and cap DPR at 1.5 or below.
+

@@ -12,6 +12,7 @@ Contents
 7. Iridescence
 8. Cost and choice by profile
 9. Writing your own shader (WebGPU, custom WebGL)
+10. Recipes for layered and spectral effects
 
 Sample parameters: `templates/physical-values.js` (`clearcoat`, `sheen`, `subsurface`, `anisotropy`, `attenuation`).
 
@@ -124,3 +125,9 @@ WebGPU or hand-written WebGL scenes (render styles: `director/references/runtime
 - **anisotropy:** anisotropic GGX (Burley 2012) with `αx`, `αy` from roughness and anisotropy.
 
 State in NOTES which parts are approximations.
+
+## 10. Recipes for layered and spectral effects
+
+Rainbow bands on liquid metal summed over wavelengths (a field built so bands stay parallel, self-refraction, Cauchy
+offsets): `recipes/liquid-metal-bands.md`. Stylized glass with per-channel refraction: `recipes/stylized-dispersion-glass.md`.
+

@@ -19,6 +19,7 @@ Contents
 10. Tilt-shift: the miniature / diorama lens
 11. Edges for stylized looks: cut edge, depth-silhouette line
 12. Stylized water that is cheap (toon, paper, painted)
+13. Hand-written post filters: downsample, blur, split-tone, fringes; recipes for screen looks
 
 §10–12 come from papertrails (`src/render/post.js`, `water.js`) and papercraft (`references/look.md` §3, §6, §9),
 © 2026 Shikhar, MIT; quoted constants are theirs.
@@ -234,3 +235,33 @@ half-res pass; papercraft lists mirrored reflections at the bank as "the stronge
 - **Petals vs leaves:** a cherry petal is a wide rounded tip with a small notch and a narrow claw, pale with a deeper pink
   base, tumbling on two axes so the paler back flashes; leaves keep a leaf outline. The user read rounded leaf-like
   cards as "leaves, not petals" (demo 09).
+
+## 13. Hand-written post filters: downsample, blur, split-tone, fringes; recipes for screen looks
+
+The order of the chain is `scenewright-lighting` `units-exposure.md` §9. This section is about writing the filters by hand
+(WebGL2, WebGPU, a small `ShaderPass`) without the artefacts that make them look cheap.
+
+- **Downsample with taps at source-texel centres.** A 2× downsample samples at ±¼ of a *destination* texel, which lands on
+  the centres of the four source texels and with linear filtering averages exactly them. Taps one source texel apart skip
+  texels and alias: moire on fine lines and shimmering stripes on thin glowing strokes.
+- **Separable Gaussian with linear taps:** a 9-tap kernel needs only 5 fetches when pairs of taps are merged into one
+  bilinear fetch at the weighted offset (`o = (o₁w₁ + o₂w₂)/(w₁ + w₂)`, weight `w₁ + w₂`). Blur horizontally, then
+  vertically, at half or quarter resolution.
+- **Blur premultiplied, then normalize.** A glow layer with transparent surroundings blurred as straight RGB pulls black
+  into the edges (dark halos). Blur `rgb·a` and `a`, then divide `rgb/a` where needed. Apply contrast or `pow` *after* the
+  blur, not before, or the soft edge turns into a band.
+- **Split-tone by luminance:** tint shadows cool and highlights warm with weights from `smoothstep` on luminance; keep the
+  mid-tones neutral so skin, paper and signage colours stay recognisable. Small amounts (a few percent) read as "graded";
+  large amounts read as a filter.
+- **Chromatic fringes grow with r²** from the screen centre: offset R outward and B inward by `k · r²`. A constant offset
+  looks like a broken monitor, not a lens. Keep it off in UI areas and text.
+- **Contrast around a pivot** in display space (after encoding): `c' = (c − p)·k + p` with p ≈ 0.3 keeps the darks from
+  crushing as fast as a pivot at 0.5 would.
+- Cost: each pass at half resolution is under 0.3 ms on an integrated GPU; the full-resolution passes (final composite)
+  are what to count.
+
+Screen-wide looks and glowing effects that are one specific thing are recipes (`recipes/README.md`): `crt-screen.md`
+(curved tube, phosphor mask, tape glitches), `pixel-art-dither.md` (low-resolution buffer, ordered dither, palette),
+`light-beam-laser.md` (beam core, smoky tail, spokes), `lightning-arc.md`, `ripple-water-reflection.md` (ring ripples
+with a planar mirror camera).
+

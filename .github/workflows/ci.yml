@@ -38,5 +38,8 @@ jobs:
             grep -q "^  version: \"$ver\"" "$f" || { echo "$f: metadata.version must be \"$ver\" (plugin.json)"; exit 1; }
             echo "ok $f"
           done
+      # No local-only file (instructions, internal docs, workspaces, eval inputs) and no personal or machine detail
+      - name: Publication audit
+        run: node scripts/audit-public.mjs --export
       - name: Test templates
         run: node --test "tests/*.test.mjs"
