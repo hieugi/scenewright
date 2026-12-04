@@ -11,7 +11,7 @@ DPR ≤ 1.5: low (well under 1 ms), medium (1–3 ms), high (more; small screen 
 | Recipe | Keywords | What it gives | Cost |
 |---|---|---|---|
 | [brushed-anisotropic-fake](brushed-anisotropic-fake.md) | brushed metal, turned knob, dial, coin, impostor, SDF UI, stretched highlight | Brushed or turned metal on made-up normals by squashing one normal component | low |
-| [liquid-metal-bands](liquid-metal-bands.md) | molten chrome, liquid metal UI, rainbow bands, hero strip, pointer dent, ripple | Parallel spectral contour bands for a small 2D surface (stylized, not physical metal) | high |
+| [liquid-metal-bands](liquid-metal-bands.md) | chrome button, liquid metal UI, molten metal, hero strip, pointer dent, ripple | Chrome as a reflected code-built environment through capsule normals with a slow drift and a pointer dent (stylized 2D, not lit 3D metal) | high |
 | [moss-on-limbs](moss-on-limbs.md) | moss, branch, root, log, trunk, tube, damp edge, drips | Moss cover by facing with a steep-side fallback, torn rim, drips, bald patches, damp band, volume | medium |
 | [satin-weave](satin-weave.md) | satin, silk, ribbon, lining, kimono, glossy fabric, weave | N-end satin tie layout, float bulge, anisotropic shine along the warp | low |
 | [sawn-plank-wood](sawn-plank-wood.md) | plank, floorboard, deck, beam, table top, timber, wood grain, cathedral | Flat-sawn grain from a plane cutting concentric rings, one log cut per plank | low |

@@ -1,61 +1,60 @@
-# Liquid metal bands: parallel spectral contours for a UI or hero surface
+# Liquid metal for a UI surface: a reflected environment through the shape's normals
 
-Read this when: a button, badge, logo plate or hero strip should look like poured chrome with fine rainbow bands that
-flow, dent under the pointer and ripple on click. A **stylized 2D effect for small screen areas**, not physical metal.
-Owner: scenewright-materials. Related: `layered.md` §7 (real thin-film iridescence), `physical-values.md` (real metal F0),
-`closeup.md` §7 (band aliasing); presentation and post: `scenewright-procedural` `references/lighting-post.md`.
+Read this when: a button, badge, logo plate or hero strip should look like polished or poured chrome that flows a
+little, dents under the pointer and ripples on click. A **stylized 2D effect for small screen areas**, not lit 3D metal.
+Owner: scenewright-materials. Related: `physical-values.md` (real metal F0), `closeup.md` §7 (thin lines and aliasing);
+`scenewright-procedural` `references/canvas-type.md` (Canvas 2D buffers).
 
 ## When to use
-Flat UI or a fake-3D panel in a full-screen quad, where the user wants "molten chrome" rather than a lit object. For a
-metal object in a lit 3D scene use metalness 1, measured F0 and an environment (`physical-values.md`, `scenewright-lighting`).
+Flat UI drawn in Canvas 2D or a full-screen quad, where the user wants "chrome" or "liquid metal" rather than a lit
+object. For metal in a lit 3D scene use metalness 1, measured F0 and an environment (`physical-values.md`, `scenewright-lighting`).
 
 ## Principle and why
-- **Build the field so its contour lines are parallel by construction:** `V = (y − valley(x)) · density(x)`. Every
-  contour is the same curve `valley(x)` shifted, so bands never cross or break up the way noise contours do; `density`
-  varying along `x` crowds the bands at one end and opens them at the other, which reads as a curved, reflective sheet.
-- **Self-refraction:** move the sample point along the field gradient and evaluate again, `p' = p + a·∇V/(1+|∇V|)`.
-  Bands fold over each other at steep spots like reflections in a dented surface.
-- **Spectral sum:** evaluate the band profile `M` times with a phase shift growing toward the blue end (dispersion,
-  shorter wavelengths shift more), tint each by a wavelength colour and divide by the summed weights. Edges of each band
-  split into rainbow fringes; the centre stays white. Without the normalisation the result drifts in hue.
-- **Band profile** with a bright plateau and a fast drop (`tone(fract(V·k))`), not a sine: chrome is mostly bright with
-  thin dark reflections.
-- **Pointer and click** move the field (`V −= dent · gauss(p − pointer)`; ripple `V += a·cusp(|p − c| − speed·t)`), never
-  add light on top. A cusp-shaped crest (`exp(−|x|^0.7)`) reads like metal more than a Gaussian.
+- **Chrome is a picture of its surroundings.** It reads as metal only when everything visible is one coherent
+  environment reflected through the surface normals: bright sky above a **sharp dark horizon**, darker ground below,
+  hot highlights, and dark rims where the normal turns away. Curvature squeezes that picture toward the edges.
+- **Why the parallel-contour method failed:** stacked spectral bands `tone(fract(V))` read as op-art or an oil film,
+  and a pointer dent made the bands run along the shape (demo 11: the user said the button "does not look like metal").
+- **Shape:** capsule normals, analytic: closest point on the spine, `n0 = (dx/R, y/R, √(1 − (r/R)²))`.
+- **Liquid:** a small bump height `b` (three slow sines) plus a Gaussian dent at the pointer and a decaying ring on
+  click; tilt the normal by `∇b · n0.z` so the silhouette stays round. Nothing scrolls; the reflection bends.
+- **View:** a mild perspective `v = normalize(x/f, y/f, −1)`, or the reflection is identical along the whole pill.
+- **Environment** (code-built night studio): sky from white at the horizon to slate at the zenith, a narrow warm
+  lantern spot, the ground dark at the line and brightening with a cubic ramp toward a warm floor, near-black behind
+  the viewer (this gives the dark rims, no extra Fresnel term), two hot dots that clip to white. Multiply by a gold
+  tint, soft shoulder above 0.8, then sRGB.
+- **Dispersion** only on the horizon line: shift the R and B thresholds by ±0.6 of the pixel footprint (≤ 1 px colour).
 
 ## Minimal code
-```glsl
-float field(vec2 p){ float valley = 0.22*sin(1.9*p.x + 0.3*t) + 0.08*sin(4.3*p.x - 0.2*t);
-                     return (p.y - valley) * exp(0.45*sin(1.2*p.x + 0.4)); }
-float tone(float x){ x = fract(x); return smoothstep(0.0,0.05,x) * (1.0 - smoothstep(0.62,0.8,x)); } // wide plateau
-vec3 wl(float w){ return clamp(1.0 - 3.0*abs(vec3(w) - vec3(0.12, 0.5, 0.88)), 0.0, 1.0); } // red..blue tents
-vec3 liquidMetal(vec2 p){
-  const float e = 0.002; float v = field(p);
-  vec2 g = vec2(field(p + vec2(e,0)) - v, field(p + vec2(0,e)) - v) / e;  // finite differences, not dFdx
-  v = field(p + 0.08 * g / (1.0 + length(g)));
-  vec3 c = vec3(0); vec3 wsum = vec3(0);
-  for (int i = 0; i < 12; i++){ float w = float(i) / 11.0; vec3 k = wl(w);
-    c += k * tone(v * 2.6 + 0.15 * w * w); wsum += k; }
-  float sky = mix(0.55, 1.0, smoothstep(-1.0, 1.0, p.y));        // brighter above: a reflected sky
-  return mix(vec3(0.03, 0.035, 0.05), vec3(0.97, 0.96, 0.94) * sky, c / wsum);
+```js
+function env(r) {                       // r: reflected ray; returns linear rgb before the tint
+  const H = -0.77;                      // horizon just under the label on a hemicylinder
+  if (r[2] < -0.05) { const k = smooth(-0.05, -0.6, r[2]); return mix(sky(r), [0.02, 0.02, 0.025], k); }
+  let c = r[1] > H ? sky(r) : ground((H - r[1]) / (1 + H));       // ground(s): dark, then s**3 toward warm
+  c = add(c, scale([1, 0.75, 0.45], Math.exp(55 * (dot(r, LANTERN) - 1))));
+  for (const s of HOT) { const d = dot(r, s); if (d > 0.985) c = add(c, Math.exp(600 * (d - 1))); }
+  return c;
 }
+// per pixel of a small buffer: n = capsuleNormal(x, y) tilted by bumpGrad(x, y, t, pointer)
+// v = norm([x / 380, y / 380, -1]); r = sub(v, scale(n, 2 * dot(v, n))); px = shoulder(mul(env(r), GOLD))
+// horizon antialias: footprint = |r.y - r.y(neighbour)|; line = smoothstep over ±footprint / 2
 ```
 
 ## Knobs
-Band frequency 2–4 per screen height reads as chrome; 8 and up turns into op-art stripes. Density swing (the exponent
-amplitude) 0.3–0.6: near 1 one end crowds into stripes. Dark part narrow (a fifth to a third of each band); dispersion
-0.1–0.3 (wider fringes read as coloured stripes); refraction 0.03–0.15; samples 8–24 (fewer = coarser fringes); add a slow fbm
-to `valley` for drift. Tint the dark part slightly cool and the plateau warm for chrome.
+Drift amplitude 0.4–0.8 px (above ~1.5 px the horizon wobbles like a blob); dent ~7 px deep, σ ~15 px; ring 85 px/s,
+life ~1 s. Lantern spot exponent ~55; hot dots 500–650. Gold tint (1, 0.84, 0.61) for a warm page, neutral for steel.
 
 ## Cost
-High per pixel (`M` × field evaluations). Fine for a button or a strip; for a full-screen background halve resolution
-and lower `M`, or measure first. Draw only inside the element (scissor or quad size), not the whole canvas.
+About 4.5 ms per paint of a 200 × 54 buffer on a software-rendered VM; repaint at 15 Hz idle and 30 Hz on hover,
+evaluate the bump gradient every 2 px and interpolate. Upscale the buffer smoothly; never full screen at this cost.
 
 ## Pitfalls
-- Gradient from `dFdx/dFdy` is constant per 2 × 2 pixel quad and shows blocks in the folds: use finite differences.
-- Bands thinner than a pixel alias; lower the band contrast by `fwidth(v · k)` (`closeup.md` §7).
-- Calling it metal in a lit scene: it ignores lights and environment; never mix it with PBR metal in one frame.
+- A fast ground ramp (`s^0.8`) over a thin ground band reads as a flat caramel fill: use a cubic ramp.
+- A broad lantern spot (`exp(26·…)`) smears into an orange stripe along the body.
+- `Math.hypot` and `asin` per pixel doubled the cost; plain `sqrt` and thresholds on `r.y` itself are enough.
+- Per-row gradients instead of per-pixel shading undersample the curvature and stripe (demo 11 round 1).
+- Contour bands of any kind (the old method): they never read as a reflection.
 
 ## How to verify
-Still at 1× and 2× DPR: bands parallel, fringes only at band edges, no blocks; pointer drag dents smoothly; a hidden
-tab or reduced motion stops the flow (`scenewright-director` `references/runtime.md`).
+4× crop at idle and with the pointer on the button: one horizon line, dark rims, hot dots; the dent bends the horizon
+locally and no bands appear. Label legible on top. Reduced motion: no drift, the dent still follows the pointer.

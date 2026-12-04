@@ -48,6 +48,8 @@ Low: a few floor/mod/sin per pixel. Bake to a tile when used on many objects.
 - Weave finer than a pixel aliases into moire; fade the height to its average by footprint (`closeup.md` §7) and keep only
   the anisotropic highlight at distance.
 - Satin without folds looks like plastic sheet: the shine needs curvature (geometry, `scenewright-procedural`).
+- Set the thread size in metres (≈ 1 mm); a sub-pixel weave shows nothing. At 1–3 m the visible cue is the sheen
+  band along the threads that moves with the view, plus thicker thread streaks of ~1 cm (demo 11 lanterns).
 
 ## How to verify
 Close-up tile: tie points scattered, no diagonal; lookdev rig with a strip light: highlight stretches along the warp and

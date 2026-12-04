@@ -55,6 +55,8 @@
 - Acceptance checks for the loop (each one a named `__check()` invariant, range or gate; `autopilot.md` §2):
   - [ ] <e.g. `lampsOffRoad = 0` (lamps only on road verges)>
   - [ ] <e.g. `sheepAtNight = 0`>
+  - [ ] <movable camera: `screenLockedObjects = 0` (`scripts/screen-lock.mjs`, `verify.md` §12)>
+  - [ ] <each place, sign or event named above: `<thing>InView = true` in at least one view>
 - [ ] No page errors in a long run of 60–120 s
 - [ ] Speed target met on the reference device (the user measures with the HUD)
 - [ ] Clay render shows no lighting or shadow bugs (3D scenes)

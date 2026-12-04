@@ -65,6 +65,15 @@ lamps off the road, folded pieces not flat, the hero showing one face, far flick
 every step); critics looking at stills caught almost none of them. The rest were taste (mood, density, speed) and could
 only be asked up front or judged at the end.
 
+- **A written module contract** when several builders work at once (one per owner on disjoint files): one WebGL
+  context; the `ctx` object every module receives (renderer, scene, camera, rng, quality, events, pointer, layout);
+  layout anchors one module fills for the others (boxes of the hero building, eave lines, lantern pivots); event names;
+  the `__check()` keys each module reports; the module API (`create`, `update(dt, t)`, `check`, `dispose`); a port per
+  builder for its own captures. Builders write requests to each other in their notes; the lead relays them.
+  *Why:* in demo 11 five builders had eleven modules running together after 36 minutes, and the contract's layout
+  mistake (a place behind the camera's orbit) was the one defect that nobody owned: review the contract's camera reach
+  before round 1.
+
 ## 3. One round
 
 Same in both modes. The lead session runs it; the builder is a subagent.
@@ -103,6 +112,16 @@ Record the round and let the script decide (`scripts/loop.mjs`, §5), so the rul
 Never loop "until the critics can't tell it from the reference": against a reference made with drawn assets the demo-09
 day score stayed at 3/10 for three rounds. Deliver the **best** round, not necessarily the last.
 
+- **Trust the blind regression judge over non-blind critics.** Critics who see "before" and "after" side by side
+  tend to call the newer one better; the blind judge per main view does not know which is newer. When the judge
+  rejects the hero view, answer with a **partial revert of the regressed owner's files** (the module whose change caused
+  it), not a revert of the whole round, and keep the rest. *Why:* in demo 11 round 3 every critic said "better" while the
+  judge preferred round 2 on the quay view (doubled rain read as a white curtain, capped reflections as smudges); the
+  partial revert of the water and rain modules in round 4 beat both rounds 2 and 3.
+- Low-severity defects can survive every round, because each round fixes the most severe first. When the same minor
+  flag comes back two rounds running, list it once more with a cheap fix or a check instead of dropping it (demo 11:
+  "stuck-on corner leaves" at severity 3, twice, was a real bug).
+
 ## 5. State on disk
 
 Rounds must survive a context reset or a new session, so nothing lives only in the conversation:
@@ -138,6 +157,12 @@ Say this list every hand-over; it is where the user's attention is worth the mos
 - **Taste and mood**: whether "mysterious" or "calm" landed; the critics only compare against the target.
 - **Anything not written as a check.** A new kind of bug gets a new acceptance check after the user names it.
 
+- **After hand-over, expect notes on what stills cannot show.** In demo 11 the user found, after five passed rounds: a
+  place in the brief the camera could never reach, a foreground layer glued to the screen, a button that looked wrong
+  only on hover, a light band with no visible source, painted details that glowed, and diacritics split off by a font
+  without the glyphs. Each is a check in `verify.md` §12; add the matching rows to the acceptance checks before round 1
+  whenever the scene has the feature.
+
 ## 8. Mechanics in Claude Code
 
 - The **lead session** owns the loop: in several harnesses a subagent cannot spawn subagents, so a builder cannot run
@@ -148,4 +173,8 @@ Say this list every hand-over; it is where the user's attention is worth the mos
   rule in another form. Don't rely on a feature only one harness has.
 - No parallel heavy captures, no loop without a cap: a cap on rounds is not a cap on time, so budget both
   (`verify.md` §3).
-- Stop only processes you started, by PID. `pkill -f` on a browser name also hits the user's other sessions and your shell.
+- **Background work dies with the lead session.** Captures, servers and subagents started in the background were killed
+  twice in demo 11 when the lead session ended between turns. Run heavy captures detached (`setsid nohup <script> &
+  disown`, the script writing a DONE file and a log), wait for the DONE file in the foreground, and keep the lead's turn
+  alive until the round is decided. Stop only processes
+  you started, by PID: `pkill -f` also hits other sessions' browsers and your own shell.

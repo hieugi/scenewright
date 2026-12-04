@@ -8,6 +8,7 @@ Contents
 3. Real scale and texel density
 4. Budget per profile
 5. Materials of a loaded model
+6. Painted details are lit, only light sources glow
 
 ---
 
@@ -93,3 +94,12 @@ label regions, never supply colour.
 Leave the source file alone: patch with `onBeforeCompile` (`bake-and-shade.md` §4) or set `MeshPhysicalMaterial`
 parameters at load, and record the changes in NOTES. Loading, placing and lighting the model: `scenewright-models`
 `integrate.md`.
+
+## 6. Painted details are lit, only light sources glow
+
+- Paint, decals and printed signs (boat eyes, a painted shop name, a poster) use **lit** materials with no emission:
+  they darken with their surface at night and only catch the light that reaches them.
+- Only real light sources may be unlit or emissive: lanterns, lit windows, screens, neon, lamps, fire.
+- *Why:* in demo 11 the bow eyes were drawn with an unlit material and glowed on dark hulls; the user spotted it at once.
+- Check: `selfLitDecals = 0` in the page's `__check()` (meshes that are not sources but use an unlit material or
+  emissive above ~0.05).

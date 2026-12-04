@@ -5,7 +5,7 @@ license: MIT
 compatibility: Claude Code or any Agent Skills client. Pages run in a modern browser (WebGL2/WebGPU). Test scripts need Node 20+; capture tools need playwright-core and a Chromium (env TB_PLAYWRIGHT_DIR, TB_CHROME).
 metadata:
   suite: "scenewright"
-  version: "0.35.1"
+  version: "0.36.1"
 ---
 
 # scenewright-director: coordinating the `scenewright` skills
@@ -136,6 +136,7 @@ After each layer, re-capture the same fixed poses to compare (`references/verify
 | Light and shadows | Clay render from 3–4 angles; `__check().light` | `shot.sh --query=clay=1` |
 | Materials | Close-ups at 3–4 zoom levels; the `scenewright-materials` lookdev room | `shot.sh`, `sheet.mjs` |
 | Motion, flicker | Consecutive frames; per-pixel variation | `flicker.mjs`, `sheet.mjs` |
+| Screen-locked content | Two camera poses; nothing but declared camera followers keeps its screen place | `screen-lock.mjs`, `references/verify.md` §12 |
 | Look kept after optimising or fixing | Same `t`, same pose as the baseline | `compare-look.mjs` |
 | Overlaps, camera | `?check=1`, `?fuzz=1` | `__check()` |
 | Audio | Record per button; peak, length, loop seams | `record-sfx.mjs` |

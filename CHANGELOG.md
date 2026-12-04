@@ -4,6 +4,27 @@ What changed in each version of the `scenewright` skills, why, and which demo it
 plugin (`plugin/scenewright/.claude-plugin/plugin.json`). The review rounds of a demo are in its own `CHANGELOG.md`.
 "Laptop" means an integrated-GPU laptop. Skill files are cited as `file.md §N`.
 
+## v0.36.1
+
+### Fixed
+- The cut-out of a floating hull is its waterline, checked by the pixels it changes. In demo 11 the first fix never
+  switched on while its check stayed green.
+
+## v0.36.0
+
+### Demos
+- **11 Rain and lanterns**: a riverside town on a rainy night, built by five autopilot rounds without user notes, then
+  four manual rounds.
+
+### Added
+- Checks that a still frame cannot make (director `verify.md` §12): content locked to the screen, whether the camera can
+  reach every named place, hover frames, close views. Each one is a fault found by hand after the loop had finished.
+- `scripts/screen-lock.mjs`.
+
+### Changed
+- `loop.mjs` never picks a round that the blind judge rejected.
+- The liquid metal recipe is rebuilt around a reflected environment; the old bands read as stripes.
+
 ## v0.35.1
 
 ### Demos

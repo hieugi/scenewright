@@ -55,6 +55,8 @@ when it changed, and cap the post buffer (for example width 640–1920 px and at
 - A `fract(sin(x)·43758)` hash bands on mediump GPUs; use an arithmetic hash like `h21` above.
 - Glitch timing on frame count (`t += 1/60`) runs twice as fast at 120 Hz; drive it from real time.
 - The mask and scanlines halve brightness; compensate with gain, not by removing them.
+- A dark picture (a night scene on the set) is crushed to near-black by mask, scanlines and vignette: lift the black
+  level (`0.14 + 0.86 * pow(c, 0.75)`) and soften the vignette (demo 11, the TV read as a dark box).
 
 ## How to verify
 Screenshot at DPR 1 and 2 (`shot.sh --scale`): triads visible but no moire bands, corners black and rounded, text

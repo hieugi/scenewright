@@ -54,7 +54,12 @@ stack at full screen; prefer two or three.
 - Generate mipmaps for the canvas texture, or the fine strokes shimmer as the camera moves.
 - Sorting: blended planes need a fixed render order back to front; disable depth write on them.
 - Sway in world x on a rotated plane moves it sideways in depth; sway in the plane's local space.
+- **Never parent a layer to an orbiting camera.** It then stays glued to the screen corners whatever the view does,
+  where a branch must stay where it grows and leave the frame when the camera turns (demo 11). A layer that truly
+  follows the camera is a HUD: mark it `userData.followsCamera`. At night an unlit cut-out reads as a black shape:
+  place it where a lantern or window reaches it.
 
 ## How to verify
 Screenshot with the final camera: no visible rectangle edges, no dark halos at blade tips, layers separate in depth.
+Turn the camera and shoot again: the layers move with the world (`scenewright-director` `scripts/screen-lock.mjs` reports 0).
 `flicker.mjs` on a slow camera move shows no shimmering on the strokes.

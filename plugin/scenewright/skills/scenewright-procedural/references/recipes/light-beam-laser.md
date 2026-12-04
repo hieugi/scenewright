@@ -49,6 +49,9 @@ thin, and run at DPR ≤ 1.5.
 - Additive beams over a bright background wash to white; lower the halo or tint the background darker under the beams.
 - A fog or halftone mask on top should fade with distance in the same space (pixels), or it looks pasted on.
 - Drive rotation from real time; per-frame increments speed up on 120 Hz screens.
+- **A window or door shaft toward the viewer** lies over its own facade and reads as a sourceless band across the wall
+  (demo 11). Shafts need a side view and haze lit between a visible source and a darker background; otherwise show
+  the lit opening and the pool of light on the ground instead.
 
 ## How to verify
 Screenshot: rays keep the same width from centre to edge, the halo extends well beyond the core, edges show a faint

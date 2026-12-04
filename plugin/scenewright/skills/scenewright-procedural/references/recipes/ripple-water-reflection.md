@@ -59,10 +59,14 @@ Medium: the reflection is a second render of the scene. Lower its resolution, la
 that lowers the main pixel ratio under load (with a floor) keeps it smooth.
 
 ## Pitfalls
+- Floating boats: the water plane runs through their hulls; cut each waterline footprint out (`scene-assembly.md` §8).
 - The mirrored camera needs an oblique clip plane at the water, or objects below the surface show in the reflection.
 - Resize the reflection target with the canvas and DPR, or it smears.
 - Shifting uv by the normal reads outside the target at screen edges: clamp to the border.
 - Skip the capillary term at distance, or it shimmers.
+- From a camera 10 m or more away thin rings vanish and thick ones read as blobs; keep rings low-contrast and let them
+  break the reflections. Never shorten the streaks to tame brightness (the blind judge rejected it in demo 11): cap
+  the mirror term (≤ ~0.8) and keep the streak length; a reflection is never brighter than its source.
 
 ## How to verify
 Shot sequence (`frames.mjs`) after a ripple: rings expand and fade, reflections wobble and streak vertically, no

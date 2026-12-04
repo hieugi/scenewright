@@ -12,6 +12,7 @@ Contents
 5. Audio for video
 6. Verification frames for the critic
 7. Ambient particles that stay in view (leaves, petals, snow, embers)
+8. Rain over a lit scene: density and readability
 
 ## 1. Principle
 
@@ -153,3 +154,13 @@ Reuse the export mechanism:
   `recipes/stateless-vortex-particles.md`. Keep a CPU pool when particles must react (wind gusts, the player).
 - Rain and splashes: `lighting-post.md` §12. Falling paper or card pieces: `scenewright-materials` `families-paper.md` §5.
 
+## 8. Rain over a lit scene: density and readability
+
+- Rain reads through its **lit streaks**, not through its count: drops near lanterns and windows pick up warm light
+  and alpha; far drops stay thin and faint. Raise alpha near lights before adding drops.
+- Doubling the streak count turned rain into a white curtain over the facades, and the blind regression judge
+  preferred the previous round (demo 11 round 3); about 60–75 % of that density read best.
+- The facades must stay readable through the rain: lower a drop's alpha where the background behind it is bright,
+  and judge the rain frame against the dry frame of the same view.
+- Rain must touch the world, or it reads as a screen overlay: rings on water, splashes on the ground, wet sheen and
+  puddles (`scenewright-materials` `weathering.md`); the user praised exactly these in demo 11.

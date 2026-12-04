@@ -17,6 +17,7 @@ Contents
 9. Baked glow layers and dirty rectangles
 10. When to leave Canvas 2D for a shader
 11. Recipes
+12. Diacritics and font coverage
 
 ---
 
@@ -122,3 +123,15 @@ Keep Canvas 2D for text layout, vector paths, a few thousand batched particles, 
 `recipes/text-on-path.md` (text flowing along curves and logos), `recipes/spark-fringe-2d.md` (sparks and fur along a
 silhouette), `recipes/neon-sign-2d.md` (baked neon tubes with flicker), `recipes/pixel-art-dither.md` (retro pixel buffer).
 Index: `recipes/README.md`.
+
+## 12. Diacritics and font coverage
+
+- **Lay text out by grapheme cluster, never by code point.** Normalize to NFC, then split with
+  `Intl.Segmenter(lang, { granularity: 'grapheme' })`; per-glyph placement (text on a path, dust, points) otherwise
+  turns a combining mark into a glyph of its own, set beside its letter. *Why:* demo 11's curved Vietnamese title.
+- **Pick fonts that cover the language on every target OS, first in the stack.** A font without a precomposed letter
+  makes the browser build it from a fallback font, and the marks land in the wrong place or beside the letter.
+  Vietnamese letters with two marks are covered by Times New Roman, Cambria, Palatino Linotype, Segoe UI and Noto;
+  Georgia is not (the title rendered split apart on the user's machine while the dev machine's DejaVu looked fine).
+  Check on the user's OS, not only on the build machine.
+- The same rule holds for canvas textures inside 3D scenes (signs, banners, plaques).

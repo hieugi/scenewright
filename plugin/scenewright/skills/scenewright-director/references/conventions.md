@@ -14,6 +14,7 @@ Contents
 6. NOTES.md
 7. Viewing over the LAN
 8. Comparing and grading
+9. Hooks for the test tools
 
 ## 1. URL parameters
 
@@ -110,3 +111,17 @@ When the build machine has no GPU or isn't the target device, the user views and
   `SCENE-RANGES.json` next to the brief.
 - Machine metrics rarely separate two good versions; the user's eyes and ears decide. Record their comments in the grading
   and the CHANGELOG.
+
+## 9. Hooks for the test tools
+
+Some checks inspect the live scene instead of a picture; they need the page to expose it:
+- `window.__ctx = { scene, camera, THREE }` (the renderer and other context may sit there too) and
+  `window.__setCamera({ pos, target })` that places the camera within its bounds, so a tool can turn the view and see what
+  moves (`scripts/screen-lock.mjs`, `verify.md` §12).
+- **Anything that follows the camera on purpose** (sky dome, rain or snow volume, lens drops, a HUD drawn in 3D) sets
+  `userData.followsCamera = true` on itself or a parent. Everything else must stay put in the world. *Why:* in demo 11 the
+  foreground leaf cut-outs were parented to the orbiting camera and stayed glued to the screen corners through five
+  review rounds; stills cannot show it, the two-pose check does in one run, and the flag tells it which followers are
+  intended.
+- Every place, sign or event the brief names reports whether it is in view: `__check().<thing>InView` (true when its
+  position projects inside the frame in the current view), so a tool can prove each one is reachable.

@@ -16,6 +16,7 @@ Contents
 5. Collision for large worlds
 6. Density and composition of a world seen from above
 7. Seeded streams that survive edits
+8. Things in water: a floating hull displaces the water
 
 ---
 
@@ -146,3 +147,22 @@ approved world:
   before, make dummy draws to keep the count, and say so in a comment. *Why:* in a browser city game case study this
   kept the approved city identical while new features were added.
 
+## 8. Things in water: a floating hull displaces the water
+
+A boat, a floating lantern or a raft sits partly below the water level, and a water surface drawn as one plane runs
+straight through it: the river shows inside the boat. A real hull displaces the water, so its inside is dry.
+- Cut each hull's **waterline footprint** out of the water surface: in the water shader, `discard` fragments inside an
+  oriented superellipse per hull (`|u|^2.2 + v² < 1` along the hull axis, a little inside the outer planking), or mark
+  the footprint in the stencil buffer before the water pass. Keep the test at the end of the shader, after any
+  derivatives, so their control flow stays uniform.
+- The footprint is the hull's **waterline**, computed from the hull's own shape where it meets the water level (the
+  keel line's crossing for the length, the shell's width at that height for the beam), not the gunwale beam: a
+  hull narrows toward its keel, and a footprint as wide as the gunwale cuts a pale band of river away beside the
+  boat. Put it a hair inside the outer planking, between the inner and outer shells. Pass centre, yaw and the
+  waterline from the layout (update them if the boat moves more than a few centimetres).
+- Gate it on the **effect**, not on the inputs: read the uniforms the shader actually uses (every hull's cut flag on),
+  and diff two frames looking into a boat, with and without the water mesh: no pixel inside the hull may change.
+  A count of "hulls passed in" stayed green in demo 11 while a comment had swallowed the line that switched the cut
+  on, and a before/after pair compared by eye looked better only because the reflections differed.
+- *Why:* demo 11 moored four sampans with their bottoms below the river plane; every round's critics looked at the boats
+  and none noticed water inside them; the user did, after hand-over.

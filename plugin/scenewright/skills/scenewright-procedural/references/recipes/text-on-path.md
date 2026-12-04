@@ -64,6 +64,9 @@ moved out of the frame loop here.
 - Without the subpath break, glyphs jump across gaps between letters of the logo along a straight "bridge".
 - Rotation quantised too coarsely shows steps on large text; scale `STEPS` with font size.
 - With DPR scaling, multiply the base transform by DPR in `setTransform`, not only the canvas size.
+- Place **grapheme clusters**, not code points: `normalize('NFC')` then `Intl.Segmenter`, or a combining mark becomes
+  a glyph of its own. Use fonts that cover the language (`canvas-type.md` §12): Georgia lacks the Vietnamese letters
+  with two marks and the browser composed them from a fallback, splitting the marks off (demo 11).
 
 ## How to verify
 Screenshot: text follows the curve with even spacing, no glyphs on gaps between subpaths, no visible angle steps.

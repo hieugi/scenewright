@@ -17,6 +17,7 @@ Contents
 9. Gaps pass against a target
 10. Which target to judge against
 11. Lifecycle checks before handing over
+12. Checks a still frame cannot make
 
 ## 1. What to capture: stills and frame runs
 
@@ -198,3 +199,24 @@ deliverable and note the result in NOTES (rules: `runtime.md` "Page lifecycle").
 | Teardown | Mount and unmount 10 times (or reload the view) | GPU memory and listener count back to the start (`renderer.info.memory`, DevTools) |
 | 120 Hz | A 120 Hz screen, or step the update twice per frame with half `dt` | Motion speed identical to 60 Hz |
 
+## 12. Checks a still frame cannot make
+
+Critics judge stills and contact sheets; some defects only exist when the camera moves, the pointer hovers, the view
+changes or the page runs on another machine. In demo 11 the user found seven defects after five autopilot rounds had passed
+every gate, and none of them could be seen on a still. Run these for every scene with a movable camera or a UI, and turn
+each into a gated number:
+
+| Defect | Run | Gate |
+|---|---|---|
+| Content glued to the screen (a layer parented to the camera) | `scripts/screen-lock.mjs <url>` | `screenLockedObjects = 0` (undeclared objects keep their screen place while the camera turns 15°) |
+| A place, sign or event in the brief the camera can never see (the far bank sat behind a ±35° orbit) | open every view, read `__check()` | `<thing>InView = true` in at least one view for each named thing |
+| A UI state that only appears on hover or press (a hover that drew running bands across a "metal" button) | capture frames with the pointer on the element (a short Playwright move) and after a click | a critic sees the hover and press frames, not only the idle one |
+| Close-up materials never seen close (moss, silk weave at 1–3 m) | place the camera at the minimum orbit distance (`__setCamera`) next to each close-up material | `minOrbitDistance` small enough for the closest material the brief names; a frame of each |
+| Painted details that glow at night (decals with unlit materials) | `__check()` count | `selfLitDecals = 0`: only real light sources (lamps, windows, screens, signs) may be unlit or emissive |
+| Light volumes seen from the wrong side (a window shaft toward the camera lies over its own facade as a sourceless band) | frames from the viewer's actual positions | `beamsWithoutSource = 0` and no shaft drawn over the facade it leaves (`beamsCrossingFacade = 0`) |
+| Water inside a floating hull (the hull bottom sits below the water plane, so the river surface shows inside the boat) | frames looking into each boat with and without the water mesh; diff them | no pixel inside a hull changes; `waterInsideHulls = 0` read from the uniforms the shader uses (a count of inputs passed in stays green while the cut is off) |
+| Text in the page's languages with missing glyphs (Vietnamese letters with two diacritics, such as o with circumflex and grave, in a font without them: the browser composed the marks from a fallback and they split off) | render on the target OS fonts, or list the font stack per language; split text by grapheme (`Intl.Segmenter`) after NFC | fonts with full coverage first in every stack used for that language; no glyph-by-glyph drawing of code points |
+
+*Why:* each of these looked fine on every frame the loop captured; each took one cheap check to catch once named. Add the
+row's gate to the brief's acceptance checks as soon as the scene has the feature (a movable camera, a hover, a named
+place, a non-Latin language), not after the user finds it.
