@@ -5,7 +5,7 @@ license: MIT
 compatibility: Claude Code or any Agent Skills client. Three.js in a modern browser; Node 20+ for glb-inspect; Blender LTS (headless) for conversion, baking and C1 modelling; gltf-transform optional.
 metadata:
   suite: "scenewright"
-  version: "0.36.1"
+  version: "0.36.2"
 ---
 
 # scenewright-models — bring existing 3D models into a web scene

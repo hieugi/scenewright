@@ -5,7 +5,7 @@ license: MIT
 compatibility: Claude Code or any Agent Skills client. Output runs in a modern browser (Canvas 2D, WebGL2, WebGPU, Web Audio). Templates are plain ES modules, tested with Node 20+; ffmpeg optional for video.
 metadata:
   suite: "scenewright"
-  version: "0.36.1"
+  version: "0.36.2"
 ---
 
 # scenewright-procedural: content generated in code, minimal assets

@@ -5,7 +5,7 @@ license: MIT
 compatibility: Claude Code or any Agent Skills client. Pages run in a modern browser (WebGL2/WebGPU). Test scripts need Node 20+; capture tools need playwright-core and a Chromium (env TB_PLAYWRIGHT_DIR, TB_CHROME).
 metadata:
   suite: "scenewright"
-  version: "0.36.1"
+  version: "0.36.2"
 ---
 
 # scenewright-director: coordinating the `scenewright` skills
@@ -44,7 +44,11 @@ scale: no `SCENE-BRIEF.md` is needed, but ask briefly, verify per `references/ve
    structure, variants or growth stages, distribution, colour at a distance, and where it is light or dark, and write that
    into `SCENE-BRIEF.md` §2. Ask for reference photos at exactly two moments: before starting (when you realise you need
    them) and when the user says the result looks fake after delivery. Use photos to understand and for the critic to compare
-   against, **not as textures**.
+   against, **not as textures**. For an unfamiliar subject, place or art style, look for references yourself first; when
+   that finds little you can use (no search tool, thin or off-target results), say so and ask the user for more, naming
+   what each image should show (the tree's trunk and crown, the far mountains, the water's edge).
+   *Why:* in the ink wash demo the peach trees and pines were built from general knowledge and the user rejected them
+   twice ("not peach trees"); four more pictures of the trees themselves fixed the shapes in one round.
    *Why:* in the daisy-field demo both versions built the icon "one stem, one flower", while real plants branch, carry
    buds, half-open and open heads on the same plant, grow in clumps and are dark under the canopy. How to observe per area:
    `scenewright-procedural` `references/vegetation.md` §1 (shapes, plants), `scenewright-materials` `references/observe-reference.md` (surfaces).

@@ -40,6 +40,9 @@ run in the browser; a laptop with an integrated GPU is the target.
 <td><a href="https://hieugi.github.io/scenewright/09-paper-diorama/"><img src="demos/09-paper-diorama/screenshot.jpg" alt="A pop-up paper world seen from above"></a><br><b>09 · Paper diorama</b><br>An endless pop-up paper world in six lands. <a href="demos/09-paper-diorama/">notes</a></td>
 <td><a href="https://hieugi.github.io/scenewright/11-rain-lantern-shop/"><img src="demos/11-rain-lantern-shop/screenshot.jpg" alt="A riverside street with lanterns on a rainy night"></a><br><b>11 · Rain and lanterns</b><br>A riverside town on a rainy night. <a href="demos/11-rain-lantern-shop/">notes</a></td>
 </tr>
+<tr>
+<td><a href="https://hieugi.github.io/scenewright/12-ink-wash-temple/"><img src="demos/12-ink-wash-temple/screenshot.jpg" alt="A temple and bamboo painted in ink wash"></a><br><b>12 · Ink wash temple</b><br>Walk through a painting. <a href="demos/12-ink-wash-temple/">notes</a></td>
+</tr>
 </table>
 
 [Demo 10, a painted cottage](demos/10-painted-house/), has no picture or live page: its model imitates a reference

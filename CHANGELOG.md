@@ -4,6 +4,17 @@ What changed in each version of the `scenewright` skills, why, and which demo it
 plugin (`plugin/scenewright/.claude-plugin/plugin.json`). The review rounds of a demo are in its own `CHANGELOG.md`.
 "Laptop" means an integrated-GPU laptop. Skill files are cited as `file.md §N`.
 
+## v0.36.2
+
+### Demos
+- **12 Ink wash temple**: walk through a Chinese ink wash painting in first person.
+
+### Added
+- What to do when notes arrive while a closed loop runs: say what a change in the middle can undo, then let the user
+  choose. In demo 12 such notes mixed with the critics' fixes.
+- For an unfamiliar subject, look for references first and ask for pictures when there are few. Four pictures fixed
+  peach and pine trees that had been rejected twice.
+
 ## v0.36.1
 
 ### Fixed

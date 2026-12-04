@@ -5,7 +5,7 @@ license: MIT
 compatibility: Claude Code or any Agent Skills client. Runs in a modern browser (keyboard, mouse, touch, gamepad); templates are plain ES modules tested with Node 20+.
 metadata:
   suite: "scenewright"
-  version: "0.36.1"
+  version: "0.36.2"
 ---
 
 # scenewright-gameplay — loop, input, movement, creatures, systems

@@ -44,6 +44,14 @@ the user picks:
 - The user may switch modes at any checkpoint. A narrow one-area request (one material, one sound) defaults to manual
   with at most one round; don't offer autopilot for it.
 - If the user does not answer, use **manual**: nobody should be billed for an unattended loop they did not ask for.
+- **Notes from the user while a closed loop is running.** Before acting on them, say that the loop has not finished its
+  rounds; that a change in the middle can undo what the loop is fixing, confuse the critics' comparison and spend tokens
+  twice; and which of the notes the critics would raise anyway (looks, composition, logic) and which only the user can
+  give (taste, intent, facts about the subject). Then let the user choose: finish the loop first, stop it and switch to
+  manual rounds, or fold the notes in as standing decisions and go on. Never fold them in silently.
+  *Why:* in the ink wash demo the user added notes on trees and layout halfway through a loop; the next rounds mixed the
+  user's fixes with the critics', scores became hard to compare, and the user later called this the main mistake of the
+  round and asked to be warned next time.
 
 *Why:* in demo 09 every round stopped for the user. That gave good steering, but nine rounds of waiting; the user asked
 for a closed loop for public use, and also asked that the token cost be stated and that manual rounds stay available.
