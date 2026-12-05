@@ -2,11 +2,15 @@
 
 Read this when: a background, game or effect should look like retro pixel art with a limited palette and dithered
 gradients, rather than smooth shading.
-Owner: scenewright-procedural. Related: `scenewright-director` `references/styles.md`, `recipes/crt-screen.md` (for a monitor on top).
+Owner: scenewright-procedural. Related: `scenewright-director` `references/styles.md` §2, `recipes/crt-screen.md` (for a monitor on top),
+`recipes/pixel-diorama-render.md` (the other pixel line), `recipes/pixel-font-hud.md`.
 
 ## When to use
 Any field you can compute per pixel (noise, a gradient, a lit 3D scene in a render target) that should end up in
-8–16 flat colours. Works for 2D backgrounds and as the last pass of a 3D scene.
+8–16 flat colours. Works for 2D backgrounds and as the last pass of a 3D scene. Two pixel lines exist: this one is the
+**strict palette** (every pixel is a palette colour, grain before the quantise). A lit 3D scene that should look
+pixelated but keep rich colour, with a smoothly panning camera, is the **pixel diorama** line in
+`pixel-diorama-render.md` (mild quantise, grain after the upscale, texel-snapped camera, sharp-bilinear zoom).
 
 ## Principle and why
 - **Render small, show big:** the drawing buffer is the CSS size divided by `pixelSize` (DPR ignored on purpose); CSS
@@ -54,6 +58,8 @@ Very low: the buffer has `1/pixelSize²` of the pixels. A 3D scene rendered into
 - Animating the threshold makes the whole screen crawl; animate the field, keep the matrix fixed. Camera motion in a
   3D scene also crawls: snap the camera to whole art pixels when the style allows.
 - CSS size not an exact multiple of `pixelSize` gives uneven pixel widths; floor the buffer and size CSS from it.
+- A camera that zooms by a non-integer factor without rounding its position makes sprites shimmer (a common fault in
+  older 2D engines): zoom in whole steps, or render small and use the sharp-bilinear upscale of `pixel-diorama-render.md`.
 - Quantise in display (sRGB) space; linear-space steps look bunched in the darks.
 
 ## How to verify

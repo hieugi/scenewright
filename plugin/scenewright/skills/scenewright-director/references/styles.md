@@ -35,6 +35,9 @@ Names point at the **visual language of a genre**; never copy characters, settin
 | **Feature-film 3D** (Pixar-like) | Exaggerated round forms, soft near-real materials, soft light, subsurface in skin and leaves | Heaviest; reduced version on the light profile | Real PBR on stylized forms; baked GI and AO; soft shadows |
 | **Watercolour, picture book** | Bleeding edges, textured paper, pale transparent colour, fine pencil lines | Medium (bleed post) | Bleed and edge darkening by depth; paper grain fixed to the screen |
 | **Pop-up papercraft / paper diorama** (storybook pop-ups, tabletop models) | Printed card pieces with thin cut edges standing on a printed ground, soft shadows coloured by the world, tilt-shift miniature lens looking down | Medium on the light profile **only with the low tier** (DPR 1, 1024 shadow map, no AO pass, 14-tap tilt-shift, one atlas material, MSAA 4× with alpha-to-coverage on cut-outs, or the thin cut edge stair-steps); full template settings are showcase | Diffuse-only paper with fibre (`scenewright-materials` `families-paper.md`), wrap + leak shadows (`scenewright-lighting` `shadows.md` §13), cut edge (procedural `lighting-post.md` §11), tilt-shift (§10), calm hinge motion (`scenewright-animation` `game-feel.md`). Full pop-up build: the external MIT skill papercraft, https://github.com/xikhar/papercraft |
+| **Classic 2D pixel game** (minimal, 8/16-bit feel) | Small virtual resolution (about 256–480 px tall) blown up by a whole number, few flat colours, no lighting or atmosphere, crisp pixel font, sprites and tiles on a strict pixel grid | Very light | Integer upscale of a low-res canvas, camera and sprites rounded to whole pixels; sprites, tiles and icons drawn in code (procedural `characters.md` §1, `recipes/autotile-2d.md`), `recipes/pixel-font-hud.md`, `recipes/typewriter-text.md`, `recipes/parallax-layers-2d.md`. The feel carries the game: hits, flashes, i-frames, knockback (`scenewright-gameplay` `feedback.md`, `scenewright-animation` `game-feel.md`) |
+| **Strict-palette pixel art with dither** (retro posters, demoscene, dithered backgrounds) | 6–16 fixed colours, gradients as regular cross-hatch dither, no off-palette pixels | Very light | Bayer ordered dither before a palette lookup (procedural `recipes/pixel-art-dither.md`) |
+| **Pixel-rendered 3D diorama** (2.5D isometric miniature) | A lit 3D board seen from an orthographic isometric camera, drawn at about half resolution with square texels, soft dither, firelight pools, film grain, a shallow miniature lens | Light to medium | Orthographic camera snapped to texels, nearest low-res target, sharp-bilinear upscale, Bayer quantise to ~28 levels, grain after the upscale (procedural `recipes/pixel-diorama-render.md`, `camera.md` §12); texel-art textures and one world material (`scenewright-materials` `recipes/texel-art-textures.md`); firelight pool and shadow rota (`scenewright-lighting` `rigs.md` §5, `shadows.md` §8); tilt-shift that never blurs the play area (procedural `lighting-post.md` §10); sprites as voxels, characters from instanced parts, a board that crumbles and rebuilds (procedural `recipes/sprite-to-voxels.md`, `instanced-part-characters.md`, `crumble-rebuild-board.md`) |
 
 Offer the 3–4 lines that fit, not the whole table.
 
@@ -45,6 +48,9 @@ Offer the 3–4 lines that fit, not the whole table.
   Attach them to the object or world; only a very faint static paper grain may stay screen-fixed.
 - **Accidental half-real, half-stylized** (real PBR next to toon trees) is a bug. A real subject in a stylized scene is right
   only when chosen, and it still takes the scene's sun, sky and ground colour so it doesn't look pasted on.
+- **Learning a look from an older game that ships image assets:** take its effects, timings and techniques, and draw the
+  sprites, tiles, icons, shadows and fonts in code. Today's code-drawn versions match or beat those files and keep the
+  scene free of asset licences.
 - A real photo as reference with a stylized look requested: take **composition, lighting and palette** from the photo, shapes
   and strokes from the chosen line.
 
@@ -67,7 +73,10 @@ painted, toon and diorama looks alike:
   critic complaint against early builds.
 - **An outline the line asks for:** black inverted hull for cel shading; a thin warm cut edge lit on the key side for
   paper and toys (procedural `lighting-post.md` §11); none for painted backgrounds.
-- **Miniature reads need the lens:** tilt-shift plus a long lens looking down (procedural `lighting-post.md` §10).
+- **Miniature reads need the lens:** tilt-shift plus a long lens looking down (procedural `lighting-post.md` §10). In a
+  game the lens **never blurs the play area**: start the blur at the board's front edge and keep the far blur light.
+  *Why:* an isometric tower-defense case study first softened the bottom of the board, then moved the blur to start past
+  the slab's front edge so nothing the player acts on is soft.
 - **Calm beats busy** for looks meant to be watched for minutes: bold motion once, subtle always (`scenewright-animation`
   `game-feel.md`).
 - Write these numbers into `SCENE-BRIEF.md` §5 as acceptance criteria and into the critic's rubric (`verify.md`).

@@ -3,7 +3,8 @@
 Read this when: starting any playable page, wiring controls, or when jumps feel "eaten", attacks drop, the game runs
 differently at 30 and 144 fps, keys stick after a menu, or touch scrolls the page.
 
-Contents: 1 Frame loop · 2 Flow modes and pause · 3 Input map · 4 Timing windows · 5 Click / tap to walk · 6 Checks
+Contents: 1 Frame loop · 2 Flow modes and pause · 3 Input map · 4 Timing windows · 5 Click / tap to walk · 6 Touch,
+zoom and the page · 7 Checks
 
 ## 1. Frame loop: fixed simulation steps, interpolated rendering
 
@@ -81,7 +82,24 @@ For calm explorers and touch-first pages (adapted from papertrails `src/player/c
 - Touch: one active pointer (`setPointerCapture`, ignore a second finger), `touch-action: none`, no context menu,
   text selection, callout or drag ghost on the canvas.
 
-## 6. Checks
+## 6. Touch, zoom and the page
+
+For games that must work on phones (from an isometric tower-defense case study, tested in phone emulation):
+- **The game owns zoom.** Turn the browser's own pinch and double-tap zoom off (`<meta name="viewport"
+  content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">` plus
+  `touch-action: none` on the canvas). If `visualViewport.scale` still drifts from 1, reset the meta tag. *Why:* a page
+  zoomed by the browser can get stuck zoomed in with no game control to undo it.
+- **Every way in has a way out:** pinch, wheel toward the pointer, `+`/`-` keys and buttons, double-tap to zoom in and
+  again to zoom back; a "Follow" button hands the camera back to the auto camera.
+- One tap selects, a second tap on the same thing confirms (build, sell); finger-sized buttons; respect safe-area
+  insets (`env(safe-area-inset-*)`).
+- **Page life:** request a Screen Wake Lock while playing (re-request on `visibilitychange` visible); suspend audio
+  when hidden; on `webglcontextlost` call `preventDefault()` and reload on `webglcontextrestored`; clear active
+  touches on `blur`.
+- **Edges, not levels, for one-shot actions:** advance dialogue, confirm and skip on the press edge (down this frame,
+  up last frame), never while a key is held, or one press skips several pages.
+
+## 7. Checks
 
 - `?manual=1` / `__renderAt` stay deterministic: input comes from a scripted source in tests (`references/systems.md` §5).
 - `__check().gameplay.input`: dropped presses (buffer expired unused), stuck-key resets, active pointer count.

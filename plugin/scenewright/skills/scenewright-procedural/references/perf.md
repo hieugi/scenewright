@@ -70,6 +70,10 @@ remaining pixels. When fast, reverse.
 - **Without:** mean frame > 17.6 ms for two periods → reduce; < 12.5 ms → increase; at refresh rate probe ×1.17
   occasionally, doubling the wait after each failure.
 - Clamp each change to [0.5, 1.7]; let a resize settle before measuring.
+- **Pixel budget for low-res styles** (isometric tower-defense case study): size the internal target from a pixel
+  budget (texel ≥ 2 device px, about 690 k pixels, about 620 rows) rather than from DPR, step quality by 0.15 between
+  0.55 and 1, and **double the wait before stepping back up** after each drop (12 s, 24 s, … up to 480 s) so the
+  resolution does not oscillate; drop the shadow-map size as a last step.
 - **Tune behind the menu** (scene rendered CSS-blurred, measured every 0.4 s) and save resolution and `det` to
   `localStorage`.
 - **Dynamic resolution must not make the scene "breathe".**

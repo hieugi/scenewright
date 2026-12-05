@@ -132,6 +132,18 @@ A live graph (driven by `setInterval`) does not line up with frames. For determi
 - Rebuild the graph on `OfflineAudioContext(2, sr*duration, sr)`, schedule events on **video time** with a separate seeded audio RNG; `startRendering()` returns an `AudioBuffer`.
 - Encode with `AudioEncoder` (AAC or Opus) into the muxer, or export WAV (`toWav` in `templates/procgen-core.js`) and mux with `ffmpeg -i v.mp4 -i a.wav -c:v copy -c:a aac out.mp4`.
 - Motion-dependent sound (wind by camera speed) comes from the path's derivative at `t`.
+- **Recording a finished game with its own sound** (isometric tower-defense case study): before the game starts,
+  replace `window.AudioContext` with a function returning an `OfflineAudioContext` wrapped in a `Proxy` whose `state`
+  reads `"running"` and whose `resume()` resolves at once; step the game at a fixed 1/60 s and, after each frame,
+  `await off.suspend(frame / 60)` (call `startRendering()` once, `resume()` after that). The game's unchanged audio code
+  then renders in step with the frames. A "scan" run first logs events by frame number (wave start, boss, defeat) so
+  the capture ranges are chosen from the log, not by watching.
+  ```js
+  const off = new OfflineAudioContext(2, Math.ceil(seconds * 48000), 48000);
+  const prox = new Proxy(off, { get(t, p) { if (p === 'state') return 'running'; if (p === 'resume') return () => Promise.resolve();
+    const v = t[p]; return typeof v === 'function' ? v.bind(t) : v; } });
+  window.AudioContext = function () { return prox; };
+  ```
 
 ## 6. Verification frames for the critic
 

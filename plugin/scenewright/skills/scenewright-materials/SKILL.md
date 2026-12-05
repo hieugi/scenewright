@@ -5,7 +5,7 @@ license: MIT
 compatibility: Claude Code or any Agent Skills client. Three.js / WebGL2 in a modern browser; the lookdev room is served over HTTP; templates tested with Node 20+.
 metadata:
   suite: "scenewright"
-  version: "0.36.2"
+  version: "0.38.0"
 ---
 
 # scenewright-materials: how surfaces look
@@ -186,7 +186,7 @@ real-object strength hold in every profile.
 | `references/closeup.md` | Anything the camera gets close to; periodic patterns without moire (analytic box filter); rooms behind windows (interior mapping) |
 | `references/observe-reference.md` | Asking for and reading reference photos; baked-in lighting on models |
 | `references/lookdev.md` | Running the lookdev room, check rounds, critic questions |
-| `references/recipes/README.md` | One specific surface (sawn plank wood, satin weave, stylized liquid-metal bands, cheap dispersion glass, brushed metal on a fake sphere, moss on limbs): read the index, open only the matching recipe |
+| `references/recipes/README.md` | One specific surface (sawn plank wood, satin weave, stylized liquid-metal bands, cheap dispersion glass, brushed metal on a fake sphere, moss on limbs, texel-art layers for pixel-rendered worlds): read the index, open only the matching recipe |
 
 ## Licensing
 

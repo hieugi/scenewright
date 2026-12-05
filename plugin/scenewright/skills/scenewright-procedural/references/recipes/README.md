@@ -11,15 +11,23 @@ DPR ≤ 1.5: low (well under 1 ms), medium (1–3 ms), high (more; small screen 
 | Recipe | Keywords | What it gives | Cost |
 |---|---|---|---|
 | [asian-curved-roof](asian-curved-roof.md) | temple, pagoda, pavilion, gate, curved roof, eaves, swept corners | Hip roof with sagging slopes and corner-only uplift, underside and fascia from one height function | low |
+| [autotile-2d](autotile-2d.md) | tile map, autotile, cave edges, dungeon walls, platformer ground, bitmask, 47-tile | Edge pieces chosen by a 4- or 8-bit neighbour mask, tiles painted in code into an atlas | low |
 | [chladni-modes](chladni-modes.md) | Chladni, standing wave, nodal lines, bell, drum, vibration, audio visual | Mode patterns of plates and membranes with even nodal lines and strike rings | low |
 | [crt-screen](crt-screen.md) | CRT, retro TV, arcade monitor, scanlines, phosphor, VHS glitch | Curved tube post pass with phosphor mask, scanlines, colour fringe and tape glitch | low |
+| [crumble-rebuild-board](crumble-rebuild-board.md) | crumble, level collapse, board breaks apart, island falls, rebuild, level transition | Chunked board that falls in a diagonal sweep with props attached, then a new board rises | low |
 | [foreground-cutout](foreground-cutout.md) | foreground, framing, grass mound, bushes, cut-out layer, parallax depth | Code-painted foreground planes with feathered borders, sway by height and fog per layer | low |
 | [fur-parting](fur-parting.md) | fur, moss, grass, carpet, hair, pointer, hover, parting, strands | Instanced strands that part along the surface under the pointer and spring back | medium |
+| [instanced-part-characters](instanced-part-characters.md) | many units, army, monsters, crowd, tower defense, rigid parts, shatter, debris | One InstancedMesh per body-part kind posed by matrix chains; death shatters the captured pose | low |
 | [light-beam-laser](light-beam-laser.md) | laser, light rays, sunburst, beam, scanner, haze, spokes | Beams with Gaussian core, heavy-tailed haze halo, constant-width spokes and prism fringe | low |
 | [lightning-arc](lightning-arc.md) | lightning, electric arc, spark gap, Tesla, magic bolt, pointer bolt | Jagged arc pinned at both ends, rational glow, one shape per strike | low |
 | [neon-sign-2d](neon-sign-2d.md) | neon, glowing sign, shop sign, neon text, flicker, Canvas 2D | Stroked tube glyphs with baked spill, bloom and specular layers; flicker by dirty rectangle | low |
+| [parallax-layers-2d](parallax-layers-2d.md) | parallax, side-scroller background, layers, clouds, stars, 2D scrolling | Absolute-offset wrapped layers baked in code, tile count from the view, pixel snap | low |
 | [pixel-art-dither](pixel-art-dither.md) | pixel art, retro, 8-bit, dither, Bayer, palette, low-res | Low-res buffer scaled by CSS, Bayer ordered dither and palette lookup | low |
+| [pixel-diorama-render](pixel-diorama-render.md) | pixel 3D, isometric pixel, 2.5D, miniature pixel art, texel snap, sharp bilinear | Orthographic scene at a pixel budget, texel-snapped camera with sub-texel remainder, mild Bayer quantise, sharp-bilinear upscale | low |
+| [pixel-font-hud](pixel-font-hud.md) | pixel font, bitmap font, HUD, retro UI, game counters, icons, health hearts | String glyphs and icons cached and drawn at whole scales, clipped-corner plates, HUD scale from screen size (`templates/pixel-font.js`) | low |
 | [ripple-water-reflection](ripple-water-reflection.md) | ripples, pond, puddle, reflecting pool, rain on water, planar reflection | Analytic radial ripple normals, mirrored-camera reflection with streaks, Fresnel and sun glint | medium |
 | [spark-fringe-2d](spark-fringe-2d.md) | burning edge, sparks, flame outline, fur of light, badge, logo particles, curl noise | Canvas 2D particles born on a mask edge, moved by a precomputed curl field, batched strokes | medium |
+| [sprite-to-voxels](sprite-to-voxels.md) | voxel, sprite to 3D, extrude pixel art, spinning pickup, 2.5D item | One cube per opaque pixel, hidden faces dropped, merged vertex-coloured mesh | low |
 | [stateless-vortex-particles](stateless-vortex-particles.md) | vortex, swirl, embers, galaxy, particle storm, GPU particles | Particles as pure functions of time and seed: life phase, radius-driven spin, fades | low |
 | [text-on-path](text-on-path.md) | text on path, curved text, circular text, logo outline, glyph morph | Arc-length tables, quantised glyph rotation for cache hits, polar-angle pairing for morphs | low |
+| [typewriter-text](typewriter-text.md) | dialogue, typewriter, text reveal, NPC text, subtitles, typing sound | Fixed layout revealed with punctuation pauses, leftover-time carry, silent skip, per-glyph blip | low |

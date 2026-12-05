@@ -108,6 +108,12 @@ The approved look is the spec:
    mean brightness, and a side-by-side for the critic: "has the right image lost depth, contrast, detail or relief?".
 3. Rework or drop any step that loses depth.
 4. Measure fps on the real device (§4).
+5. **A change meant only for speed must leave the picture unchanged.** Capture base and new at the same seed, `t` and
+   camera, and require SSIM ≥ 0.995 on every captured frame, plus draw calls and triangles from `renderer.info` before and
+   after. SSIM: `ffmpeg -i base.png -i new.png -lavfi ssim -f null -` (the `All:` value; needs ffmpeg on the machine that
+   runs it) on the PNGs `compare-look.mjs` saves. Below 0.995, find the frame region that moved before accepting the gain.
+   *Why:* an isometric tower-defense case study cut shadow and blur work (draw calls 326 → 190, triangles 1.05 M → 0.41 M)
+   and proved the look held with SSIM 0.996, so the speed-up could ship without another critic round.
 
 *Why:* in the sky-flight demo a pass went from 12 to 50 fps and was judged "only better in fps, far worse in everything
 else". Optimisation ladder and depth cues that must survive: `scenewright-procedural` `references/raymarch.md` §7–8; mesh scenes:
@@ -156,6 +162,11 @@ density, local contrast, palette in CIELAB) and prints PASS/WARN with a fix hint
   and read every hit. *Why:* in demo 09 it happened three times: twice a syntax error (caught by `node --check`), once two
   swallowed statements that set every sound's gain and pan, so each footstep played at full, unducked level and the user
   heard an echo.
+- **Parse edited files as ES modules, and boot every page variant.** A plain `node --check file.js` reads a `.js` file
+  as a script and can pass code that fails as a module (`import`/`export` placement, a stray token after a swallowed
+  comment); check with a module parser or `node --input-type=module --check < file`, then load each variant
+  (`?map=...`, `?manual=1`) and wait for `__ready`. *Why:* in demo 13 a module syntax error passed `node --check` and
+  every capture in that batch timed out on page load.
 - **Capture every mode in the first pass** (day and night, each area or biome): a night-only bug (an undefined `dt` in a
   night-only path) slipped past a day-only capture and broke every night frame in demo 09 round 5.
 
@@ -179,6 +190,11 @@ for `measure.mjs --palette`, numbers from the brief).
   the imitation in 25 of 26 trials, and the loop could not end on its own).
 - A reference that already shows the style sets the **look**; a collage of the subject sets the **content**, rebuilt in the
   scene's style. Sort a mixed board before using it.
+- **A reference seen through another camera** (a perspective or side view for a top-down orthographic build): take its
+  objects, materials, palette and mood; reinterpret what the build's camera cannot show (no sky or horizon from above:
+  a moon over water becomes its reflection only, a skyline becomes edge silhouettes). *Why:* in demo 13 a moon disc
+  copied onto the pond read as "a giant ball half-sunk in the water" to two critics until it was drawn as a broken
+  reflection.
 - **Spec self-audit** before building: "would I write this exact spec for any similar prompt?" If yes, push it toward this
   subject (its own landmarks, materials, motion).
 

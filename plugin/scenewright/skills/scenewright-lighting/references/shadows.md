@@ -258,9 +258,28 @@ Limits:
   pay off where the eye looks closely. At low quality small objects don't cast.
 - **Draggable lights: don't re-render shadows every frame.** While dragging, update sparsely (every 3–4 frames, or with
   a temporarily smaller `shadow.mapSize`), then fully on release.
+- **Many shadowed lights that move or flicker: refresh on a rota.** Spread the shadow maps over three frames: the sun
+  every third frame (every frame while the ground itself moves, e.g. a board crumbling), the point light on frame 1,
+  the spots on frames 0 and 2. Skip any light whose intensity is 0, and leave below-ground rock and grass out of the
+  shadow pass. *Why:* in an isometric tower-defense case study ten shadow maps redrawn every frame were ~60 % of the
+  frame; with the rota draw calls fell 326 → 190 and triangles 1.05 M → 0.41 M, picture unchanged (SSIM > 0.996).
+  ```js
+  let tick = 0;
+  function scheduleShadows(sun, point, spots, busy) {        // call once per frame, before render
+    tick = (tick + 1) % 3;
+    const set = (l, on) => { l.shadow.autoUpdate = false; l.shadow.needsUpdate = on && l.intensity > 0; };
+    set(sun, busy || tick === 0);
+    set(point, tick === 1);
+    spots.forEach((s, i) => set(s, tick === (i === 0 ? 0 : 2)));
+  }
+  ```
+  A light that moves fast (a thrown torch) shows its shadow lagging by up to two frames; give such lights no shadow.
 - **Heavy geometry** (a 300×200 displaced wall) casts via a **low-poly proxy**: `castShadow` on the coarse mesh, the
   detailed one only receives. *Why:* in the moss-brick/rusted-steel demo a 2048² shadow plus a wall of about 140 k
   triangles re-rendered every frame while rotating the light, and it stuttered.
+- **Flat ground never casts.** Split terrain, paths, paving, decals and water beds into their own per-chunk meshes that
+  receive shadows with `castShadow` off; only things that rise above the ground cast. *Why:* in demo 13 this roughly
+  halved the shadow pass of a densely dressed level (boss view 422 k → 286 k triangles) with no visible change.
 
 ## 9. Transparent objects and liquids
 

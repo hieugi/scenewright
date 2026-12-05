@@ -2,7 +2,8 @@
 
 Read this when: a world needs living animals or villagers, or enemies that fight the player.
 
-Contents: 1 Ambient archetypes · 2 Spawning and scheduling · 3 Combat AI · 4 Checks
+Contents: 1 Ambient archetypes · 2 Spawning and scheduling · 3 Combat AI · 4 Noticing the player and readable
+telegraphs (2D) · 5 Checks
 
 ## 1. Ambient behaviour archetypes
 
@@ -64,7 +65,40 @@ Groups feel fair and readable when only a few act at once and every attack is an
 *Why:* in a browser city game case study, enemies without tokens all swung at once and the fight read as noise; with
 one melee token and telegraphs every hit was readable and the player could chain counters.
 
-## 4. Checks
+**Balance several attack families with a measured table, not by feel.** A reel fights one group of each enemy kind
+with each skill and logs time-to-kill plus HP lost (score = time + HP lost / 10, so melee risk counts); the goal is
+that every family is the best answer to at least one kind and none to most. Levers that keep a per-hit order fixed:
+cadence (combo then recovery), reach (fliers hover above melee height), risk on contact (a burning skin, a discharge
+that must be dodged), enemies that back off when approached, weaknesses ×1.2–1.8 and resistances ×0.25–0.8, and a
+bonus for switching skills. *Why:* in demo 13 the sword was the best answer to 6 of 7 kinds while the per-hit order
+(sword > bow > staff) stayed fixed; multipliers alone could not close a 75 vs 15 damage-per-second gap, and cadence
+plus contact risk brought it to 3 / 2 / 2.
+
+**Status effects refresh, never stack, and spare bosses.** Burn (a few small ticks over ~2 s), slow (one fixed
+amount) and push (one short shove) restart their timer on a new hit instead of adding a second instance or a deeper
+value; a combo that "freezes on the third hit" is stacking too. Bosses take the direct damage only, so a crowd-control
+build cannot trivialise them. Assert `statusStacked = 0` and `bossStatusApplied = 0` in a reel. *Why:* demo 13's user
+asked for exactly these rules after a freeze stack and an ice slow on the boss made the staff feel like a lock.
+
+## 4. Noticing the player and readable telegraphs (2D)
+
+From a top-down action case study and a jetpack explorer case study (16-px tiles); all markers drawn in code.
+- **Three senses, cheapest first:** *hearing* — the player within ~30 px (about two tiles) is noticed from any side;
+  *sight* — only within the cone the enemy is facing; *line of sight* — march a handful of small samples (~18 circles of
+  r ≈ 3 px, or one thin 4-px-wide box) from the enemy to the player and stop at the first wall. Run the march only
+  when hearing or the cone already passed.
+- **Alert before acting:** a "!" above the head for ~0.5 s, then the attack. The player gets a beat to react and the
+  enemy reads as aware, not as a trap.
+- **Idle wander** inside a circle (~30 px) around the spawn point at a slow speed (~15 px/s); pick the next direction
+  toward the side of the circle away from the current position, so it never drifts off.
+- **Telegraph shapes** that read at pixel size:
+  - *Reverse ring:* a ring shrinking from far outside onto the enemy over ~1.5 s, then the beam fires.
+  - *Inflate:* the body swells to ~1.4× (cubic in-out, ~0.8 s), snaps back (back-out), then a fan of shots, each with
+    a small random delay so the fan doesn't read as one blob.
+  - *Spin-up:* spin speed tweens up before a burst and down after it.
+- Phases for bosses alternate attack kinds (beams, then summons) and add one extra summon below 50 % health.
+
+## 5. Checks
 
 - `__check().gameplay.ai`: max simultaneous token holders per kind over the run (must equal the limit), attacks
   without a telegraph, enemies stuck off their slot > 2 s.

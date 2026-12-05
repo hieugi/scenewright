@@ -194,6 +194,19 @@ and walls**.
   shrink pools slightly and don't refill the gaps with ambient. Demo 09 kept 26 % of the lamps at the user's request
   ("I want a sense of mystery when night falls").
 - More lamps never raise the pool budget: street lamps join the same nearest-N pool (12 in demo 09) with its hysteresis.
+- **Firelit scenes (braziers, torches, a beacon)**, from an isometric tower-defense case study:
+  - **Flicker** = `0.86 + 0.10·n1(t·6.3) + 0.06·n1(t·17)` with two 1D value noises and a per-source seed (about ±15 %).
+    One sine looks mechanical; two incommensurate rates read as fire. Drive the bulb's emissive with the same value.
+  - **Shadowed spots follow the action:** keep 3 shadowed spots; every 0.4 s give them to the 3 lit fire sources nearest
+    the action centre, with a stickiness bonus (an owned source counts as ~12 units² nearer) so they don't swap back and
+    forth. Fade a spot to 0 before it changes owner, then fade it in on the new one, and dim that source's unshadowed
+    point light by the spot's share so the total stays the same.
+  - **Carried torches** (monsters, soldiers, arrows in flight): rank by `intensity / (1 + 0.03·d²)` from the action centre,
+    give the top 5 a light slot, and release a slot by fading it out (fast, ~20/s) rather than switching it off.
+  - **Stylized falloff, no blow-out:** patch the Three.js chunk so objects touching a light don't burn white:
+    `THREE.ShaderChunk.lights_pars_begin = THREE.ShaderChunk.lights_pars_begin.replace('max( pow( lightDistance,
+    decayExponent ), 0.01 )', '( pow( lightDistance, decayExponent ) + 1.6 )')`. This **breaks physical units**
+    (`units-exposure.md`): use it in stylized scenes only, and set intensities by eye afterwards.
 - Measure against a night target with `measure.mjs --profile night --target <night frame>` (median, p95, shadow colour,
   corner/centre) and check every biome or area at night in the same pass as the day.
 

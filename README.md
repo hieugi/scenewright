@@ -42,6 +42,7 @@ run in the browser; a laptop with an integrated GPU is the target.
 </tr>
 <tr>
 <td><a href="https://hieugi.github.io/scenewright/12-ink-wash-temple/"><img src="demos/12-ink-wash-temple/screenshot.jpg" alt="A temple and bamboo painted in ink wash"></a><br><b>12 · Ink wash temple</b><br>Walk through a painting. <a href="demos/12-ink-wash-temple/">notes</a></td>
+<td><a href="https://hieugi.github.io/scenewright/13-sunset-pass/"><img src="demos/13-sunset-pass/screenshot.jpg" alt="A pixel-art mountain road at golden hour"></a><br><b>13 · Sunset Pass</b><br>A two-level pixel-diorama action game. <a href="demos/13-sunset-pass/">notes</a></td>
 </tr>
 </table>
 

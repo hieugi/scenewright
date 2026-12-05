@@ -168,6 +168,11 @@ every edge, large blurred pieces along the bottom edge. Without the framing the 
 | Taps (`TILT_TAPS`) | 14, half res, no tile pass (or 1/8 tile only) | 24–36, half res + tile + fill | 40+, full res allowed |
 | DPR | 1 | up to 2 | as rendered |
 
+**In games, never blur the play area** (isometric tower-defense case study): start the far ramp beyond the board's
+back edge and the near ramp only past the board's front edge, so every unit and pad stays sharp; keep the near blur
+gentle. **Early-out:** a pixel whose own CoC is under the threshold checks 8 neighbours for a nearer blurred one and
+returns unblurred if none, which skips the gather for most of a board seen from above.
+
 *Why:* papertrails' low tier (DPR 1, 1024 shadow, no AO or bloom, 14 taps) keeps the look on integrated GPUs; its high
 tier (36 taps, 4096 shadow, MSAA 4) is far over the light budget. Critics called a hard blur switch "a line across the
 frame" and an unblurred bottom third "mush" in papercraft's rounds.
@@ -259,6 +264,12 @@ The order of the chain is `scenewright-lighting` `units-exposure.md` §9. This s
   crushing as fast as a pivot at 0.5 would.
 - Cost: each pass at half resolution is under 0.3 ms on an integrated GPU; the full-resolution passes (final composite)
   are what to count.
+- **Low mist lit by the scene's lights, in post** (isometric tower-defense case study): reconstruct the world position
+  from depth, add height-falloff mist modulated by drifting 2D noise, and light the mist with the same N point lights
+  the scene uses (`L = ambient + Σ colour_i / (|p_i − P|² + 2)`, N = 12 as uniform arrays). Fires then tint the mist
+  around them with no volumetric pass. In the same pass, reconstruct the normal from depth by taking, per axis, the
+  neighbour with the **smaller** depth step (no halo at silhouettes) and add a 10-tap golden-angle AO rotated by a
+  4×4 Bayer value; both are cheap at the low internal resolution of `recipes/pixel-diorama-render.md`.
 
 Screen-wide looks and glowing effects that are one specific thing are recipes (`recipes/README.md`): `crt-screen.md`
 (curved tube, phosphor mask, tape glitches), `pixel-art-dither.md` (low-resolution buffer, ordered dither, palette),

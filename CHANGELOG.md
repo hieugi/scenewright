@@ -4,6 +4,31 @@ What changed in each version of the `scenewright` skills, why, and which demo it
 plugin (`plugin/scenewright/.claude-plugin/plugin.json`). The review rounds of a demo are in its own `CHANGELOG.md`.
 "Laptop" means an integrated-GPU laptop. Skill files are cited as `file.md §N`.
 
+## v0.38.0
+
+### Demos
+- **13 Sunset Pass**: a 2.5D pixel-diorama action game in two levels. The second level was built by the autopilot loop.
+
+### Added
+- **Marginal gates** in `loop.mjs`: a near miss stays on the fix list but no longer disqualifies a round that the blind
+  judge preferred. In demo 13 the judge preferred every later round while the script kept naming round 1.
+- Positive controls: a "can't happen" check must also catch the rule being broken on purpose. One read 0 while a
+  walkable gap existed.
+- Balance of several attack families with a measured table; sealed boss rooms.
+
+### Changed
+- Pixel diorama: a texel of 3 px at 1080p with zoom 1.25, so characters read.
+- Flat ground no longer casts shadows; the shadow pass of a dressed level halved.
+
+## v0.37.0
+
+### Added
+- Three pixel style lines: **classic 2D**, **strict palette with dither**, **pixel-rendered 3D diorama**. Every sprite,
+  tile and font is drawn in code.
+- Eight procedural recipes, `templates/pixel-font.js` and `templates/texel-textures.js`.
+- An orthographic game camera (procedural `camera.md` §12) and budgets for firelit scenes (lighting `rigs.md` §5).
+- Gameplay: attract mode, room transitions and checkpoints, randomness that feels fair, senses of enemies.
+
 ## v0.36.2
 
 ### Demos

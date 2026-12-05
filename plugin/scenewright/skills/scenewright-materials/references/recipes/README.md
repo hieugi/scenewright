@@ -16,3 +16,4 @@ DPR ≤ 1.5: low (well under 1 ms), medium (1–3 ms), high (more; small screen 
 | [satin-weave](satin-weave.md) | satin, silk, ribbon, lining, kimono, glossy fabric, weave | N-end satin tie layout, float bulge, anisotropic shine along the warp | low |
 | [sawn-plank-wood](sawn-plank-wood.md) | plank, floorboard, deck, beam, table top, timber, wood grain, cathedral | Flat-sawn grain from a plane cutting concentric rings, one log cut per plank | low |
 | [stylized-dispersion-glass](stylized-dispersion-glass.md) | stylized glass, beads, crystals, glass particles, glass UI, prism fringes | Screen-space refraction with three IORs, Fresnel rim, haze; for stylized scenes only | low |
+| [texel-art-textures](texel-art-textures.md) | texel art, pixel 3D, isometric diorama, low-res textures, retro 3D, voxel look, one material | Tileable 64×64 code layers in one array texture, nearest albedo with linear-height bump, one world material by vertex attributes | low |

@@ -5,7 +5,7 @@ license: MIT
 compatibility: Claude Code or any Agent Skills client. Three.js / WebGL2 / WebGPU in a modern browser; templates tested with Node 20+.
 metadata:
   suite: "scenewright"
-  version: "0.36.2"
+  version: "0.38.0"
 ---
 
 # scenewright-lighting: light for web scenes

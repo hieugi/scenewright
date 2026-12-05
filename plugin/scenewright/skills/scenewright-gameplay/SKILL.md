@@ -5,7 +5,7 @@ license: MIT
 compatibility: Claude Code or any Agent Skills client. Runs in a modern browser (keyboard, mouse, touch, gamepad); templates are plain ES modules tested with Node 20+.
 metadata:
   suite: "scenewright"
-  version: "0.36.2"
+  version: "0.38.0"
 ---
 
 # scenewright-gameplay — loop, input, movement, creatures, systems
@@ -93,11 +93,11 @@ Parts are adapted from papertrails (MIT, © 2026 Shikhar; see `THIRD_PARTY_NOTIC
 
 | Task | Read |
 |---|---|
-| Frame loop, pause and flow modes, input map per device, coyote / buffers / hold / cancel, click-to-walk | `references/loop-input.md` |
-| Event bus, save game, invariants, progression, collectibles placement, scripted runs | `references/systems.md` |
+| Frame loop, pause and flow modes, input map per device, coyote / buffers / hold / cancel, click-to-walk, touch zoom and page life | `references/loop-input.md` |
+| Event bus, save game, invariants, progression, collectibles placement, scripted runs, attract mode, room transitions and checkpoints, fair randomness | `references/systems.md` |
 | Character controller, sliding, walk field for decks and stairs, wall vs pole, collision data | `references/movement-collision.md` |
-| Ambient creature archetypes, spawning, enemy turn-taking, targeting, gap closing, difficulty | `references/creatures-ai.md` |
-| Pickups, activation curve, momentum rewards, map page, grapple / lock-on picking | `references/feedback.md` |
+| Ambient creature archetypes, spawning, enemy turn-taking, targeting, gap closing, difficulty, noticing the player, 2D telegraphs | `references/creatures-ai.md` |
+| Pickups, activation curve, momentum rewards, map page, grapple / lock-on picking, 2D hit feedback, first-sighting tips, visible interactive spots | `references/feedback.md` |
 
 ## Common traps
 

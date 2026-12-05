@@ -5,7 +5,7 @@ license: MIT
 compatibility: Claude Code or any Agent Skills client. Three.js in a modern browser; Blender LTS (headless) for rigging scripts; templates tested with Node 20+.
 metadata:
   suite: "scenewright"
-  version: "0.36.2"
+  version: "0.38.0"
 ---
 
 # scenewright-animation — rigging, clips, runtime motion, secondary motion

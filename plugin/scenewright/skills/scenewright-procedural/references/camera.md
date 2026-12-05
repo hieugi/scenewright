@@ -21,6 +21,7 @@ Contents
 9. Verification: random camera fuzzing
 10. Game follow camera: window, look-ahead, springs, speed cues, sight assist
 11. Diorama / miniature framing
+12. Orthographic / isometric game camera
 
 ---
 
@@ -240,3 +241,22 @@ For tilt-shift, toy-world, papercraft and board-game looks:
 - **Turn the diorama camera ~20° off the tile grid** so grid roads become diagonal leading lines; then make input
   screen-relative and card facing relative to the camera yaw (demo 09 round 4, after critics called the grid road
   "centred, leading nowhere").
+
+## 12. Orthographic / isometric game camera
+
+For tower defense, tactics boards and pixel dioramas seen from a fixed angle (source: an isometric tower-defense case
+study; render side: `recipes/pixel-diorama-render.md`):
+- **Fixed yaw 45°, pitch about 38°, orthographic.** The view height fits the board on any aspect: blend between a
+  "fit width" and a "fit tall" height by the aspect ratio (narrow phones need the tall fit), then divide by zoom.
+  *Why:* a fixed yaw keeps pixel snapping valid and the board's diagonals readable; free rotation breaks both.
+- **Zoom toward the pointer:** after changing zoom from z0 to z1, move the target by
+  `(pointer − centre) · unitsPerPixel · (1 − z0/z1)`, with the vertical part divided by `sin(pitch)` because the ground
+  is foreshortened. Clamp zoom between "whole board visible" and about 3×; ease toward the target zoom with
+  `pow(ratio, 1 − exp(−dt·9))` so wheel, pinch and buttons share one path.
+- **Pan on the ground plane:** screen drag converts to ground motion with the same `sin(pitch)` factor; clamp the
+  target to the board.
+- **Follow the action when nobody steers:** target = weighted mean of units (weight `1 + 2.5·progress`, ×1.5 while
+  hit, ×16 for a boss) and recently active towers, plus a base weight at the centre; clamp the radius by aspect;
+  damp twice (about 0.9 s then 0.8 s). Zoom out for transitions, in a little for a boss.
+- **Hand-off:** any drag, zoom or key puts the camera in manual mode; a "Follow" button returns it
+  (`scenewright-gameplay` `systems.md` §6). Transitions take the camera back automatically.

@@ -117,6 +117,12 @@ Record the round and let the script decide (`scripts/loop.mjs`, §5), so the rul
   round, that is round 0, the build the loop started from; deliver that and say so.
 - **CONTINUE** otherwise, with the merged defect list.
 
+- **Mark near misses as marginal.** A budget exceeded by a few percent or a flaky bot run in 1 of many is still a fix
+  item, but list it under `"marginal"` in `gates.json`: the script then keeps a round the judge preferred eligible as
+  "best" instead of falling back to the last fully passing round. Say in the hand-over which gates were marginal.
+  *Why:* in demo 13 the blind judge preferred every later round (8/8, 8/8, 7/8) while the script named round 1 the best,
+  because round 4 missed the triangle budget by 1 % and a bot stalled once in 16 runs.
+
 Never loop "until the critics can't tell it from the reference": against a reference made with drawn assets the demo-09
 day score stayed at 3/10 for three rounds. Deliver the **best** round, not necessarily the last.
 

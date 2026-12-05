@@ -46,6 +46,27 @@ with time: `φ += moved / stepLength · π` each frame, where `moved` is the dis
 
 **Generated pixel art:** draw at low resolution (for example 32×32), upscale with `imageSmoothingEnabled = false`, palette of 4–8 colours, 1-pixel outline darker than the part's base colour.
 
+**Classic 2D pixel games (top-down or side view)**, everything drawn in code (source: top-down action and jetpack
+explorer case studies, whose image assets are replaced here by code):
+- **Draw order:** fixed layers (ground, ground decals, shadows, walls, objects behind, actors, objects in front, roofs)
+  plus a y-sort of actors and tall props by their foot y. A prop the player walks around picks its layer each frame
+  by comparing its foot y with the player's; a held sword drawn behind the body while it points up.
+- **Blob shadows** are one cached radial-gradient ellipse drawn in a pass before actors, offset 5–10 px below the
+  sprite and squashed as the sprite rises (jumps, flying bob ±1.5 px).
+- **Darkness with light holes** (caves, night): fill a screen-size layer with black at 0.75 alpha, cut holes with
+  `destination-out` radial gradients (one per light, additive overlap), then draw it over the world; in WebGL, one
+  pass summing `1 − clamp(d/r)` over a constant-size light array (WebGL1 loops need a constant bound plus `break`).
+- **White hit flash:** draw the sprite to a scratch canvas, `globalCompositeOperation = 'source-in'`, fill white,
+  draw that over the sprite for 0.15–0.2 s (`scenewright-gameplay` `feedback.md` §7 for the full hit recipe).
+- **Frame timing:** idle frames with uneven durations (1.2, 0.1, 2.4, 0.1 s) give a blink without extra code; a short
+  "stop" pose (3 frames, about 0.22 s) between walk and idle makes halting read; facing comes from the aim angle in
+  four diagonal quadrants with a 0.25 rad margin so aiming straight right still reads as a chosen side.
+- **Particles as pixels:** dust puffs every 0.22 s while walking (move 6 px back, grow, rise), a fan of 5 on a dodge
+  roll, death bursts of about 20 squares thrown up in an arc with their own gravity (a separate cosmetic physics
+  step, so debris never pushes actors), squashing their width to fake a coin flip; colour ramps by age.
+- **Parallax backgrounds** and **tile edges**: `recipes/parallax-layers-2d.md`, `recipes/autotile-2d.md`. Text and HUD:
+  `recipes/pixel-font-hud.md`, `recipes/typewriter-text.md`. A sprite that must turn in 3D: `recipes/sprite-to-voxels.md`.
+
 ## 2. Controlled seeded characters
 
 - **Parameterise within a mould:** head/body ratio, limb lengths, build, hair/ear/horn style (from a list), palette (curated sets, not random per colour), accessories; each in an approved range, dependent ones moving together (long legs, long stride; chibi: small body, bigger head).
