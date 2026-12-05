@@ -1,6 +1,6 @@
 # Game feel: motion styles and the tricks that sell them
 
-Read this when: a character moves or fights and you choose or tune the motion style (action anime, cartoon, heavy, calm diorama): exaggeration, landing tiers, hit-stop and time scale, hinge springs, shake, trails, dust, jump feel.
+Read this when: a character moves or fights and you choose or tune the motion style (action anime, cartoon, heavy, calm diorama): exaggeration, landing tiers, hit-stop and time scale, hinge springs, shake, trails, dust, jump feel, posing on twos and expression faces for drawn styles.
 
 Real-life motion reads as timid in a game: demo 08's first round, keyed from real gait and gesture, was scored 7/10,
 "hesitant, tiptoeing, afraid to break something; game motion is exaggerated and very recognizable". Ask the motion style
@@ -14,6 +14,7 @@ Contents
 4. Calm toy / diorama style
 5. Snappier traversal numbers
 6. Hit-stop graded by weight, and the time-scale stack
+7. Drawn styles: posing on twos, expression moments
 
 ## 1. Ask which style
 
@@ -131,3 +132,16 @@ From a browser city game case study; use them when demo 08's values feel floaty.
 - **Perfect dodge → slow-mo:** a dodge from ~0.3 s before an enemy hit to ~0.05 s after counts as perfect: ~0.85 s at
   ~0.22× with eased ends, a vignette while it lasts, and a counter window (~1.4 s, extra damage). The timing window and
   the enemy telegraphs belong to `scenewright-gameplay`; the feel (slow-mo, vignette, pose) lives here.
+
+## 7. Drawn styles: posing on twos, expression moments
+
+- **Posing on twos:** for pencil, ink or hand-drawn looks, sample poses on a 12 fps clock (`tick = floor(t·12)`, pose
+  time `tick / 12`) while position, camera and effects stay on every frame; re-lay the figure's drawing only when the
+  tick changes. Offer a "smooth figures" setting that poses every frame. *Why:* hand-drawn animation holds each drawing
+  for two frames, and full-rate poses on a drawn figure read as 3D wearing a costume; some players find the step tiring.
+- **Expression moments:** game events fire a face with a weight and a duration (hurt 0.55 s, surprised 0.4–1.4 s, joy
+  1.4–2.4 s at a level-up or a rare find). A new moment replaces the current one only if it is at least as heavy
+  (fallen > hurt > surprised > joy > worried > focused > content). With no moment left, the state picks the face:
+  fallen when dead, focused while casting, worried under ~30 % health, else content. NPCs get a timed joy when spoken
+  to. *Why:* faces driven only by state never react; faces driven only by events flicker as small events overwrite big
+  ones (pencil action-RPG case study).

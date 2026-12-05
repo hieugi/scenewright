@@ -5,7 +5,7 @@ license: MIT
 compatibility: Claude Code or any Agent Skills client. Three.js / WebGL2 in a modern browser; the lookdev room is served over HTTP; templates tested with Node 20+.
 metadata:
   suite: "scenewright"
-  version: "0.38.0"
+  version: "0.39.0"
 ---
 
 # scenewright-materials: how surfaces look

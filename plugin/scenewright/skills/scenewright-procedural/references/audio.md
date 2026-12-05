@@ -187,6 +187,10 @@ the player: `templates/sfx-governor.js` (`SfxGovernor`, `SpacedQueue`, tested). 
 - **Minimum spacing per sound name** (~30 ms); **variants never repeat twice in a row**; **pitch jitter 3–5 %**
   (`pickVariant`, `pitch`). *Why:* the same sample twice in a row is the "machine gun" effect; more than ~5 % pitch
   changes the object's identity.
+- **Voice caps per bus and repeat gaps per sound id** (a pencil action-RPG case study): separate pools (sfx 24, chimes 16,
+  music 48, ambience 16) and a default gap of ~35 ms with longer ones per id (footsteps ~0.13 s); a start inside the gap
+  is delayed to its end, or dropped if that is more than ~0.12 s away. *Why:* one global cap lets a dense fight steal
+  the music's notes, and a late footstep sounds worse than a missing one.
 - **Spaced queue** for sounds that must never overlap (folds, page turns): one start per ~0.55 s, the loudest waiting
   goes next and loses gain the longer it waited, stale ones drop.
 - Distance: gain falls steeply (papertrails used the 4th power of a normalised distance) and pan is halved, so the world

@@ -4,6 +4,20 @@ What changed in each version of the `scenewright` skills, why, and which demo it
 plugin (`plugin/scenewright/.claude-plugin/plugin.json`). The review rounds of a demo are in its own `CHANGELOG.md`.
 "Laptop" means an integrated-GPU laptop. Skill files are cited as `file.md §N`.
 
+## v0.39.0
+
+Lessons from a pencil action-RPG case study.
+
+### Added
+- A style line drawn in **ballpoint and coloured pencil on paper**, with recipes for hatching, one-sided ink edges and
+  pencil icons.
+- **Endless worlds and dungeons**: procedural `worldgen.md`, `templates/worldgen.js`, `templates/dungeon.js`.
+- **RPG systems**: gameplay `rpg-systems.md` and `templates/rpg-core.js` (hits, stats, loot, skill trees, saves).
+- Accessibility settings (gameplay `feedback.md` §9).
+
+### Changed
+- The key light's height is clamped so shadows never graze, and the moon has its own arc (lighting `sky-sun.md` §6).
+
 ## v0.38.0
 
 ### Demos

@@ -150,6 +150,11 @@ Henyey-Greenstein: `(1 - g²) / (4π(1 + g² - 2gμ)^1.5)`.
 - Occluded things (sun behind solid cloud, lamps in dense fog) must **switch off** past a threshold, not just fade
   linearly (procedural `variants.md` §5).
 - One exposure and luma target per preset (`units-exposure.md` §7).
+- **Stylized and game day cycles:** draw the sun disc where it really is, but clamp the *key light's* elevation to
+  ≥ ~0.34 rad (~20°); give the moon its own arc (not the sun's opposite) and switch the key to it at night; derive
+  `night = 1 − smoothstep(−0.08, 0.12, sunY)` and dusk `gold = (1 − smoothstep(0.1, 0.5, sunY))·(1 − night)` from the
+  sun height. *Why:* a grazing key stretches shadows across the whole map and acne flickers; one height drives every
+  pigment and fog change, so they never disagree (pencil action-RPG case study).
 
 **The scene must show what time it is.** In the interior clay test ("living room, morning sun") graders couldn't tell
 the hour: one run looked "like noon", the other "yellowish like sunset", so colour and bounce couldn't be judged. Two

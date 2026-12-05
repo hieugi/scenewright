@@ -74,6 +74,12 @@ remaining pixels. When fast, reverse.
   budget (texel ≥ 2 device px, about 690 k pixels, about 620 rows) rather than from DPR, step quality by 0.15 between
   0.55 and 1, and **double the wait before stepping back up** after each drop (12 s, 24 s, … up to 480 s) so the
   resolution does not oscillate; drop the shadow-map size as a last step.
+- **"Futile" check without timestamps:** if two drops in a row each gained < 1 ms of mean frame time, the page is
+  CPU-bound: restore the start scale and hold it ~30 checks. *Why:* otherwise it slides to the floor and looks worse for
+  nothing (pencil action-RPG case study).
+- **Depth-aware upscale of a low-res buffer:** bilinear over the 4 nearest texels, but replace any neighbour whose depth
+  differs > ~4 % from the nearest sample with that sample. *Why:* plain bilinear blends foreground into background and
+  leaves halos on every silhouette; nearest alone stair-steps.
 - **Tune behind the menu** (scene rendered CSS-blurred, measured every 0.4 s) and save resolution and `det` to
   `localStorage`.
 - **Dynamic resolution must not make the scene "breathe".**

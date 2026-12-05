@@ -5,7 +5,7 @@ license: MIT
 compatibility: Claude Code or any Agent Skills client. Runs in a modern browser (keyboard, mouse, touch, gamepad); templates are plain ES modules tested with Node 20+.
 metadata:
   suite: "scenewright"
-  version: "0.38.0"
+  version: "0.39.0"
 ---
 
 # scenewright-gameplay — loop, input, movement, creatures, systems
@@ -43,6 +43,7 @@ landing severity, contact normals, target): the animator only reads it (`scenewr
 4. **Creatures and AI** (`references/creatures-ai.md`) if the world is alive or has enemies.
 5. **Feedback** (`references/feedback.md`): pickups, activation, rewards, targeting helpers.
 6. **Systems** (`references/systems.md`): event bus, save, invariants, progression, scripted runs.
+   **RPG systems** (`references/rpg-systems.md`) if the game has levels, gear or a skill tree.
 7. **Verify** with scripted runs and `__check().gameplay`, then hand to `scenewright-director` for review rounds.
 
 ## Principles
@@ -79,7 +80,7 @@ Follow `scenewright-director` `references/conventions.md`, plus:
 | `?save=1` | allow saving under `?shot` / `?manual` / `?capture` (otherwise in memory only) |
 | `?god=1` | no damage, for review runs |
 | `?reel=<name>` | play a scripted run through the input path |
-| `__check().gameplay` | `{ invariants, input, probes, ai, save }` (see each reference's Checks section) |
+| `__check().gameplay` | `{ invariants, input, probes, ai, save, rpg }` (see each reference's Checks section) |
 | `__game.inject(actions, t)` | synthetic input for scripted runs and tests |
 
 ## Templates
@@ -89,6 +90,11 @@ Follow `scenewright-director` `references/conventions.md`, plus:
 `pickTarget`, `ARCHETYPES`, `creatureReact`, `fleeTarget`, `gridAStar`, `stringPull`, `hashCell`, `mulberry32`.
 Parts are adapted from papertrails (MIT, © 2026 Shikhar; see `THIRD_PARTY_NOTICES.md`).
 
+`templates/rpg-core.js` — pure, tested in `tests/rpg-core.test.mjs`: `computeHit` (factors in pipeline order),
+`armorMitigation`, `statTotals`, `buckets`, `xpToNext`, `xpFactor`, `levelAtDistance`, `scaleMonster`, `rollRarity`,
+`rollAffixes`, `resolveAffix`, `canAllocate`, `canRefund`, `refundCost`, `compileBuild`, `totalsDelta`; read with
+`references/rpg-systems.md`.
+
 ## Files
 
 | Task | Read |
@@ -97,7 +103,8 @@ Parts are adapted from papertrails (MIT, © 2026 Shikhar; see `THIRD_PARTY_NOTIC
 | Event bus, save game, invariants, progression, collectibles placement, scripted runs, attract mode, room transitions and checkpoints, fair randomness | `references/systems.md` |
 | Character controller, sliding, walk field for decks and stairs, wall vs pole, collision data | `references/movement-collision.md` |
 | Ambient creature archetypes, spawning, enemy turn-taking, targeting, gap closing, difficulty, noticing the player, 2D telegraphs | `references/creatures-ai.md` |
-| Pickups, activation curve, momentum rewards, map page, grapple / lock-on picking, 2D hit feedback, first-sighting tips, visible interactive spots | `references/feedback.md` |
+| Pickups, activation curve, momentum rewards, map page, grapple / lock-on picking, 2D hit feedback, first-sighting tips, visible interactive spots, accessibility settings | `references/feedback.md` |
+| Hit pipeline, stat buckets, level curves, monster and difficulty scaling, loot rarity and affixes, skill trees and refunds, build compiler and item comparison, errands, death and night stakes, hero saves | `references/rpg-systems.md` |
 
 ## Common traps
 
@@ -114,5 +121,5 @@ Parts are adapted from papertrails (MIT, © 2026 Shikhar; see `THIRD_PARTY_NOTIC
 
 ## Not covered yet
 
-Physics engines (rigid-body stacks, vehicles), networking and multiplayer, level editors, procedural quests. Use a
+Physics engines (rigid-body stacks, vehicles), networking and multiplayer, level editors, authored quests and dialogue. Use a
 library (Rapier, cannon-es) for real rigid bodies; keep the player kinematic.

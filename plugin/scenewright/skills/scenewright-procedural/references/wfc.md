@@ -21,7 +21,8 @@ Contents
 
 ## 1. When WFC, when noise
 
-- **Noise fields** (`geometry.md`, `vegetation.md`) suit continuous things: terrain height, forest density, colour.
+- **Noise fields** (`geometry.md`, `vegetation.md`) suit continuous things: terrain height, forest density, colour; a
+  whole endless overworld built only from stateless fields (biomes, roads, sites) is `worldgen.md`.
 - **WFC** suits discrete pieces whose **edges must match**: a road tile must meet a road, a river must not stop at a
   wall, a house door faces a lane. Use both: noise sets the weights (where forests are likely), WFC places the tiles.
 - WFC alone does **not** give global structure. Pure WFC roads dead-end, rivers form small loops, and a chunk can

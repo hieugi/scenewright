@@ -1,11 +1,12 @@
-# Feedback: pickups, activation, map, rewards, targeting helpers, hits, readability
+# Feedback: pickups, activation, map, rewards, targeting helpers, hits, readability, accessibility
 
 Read this when: the player collects, activates, discovers or chains something and it should feel good; the game
 needs a grapple, lock-on or auto-aim that picks the "right" point; hits in a 2D game feel weak; or players miss
 where they can act.
 
 Contents: 1 Collectibles · 2 Activation curve · 3 Momentum rewards · 4 Explored-area map · 5 Anchor / grapple /
-lock-on · 6 Sound hooks · 7 Taking and dealing hits in 2D games · 8 Teach and show what can be used
+lock-on · 6 Sound hooks · 7 Taking and dealing hits in 2D games · 8 Teach and show what can be used ·
+9 Accessibility settings
 
 ## 1. Collectibles
 
@@ -96,3 +97,30 @@ hit reads even when the sprites barely move.
 - **Tips yield to danger.** Within ~10 u of an active hazard or during a boss fight, hold tutorial tips; show the
   hazard's own tip at once (no typewriter) and dock tips in the screen corner farthest from the hero, the road ahead and
   the boss.
+
+## 9. Accessibility settings
+
+A checklist for any game with combat or hazards (from a pencil action-RPG case study). Every item is a live setting,
+saved apart from progress (`references/systems.md` §2), with the default as designed.
+- [ ] **Telegraph scale** ×1–1.8: multiplies every wind-up and hazard warning, on top of difficulty
+  (`references/rpg-systems.md` §4). *Why:* reaction time varies widely; longer warnings keep the fight readable
+  without making it toothless, which a damage slider cannot do.
+- [ ] **Game speed** down to 50 %, fights included. *Why:* the same reason, for players who need more time everywhere.
+- [ ] **Steady lines / no boil:** stylised looks that redraw hatching or outlines several times a second (and figures
+  animated on twos) get a switch that holds them still or draws every frame. *Why:* constant shimmer tires the eyes and
+  can trigger motion sickness; it is decoration, not information.
+- [ ] **Hit-stop off, hit flashes off, screen shake 0–100 %**, and **reduce motion** that follows
+  `prefers-reduced-motion` unless set (`scenewright-animation` `references/game-feel.md`). *Why:* freezes, flashes and shakes
+  carry impact for most players and nausea or seizure risk for some.
+- [ ] **Colourblind-safe hazard colours:** a choice of warning colour (e.g. mustard, magenta, white) used by every
+  telegraph, palettes per colour-vision type for rarity, and the meaning always also written or shaped (rarity named
+  in the tooltip, a hazard rim that pulses). *Why:* red/green warnings vanish for about 1 in 12 men; colour must never
+  be the only cue.
+- [ ] **Text size and interface size** as separate sliders, an optional highly legible font, high-contrast plates,
+  messages that stay up longer. *Why:* small handwritten fonts on textured paper fail contrast checks first.
+- [ ] **Hold-to-toggle** for every held action (run, aim, show labels, block): hold or press once to latch. *Why:*
+  holding a key or trigger for minutes is painful or impossible for some hands.
+- [ ] **Hearing:** captions for important sounds with their direction, arrows for blows from off screen, mono sound.
+  *Why:* a warning that exists only as sound is invisible to deaf players and to anyone playing muted.
+- [ ] **Controls:** every action rebindable (two keys and a pad button), camera speed and inversion, aim-assist
+  strength, auto-attack, rumble off.

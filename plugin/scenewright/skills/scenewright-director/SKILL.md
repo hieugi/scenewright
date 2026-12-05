@@ -5,7 +5,7 @@ license: MIT
 compatibility: Claude Code or any Agent Skills client. Pages run in a modern browser (WebGL2/WebGPU). Test scripts need Node 20+; capture tools need playwright-core and a Chromium (env TB_PLAYWRIGHT_DIR, TB_CHROME).
 metadata:
   suite: "scenewright"
-  version: "0.38.0"
+  version: "0.39.0"
 ---
 
 # scenewright-director: coordinating the `scenewright` skills
@@ -195,7 +195,7 @@ Tool usage: `scripts/README.md`.
 |---|---|
 | `references/profiles.md` | Choosing light / showcase / video: devices, browsers, APIs, speed targets, budgets, what each sibling skill picks |
 | `references/runtime.md` | Choosing the renderer (hand-written WebGPU, Three.js, hand-written WebGL2, Canvas 2D) and when to let the user choose; page lifecycle (pause when hidden, reduced motion, context loss, teardown, dt-based time) |
-| `references/styles.md` | The user asks for a stylized look: how to ask for a style line, table of common lines (look, cost, technique), default, traps |
+| `references/styles.md` | The user asks for a stylized look: how to ask for a style line, table of common lines (look, cost, technique: painted, cel, toon, pixel lines, ink wash, ballpoint and pencil on paper...), default, traps |
 | `references/verify.md` | Verifying anything: stills and frame runs, determinism, focused critics and regression judge, passes with budgets and stopping rules, fps on the real device, optimising without losing the look, praised items, measured gates, gaps pass, which target to judge against |
 | `references/autopilot.md` | Offering manual rounds or the closed autopilot loop (with its cost), what a round contains, when to continue, stop or ask, state on disk, hand-over |
 | `references/critic-prompts.md` | Spawning a critic, regression judge or fixer: copy-and-fill prompts, focus areas, standing-decisions block, world-logic critic |

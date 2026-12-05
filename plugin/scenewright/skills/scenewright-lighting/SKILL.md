@@ -5,7 +5,7 @@ license: MIT
 compatibility: Claude Code or any Agent Skills client. Three.js / WebGL2 / WebGPU in a modern browser; templates tested with Node 20+.
 metadata:
   suite: "scenewright"
-  version: "0.38.0"
+  version: "0.39.0"
 ---
 
 # scenewright-lighting: light for web scenes
@@ -188,7 +188,7 @@ lines. The helpers went through a human-graded A/B round (the three clay cases i
 | `references/rigs.md` | Placing lights: product and food, three-point, interior day, outdoor by hour, night, a night city without real lights, standard lookdev rigs |
 | `references/shadows.md` | Any shadow work: casting, occluders, frustum fit, bias, contact shadows, soft shadows (accumulation, PCSS, baking), transparent objects, outdoor and stable cascades, sun through foliage, stylized shadows tinted by the world |
 | `references/indirect.md` | Dark corners, flat shade: hemisphere, env built in code, fake bounce lights, sky-light volume, AO, lightmaps |
-| `references/sky-sun.md` | Sun and sky as sources, hand-tuned sky, atmosphere, env from sky, time of day, night |
+| `references/sky-sun.md` | Sun and sky as sources, hand-tuned sky, atmosphere, env from sky, time of day, night; a game day/night cycle whose shadows never graze (§6) |
 | `references/verify.md` | Checking: clay render, fixed angles, `__check().light`, leak checks, critic checklist |
 
 ## Licence

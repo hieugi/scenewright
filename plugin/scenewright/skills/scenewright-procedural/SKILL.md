@@ -5,7 +5,7 @@ license: MIT
 compatibility: Claude Code or any Agent Skills client. Output runs in a modern browser (Canvas 2D, WebGL2, WebGPU, Web Audio). Templates are plain ES modules, tested with Node 20+; ffmpeg optional for video.
 metadata:
   suite: "scenewright"
-  version: "0.38.0"
+  version: "0.39.0"
 ---
 
 # scenewright-procedural: content generated in code, minimal assets
@@ -109,6 +109,9 @@ Used directly, still ask briefly as in director stage 1 (purpose first, at most 
 | Third-person game camera | SmoothDamp on every framing value, still/soft/hard window, delayed look-ahead, FOV with speed, punch/kick springs, sight assist that rotates around blockers | `camera.md` §10, `templates/follow-camera.js` |
 | Isometric / orthographic game camera, pixel-rendered 3D | Fixed yaw and pitch, fit by aspect, zoom toward the pointer, follow the action's weighted centre; texel-snapped render | `camera.md` §12, `recipes/pixel-diorama-render.md` |
 | Classic 2D pixel game (top-down or side view) | Draw order and y-sort, blob shadows, darkness with light holes, hit flash, frame timing, pixel particles; parallax, autotile, pixel font, typewriter text | `characters.md` §1, recipes `parallax-layers-2d`, `autotile-2d`, `pixel-font-hud`, `typewriter-text` |
+| Endless seeded overworld (safe start, biomes, roads, towns, finds, names, difficulty by distance) | Stateless fields gated by distance from home; softmax biomes dithered per cell; sites on lattice crossings | `worldgen.md`, `templates/worldgen.js` |
+| Seeded dungeon or cave with entrance, boss and treasure rooms | Rejection rooms, Prim corridors with loops, BFS step map | `recipes/dungeon-rooms.md`, `templates/dungeon.js` |
+| Pencil / ballpoint / sketch look, hatching, pen outlines, hand-drawn item icons | Constant-width strokes by detail level held in paper space, one-sided ink edges, seeded pen runs | recipes `pencil-hatching`, `ink-edges-one-sided`, `pencil-icons-canvas` |
 | Many sound events per second (steps, pickups, crowds) | Rate limit, ducking by active voices, quietest-voice steal, onset jitter, one sound per gesture | `audio.md` §11, `templates/sfx-governor.js` |
 | Variants / modes / toggles (hour, season, weather, biome, difficulty) | Preset table per axis → `combine()` → interpolate; banded re-bake into a spare buffer; events as `f(t)`; state in the URL | `variants.md` |
 | Optimizing an existing or approved scene | Baseline captures at fixed `t` → one step at a time → A/B on contrast, brightness, side by side → real-hardware fps | `raymarch.md` §7–8 |
@@ -209,6 +212,7 @@ audio are outside this skill; their sources, licences and attribution belong to 
 | `references/vegetation.md` | Plants and creatures that must look real: observing, branching and growth stages, clumps, canopy darkness, massed density, layered motion, presence sounds, close-up leaves, closed forest (§8) |
 | `references/scene-assembly.md` | Placing objects without overlap or floating; prop composition; collision for large worlds, density of top-down worlds, seeded streams that survive edits |
 | `references/camera.md` | User-driven cameras: types, near-plane radius, bounds, collision, boom, soft objects, detail that follows the camera, random tests, game follow camera, diorama framing, isometric game camera |
+| `references/worldgen.md` | Endless seeded overworlds from stateless fields: home and distance gates, height, lattice roads, climate and biomes, props, sites, finds, names, chunks and stamping; when to use fields vs WFC |
 | `references/lighting-post.md` | Ray-marched fog, sun by depth, caustics, god rays, water surface, render targets (lights and post: `scenewright-lighting`) |
 | `references/animation-video.md` | `f(t)` motion, camera splines, comfortable and subject-following cameras, video export (WebCodecs / Puppeteer) |
 | `references/audio.md` | Live graph vs offline DSP, sound recipes, buses, reverb, layered and style-matched music, ambience, event flood control, grain foley, adaptive music cues, chord-tuned rewards, felt piano |
@@ -221,10 +225,12 @@ audio are outside this skill; their sources, licences and attribution belong to 
 | `references/threejs.md` | Three.js: when to use, packaging, builder + merge, PBR bake, shader patches, instancing, skeletons, performance |
 | `references/characters.md` | Characters: 2D Canvas skeletons and cycles driven by distance walked, IK, sprite atlas, seeded generation, 3D parts and skinning, lifelike motion, flat cards in 3D, card puppets, crowds |
 | `references/canvas-type.md` | Canvas 2D and type: text along a path, glyph caching, text to points and dust, point-cloud morphs, glyph atlas, 2D particles (curl field, mask-edge emitters, batched strokes), baked glow with dirty rects |
-| `references/recipes/README.md` | Building one specific object or effect (curved roof, CRT screen, pixel-art dither, pixel diorama, pixel font and HUD, typewriter text, 2D parallax, autotile, sprite to voxels, instanced-part units, crumbling board, light beam, lightning, neon sign, ripple water...): read the index, open only the matching recipe |
+| `references/recipes/README.md` | Building one specific object or effect (curved roof, CRT screen, pixel-art dither, pixel diorama, pencil hatching, ink edges, dungeon rooms, ray-marched cell props, pixel font and HUD, typewriter text, 2D parallax, autotile, sprite to voxels, instanced-part units, crumbling board, light beam, lightning, neon sign, ripple water...): read the index, open only the matching recipe |
 | `templates/procgen-core.js` | RNG, hash, noise, fbm, basic DSP, WAV export; runs in browser and Node |
 | `templates/wfc.js` | Chunked WFC for endless tile worlds (adapted from papertrails, MIT); tested in `tests/wfc.test.mjs` |
 | `templates/pool.js` | Instance pool logic (buckets, view wedge, shadow-caster prefix, LOD weight with hysteresis); tested |
 | `templates/follow-camera.js` | Game follow camera (SmoothDamp, window, look-ahead, springs, sight assist); read with `camera.md` §10; tested |
 | `templates/pixel-font.js` | Bitmap font and icons as strings, cached whole-scale drawing, clipped-corner plates, HUD scale; read with `recipes/pixel-font-hud.md`; tested |
+| `templates/worldgen.js` | Seeded overworld fields: terrain with a home floor, lattice roads, climate and softmax biomes, prop rows, sites per block, finds, place names, stamping; read with `worldgen.md`; tested |
+| `templates/dungeon.js` | `generateDungeon(seed, w, h)`: rooms, Prim corridors and loops, entrance, boss and hoard by BFS, caves; read with `recipes/dungeon-rooms.md`; tested |
 | `templates/sfx-governor.js` | Sound event governor (rate limit, ducking, voice steal, gesture grouping, spaced queue); read with `audio.md` §11; tested |
