@@ -123,7 +123,7 @@ Each (mesh, material) pair is a draw call; bought or multi-part models can have 
 - `$G palette` merges flat-color-only materials into one material + palette texture.
 - `$G instance` turns reused meshes into GPU instancing; in the scene, many copies → `InstancedMesh` (`threejs-loading.md`).
 - Many different props or vehicles: one shared material with a per-vertex part id (`scenewright-procedural` `geometry.md` §6b).
-- Count draws per pass: shadow passes often double them (`scenewright-procedural` `perf.md` §10).
+- Count draws per pass: shadow passes often double them (`scenewright-procedural` `perf-scale.md` §10).
 
 ## 7. LOD
 
@@ -131,7 +131,7 @@ Only when a model is seen at very different distances (wide scenes, distant copi
 - 2–3 levels by `simplify` with rising `--error` (0.002 → 0.01 → 0.03), same or smaller textures.
 - `THREE.LOD` `addLevel(mesh, distance)`, switching by on-screen size (`screenDiameterPx`) with hysteresis.
 - Many instanced copies at two levels: one pool per level with a dithered cross-fade instead of `THREE.LOD`
-  (`scenewright-procedural` `perf.md` §13, `templates/pool.js`).
+  (`scenewright-procedural` `perf-scale.md` §13, `templates/pool.js`).
 - The farthest level of a small object can be a code-drawn shape of the same color — cheaper than any model.
 
 ## 8. Loading without freezes
@@ -141,10 +141,10 @@ scenes).
 - Code parts first, models after (placeholder or stand-in); the page never sits blank.
 - `renderer.compileAsync(scene, camera)` before the model's first frame, so shaders compile behind the loading screen.
   It only covers what is visible now: mirror and unshadowed variants, post passes and night-only or mode-only objects
-  compile on first use and hitch for 0.2–6 s on integrated GPUs; warm every variant per `scenewright-procedural` `perf.md` §9.
+  compile on first use and hitch for 0.2–6 s on integrated GPUs; warm every variant per `scenewright-procedural` `perf-scale.md` §9.
 - Texture upload is synchronous: shrinking textures is the best cure for hitches. Add several models one per frame.
   Large streamed geometry (city tiles, terrain chunks): pre-upload one buffer per frame before it is shown
-  (`scenewright-procedural` `perf.md` §12).
+  (`scenewright-procedural` `perf-scale.md` §12).
 - Record the longest loading frame and time-to-complete in NOTES with fps.
 
 ## 9. A/B to keep the look

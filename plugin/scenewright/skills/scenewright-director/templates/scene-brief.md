@@ -9,13 +9,13 @@
 ## 1. Purpose and profile
 
 - **Purpose:** <scene to look at / game / product showcase / animated wallpaper / intro / video>
-- **Profile:** <light / showcase / video> — reason: <...> (`director/references/profiles.md`)
+- **Profile:** <light / showcase / video> — reason: <...> (`scenewright-director/references/profiles.md`)
 - **Reference device for measuring:** <e.g. integrated-GPU laptop, 1080p, Chrome>
 - **Speed target:** <e.g. ≥ 30 fps>
 
 ## 2. Style and references
 
-- **Style:** <realistic / stylized: style line name and its recognisable traits (`director/references/styles.md`); subject in
+- **Style:** <realistic / stylized: style line name and its recognisable traits (`scenewright-director/references/styles.md`); subject in
   the same style or realistic>
 - **Reference photos:** <yes (path; keep out of git if copyrighted) / no>
 - **Features of the real thing** (from the photos or listed yourself): structure, variants, distribution, colour at a
@@ -28,9 +28,9 @@
 - **Camera:** <fixed path / free / orbit / walk> — constraints: <...>
 - **Audio:** <yes / no> — layers: <...>
 - **Constraints:** <one file / offline / CDN allowed ...>
-- **Formats:** <aspect, size, fps, length, platform per deliverable (`director/references/formats.md`)>
+- **Formats:** <aspect, size, fps, length, platform per deliverable (`scenewright-director/references/formats.md`)>
 - **Review loop:** <manual rounds / autopilot> — round cap <5>, time budget <180 min>, checkpoint after round 1 <yes/no>;
-  state in `LOOP.json` (`director/references/autopilot.md`)
+  state in `LOOP.json` (`scenewright-director/references/autopilot.md`)
 - **Target:** <user's image / image generated from our screenshots / written target (style line + palette hexes)>; gates:
   <profile day/night/flat, or `SCENE-RANGES.json` calibrated from approved frames>
 
@@ -46,7 +46,7 @@
 | Motion | | `scenewright-procedural` (`models` if a model is rigged) | | |
 | Camera | | `scenewright-procedural` (`camera.md`) | | |
 | Post-processing | | `scenewright-lighting` | | |
-| Audio | | `scenewright-procedural` (`audio.md`) | | |
+| Audio | | `scenewright-audio` (`references/synthesis.md`) | | |
 | Gameplay (if playable) | | `scenewright-gameplay` | | |
 
 ## 5. Acceptance criteria
@@ -55,7 +55,7 @@
 - Acceptance checks for the loop (each one a named `__check()` invariant, range or gate; `autopilot.md` §2):
   - [ ] <e.g. `lampsOffRoad = 0` (lamps only on road verges)>
   - [ ] <e.g. `sheepAtNight = 0`>
-  - [ ] <movable camera: `screenLockedObjects = 0` (`scripts/screen-lock.mjs`, `verify.md` §12)>
+  - [ ] <movable camera: `screenLockedObjects = 0` (`scripts/screen-lock.mjs`, `verify-gates.md` §12)>
   - [ ] <each place, sign or event named above: `<thing>InView = true` in at least one view>
 - [ ] No page errors in a long run of 60–120 s
 - [ ] Speed target met on the reference device (the user measures with the HUD)

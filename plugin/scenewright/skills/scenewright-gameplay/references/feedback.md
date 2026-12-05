@@ -55,7 +55,7 @@ Hold the chosen target with hysteresis (the current one wins near ties: `pickTar
 ## 6. Sound hooks
 
 Every feedback event has a sound, pitched to the music (pickup chimes on a note of the current chord, one per ~0.25 s),
-and dense events are rate-limited: `scenewright-procedural` `references/audio.md`. Calm pieces: one soft sound per gesture.
+and dense events are rate-limited: `scenewright-audio` (`references/synthesis.md`). Calm pieces: one soft sound per gesture.
 
 ## 7. Taking and dealing hits in 2D games
 

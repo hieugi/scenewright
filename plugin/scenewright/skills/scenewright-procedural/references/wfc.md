@@ -98,7 +98,7 @@ leaves WFC to do what it is good at: varied local detail that always fits.
 
 Multiply each option's weight per cell (all from stateless fields, so seams stay invisible):
 - **Biome fields:** low-frequency value noise per feature (forest ~10 cells, hills ~12), each tile weighted by its
-  biome affinity (`scenewright-procedural` `variants.md` §12 blends the look between biomes).
+  biome affinity (`scenewright-procedural` `reveals-blending.md` §12 blends the look between biomes).
 - **Structure:** distance to the road (houses near it), river banks, low tiles on the camera side of a road.
 - **Clumping from collapsed neighbours:** forests and hills attract their own kind (×1 + 0.8 per neighbour) but are
   damped past 4 (so masses do not fill the chunk); village tiles line up along the road, at most 3 in a row.
@@ -132,7 +132,7 @@ The template's tests are the minimum for any tile world (`tests/wfc.test.mjs`):
   at most 4 tile spawns and 6 rises per frame). Cache solved chunks (LRU, ~2048 chunks = 131 k cells) and evict the
   oldest; they regenerate identically.
 - Far from the origin, re-centre the scene (floating origin, snap the shift to the chunk grid) so float precision holds.
-- Never pop a chunk into view: rise or fade it in from a flat printed twin (`variants.md` §11).
+- Never pop a chunk into view: rise or fade it in from a flat printed twin (`reveals-blending.md` §11).
 
 ## 9. Using the template
 

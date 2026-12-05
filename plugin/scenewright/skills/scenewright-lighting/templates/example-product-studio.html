@@ -12,7 +12,7 @@
     shadow shape does not change while the camera moves).
   shadow=bake (showcase profile, static scene): the softbox's soft shadow is baked once onto table, floor and backdrop;
     object bodies use the regular shadow map. Nothing depends on the camera.
-  shadow=pcss: for comparison only — PCSS suits SMALL sources (the sun); with a large nearby softbox it smears (shadows.md §7b).
+  shadow=pcss: for comparison only — PCSS suits SMALL sources (the sun); with a large nearby softbox it smears (shadows-soft.md §7b).
   Mouse: left-drag orbits, scroll zooms, right-drag pans. After ~0.25 s still, soft shadows converge gradually (no flicker).
 -->
 <html lang="en"><head><meta charset="utf-8"><title>scenewright-lighting — product studio</title>
@@ -190,7 +190,7 @@ function frame() {
         background: { x: 0.05, y: 0.02, w: 0.9, h: 0.12 },
         ...R.contactProbes(THREE, sphere, camera, renderer.domElement, { planeY: TOP }),
       }, { pairs: [['product', 'background', 1, 2]],
-        // presentation image: the subject must have real highlights and real darks (units-exposure.md §10)
+        // presentation image: the subject must have real highlights and real darks (tonemapping-post.md §10)
         targets: LOOK === 'present' ? { product: { p95Min: 0.75, p05Max: 0.15 } } : {} });
       window.__ready = true;
     }

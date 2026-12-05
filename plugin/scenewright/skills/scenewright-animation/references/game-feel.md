@@ -95,7 +95,7 @@ keeping 2.7 → 3.1 steps/s.
 - The same curve drives page UI: `cssLinear(hingeCurve(0.9))` gives a CSS `linear()` easing (`--paper-up`), so the web
   page and the 3D scene move alike.
 
-Other calm rules: the camera rests when nothing moves (`scenewright-procedural` `camera.md` §10.2); motion rotates about hinges with
+Other calm rules: the camera rests when nothing moves (`scenewright-procedural` `game-camera.md` §10.2); motion rotates about hinges with
 small flex, no squash and stretch; triggers have hysteresis (a grace radius) so things do not fold and unfold when the hero
 lingers at a boundary.
 
@@ -115,7 +115,7 @@ From a browser city game case study; use them when demo 08's values feel floaty.
 | Hard | above | ~0.4 s | 0 |
 | Roll | forward held, horizontal > ~8.5 m/s | 0 | ~85 % (capped) |
 
-  A landing **severity** 0–1 from the same numbers drives the camera dip and FOV punch (`scenewright-procedural` `camera.md` §10.4)
+  A landing **severity** 0–1 from the same numbers drives the camera dip and FOV punch (`scenewright-procedural` `game-camera.md` §10.4)
   and the landing sound level.
 - **Gravity shaping:** ×0.55 near the apex (|vy| < ~3.5 m/s), ×1.55 in a dive, a terminal speed.
 - **Release boosts are earned:** chaining moves within ~1.6 s raises the speed cap step by step; completing an arc adds

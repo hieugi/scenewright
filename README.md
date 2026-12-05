@@ -60,6 +60,7 @@ picture that is not redistributed, so you build it locally with the Blender scri
 | `scenewright-materials` | Physically based materials generated in code: measured values, layers, weathering, glass and liquids, food, fabric, wood, porcelain. |
 | `scenewright-animation` | Characters that move: rigging in headless Blender or in code, shared clips, foot locking, props in the hand, hair, tails and cloth. |
 | `scenewright-gameplay` | Making a scene playable: game loop, input, character controller and collision, creatures and enemy AI, feedback, save games. |
+| `scenewright-audio` | Sound made in code: effects, ambience, music that follows the style and the game state, foley, measured loudness. |
 
 In Claude Code each skill is `/scenewright:<name>`, for example `/scenewright:scenewright-director`. Start there for a
 whole scene; for one area (only a material, a model, a light) use that skill directly.
@@ -124,6 +125,8 @@ evals/          test cases in the `claude plugin eval` format
 ```
 
 `references/recipes/` holds one short file per object or effect, read only when that object is asked for.
+A new skill is made only when requests need it on its own; a new style or genre goes into an existing skill.
+Descriptions say when to use a skill and never list techniques. `tests/skills-structure.test.mjs` checks the limits.
 The suite is built and tested with Claude Code and Claude models.
 
 ## Requirements

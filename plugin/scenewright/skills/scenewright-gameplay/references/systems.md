@@ -83,7 +83,7 @@ command at any moment:
   A visible plate ("AI commander — click a pad to take over" / "You are in command") hands command back on a click or
   a key (`C`).
 - The camera follows the action while nobody steers it; the first drag or zoom hands the camera to the player, and a
-  **"Follow the fight"** button (`F`) gives it back (framing: `scenewright-procedural` `references/camera.md` §12).
+  **"Follow the fight"** button (`F`) gives it back (framing: `scenewright-procedural` `references/game-camera.md` §12).
 - Audio stays off until the first gesture (browser rule); say so on the sound plate ("Click for sound").
 *Why:* in an isometric tower-defense case study the AI at first took over again after the player's commands and undid
 their plans; the rule that stuck was "first command wins, hand back only by choice".

@@ -316,7 +316,7 @@ export const NAN_GUARD_SHADER = {
  *   `showAfter` samples, then BLENDS GRADUALLY to the accumulated image (done at maxSamples, no faster than fadeMs).
  *   Never show the average of the first 2–3 samples (a few offset shadows jumping each frame — that is the "flicker").
  * - The motion frame has harder shadows than the accumulated one. Scenes that need soft shadows even while the camera
- *   moves (showcase, tight rooms) use per-pixel PCSS-style soft shadows with TEMPORALLY STABLE samples (shadows.md §7);
+ *   moves (showcase, tight rooms) use per-pixel PCSS-style soft shadows with TEMPORALLY STABLE samples (shadows-soft.md §7);
  *   accumulation then only adds anti-aliasing.
  *
  * DirectionalLight (sun): size = 2·distance·tan(0.27°) ≈ 0.0093·distance (0.53° angular diameter).

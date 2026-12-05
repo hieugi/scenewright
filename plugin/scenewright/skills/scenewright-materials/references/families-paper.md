@@ -73,7 +73,7 @@ Shader use:
   height and darker than the front's highlight; above ~1.5 % it reads as snow caps on round crowns, and a pale even rim
   all round reads as a white sticker halo (demo 09 rounds 1–2, papercraft's own "what failed").
 - **Kraft backs** on cards seen only from the front: ~45 % show-through of the front print.
-- Post outlines for the same look: procedural `lighting-post.md` §11; never a second rim on top of the printed one.
+- Post outlines for the same look: procedural `stylized-post.md` §11; never a second rim on top of the printed one.
 
 ## 4. Printed art inside every silhouette
 
@@ -92,7 +92,7 @@ than 7.7 hours of light and grade fixes before it (`procedural-art.md` §0, MIT)
 - **Diffuse only:** no specular, clearcoat, sheen or environment reflection (a Lambert term you own, or PBR roughness 1
   and specular 0, which is still worse). Under ~1 % clipped pixels, only small lit panes may clip.
 - **Wrap and leak:** soft terminator (wrap 0.16–0.3 day, ~0.4 night) and shadows that fade toward the world's colour
-  instead of black: `scenewright-lighting` `references/shadows.md` §13 (`WRAP_LEAK_GLSL`).
+  instead of black: `scenewright-lighting` `references/shadows-outdoor.md` §13 (`WRAP_LEAK_GLSL`).
 - **Back light through thin card:** warm by day (× 0.3, tint `#ffb070`), cool and weak at night (× 0.12); thick stacks and
   cards behind other cards don't glow.
 - **Lit windows at night without extra meshes:** take the window mask from the printed glass colour in the atlas (or a

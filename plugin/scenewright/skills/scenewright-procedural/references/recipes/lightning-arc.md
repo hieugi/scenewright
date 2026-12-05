@@ -3,7 +3,7 @@
 Read this when: an electric arc, spark gap, Tesla coil, magic bolt or a bolt that follows the pointer is needed in a
 shader (2D background or a plane in 3D).
 Owner: scenewright-procedural. Related: `recipes/light-beam-laser.md` (glow profiles), `references/lighting-post.md`,
-`references/audio.md` (crackle sound), `scenewright-lighting` (a short flash light for real illumination).
+`scenewright-audio` `references/synthesis.md` (crackle sound), `scenewright-lighting` (a short flash light for real illumination).
 
 ## When to use
 A bolt drawn per pixel from a distance-to-segment field. For a storm sky with lightning that lights clouds, combine
@@ -51,7 +51,7 @@ arc is small on screen.
 - The noise must move along `h`, not along screen x, or the jag does not follow the arc when it rotates.
 - Too-fast scroll (or a new shape every frame) reads as static noise; one shape per strike reads as lightning.
 - `fract(sin(x)·big)` hashes band on mediump GPUs; use an arithmetic hash.
-- Pair with sound and a short flash, or the bolt feels weightless (`references/audio.md`).
+- Pair with sound and a short flash, or the bolt feels weightless (`scenewright-audio` `references/synthesis.md`).
 
 ## How to verify
 Frames at 50 ms steps (`frames.mjs`): the bolt changes shape between strikes, not between frames; ends stay on A and B;

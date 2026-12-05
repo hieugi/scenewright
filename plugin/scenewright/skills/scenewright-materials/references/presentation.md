@@ -53,16 +53,16 @@ rig. For materials:
 These belong to `scenewright-lighting`; follow it rather than local conventions:
 - `units-exposure.md` §6, the **evaluation / presentation** table: presentation is exposed **for the subject**, often
   0.5-1.5 EV above metered.
-- `units-exposure.md` §8: PBR Neutral adds no contrast; presentation uses Neutral or AgX **plus post-tone-mapping
+- `tonemapping-post.md` §8: PBR Neutral adds no contrast; presentation uses Neutral or AgX **plus post-tone-mapping
   contrast** (`GRADE_SHADER`, `Accumulator({ grade })`).
-- Example: `lighting/templates/example-product-studio.html` with `?look=present` (default) and `?look=eval`.
+- Example: `scenewright-lighting/templates/example-product-studio.html` with `?look=present` (default) and `?look=eval`.
 
 Compensate with lights or exposure, **never with albedo**. Record the choice in NOTES; keep tone mapping fixed between
 feedback rounds.
 
 ## 5. Check by numbers
 
-Shared targets: `scenewright-lighting` `units-exposure.md` §10. Measure with `meterCanvas(..., { targets })` over the main object
+Shared targets: `scenewright-lighting` `tonemapping-post.md` §10. Measure with `meterCanvas(..., { targets })` over the main object
 (`screenRect`) on the tone-mapped image:
 
 | Check | Target | If it misses |

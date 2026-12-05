@@ -57,7 +57,7 @@ test('damage mask: low amt leaves most of the surface clean, high amt damages mo
     let chip = 0, n = 0;
     for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) {
       const m = M.damageMasks((x + 0.5) / 48, (y + 0.5) / 48, { amt, seed: 3 });
-      for (const k of ['zone', 'chip', 'stain', 'run']) assert.ok(m[k] >= 0 && m[k] <= 1, `${k} ngoài [0,1]`);
+      for (const k of ['zone', 'chip', 'stain', 'run']) assert.ok(m[k] >= 0 && m[k] <= 1, `${k} outside [0,1]`);
       chip += m.chip > 0.5 ? 1 : 0; n++;
     }
     return chip / n;

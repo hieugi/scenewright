@@ -63,7 +63,7 @@ before(() => {
   writeFileSync(join(d, 'cfg.json'), JSON.stringify({
     default: 1, rules: [
       { id: 1, name: 'red', when: { hue: [10, 70], C: [20, null] } },
-      { id: 2, name: 'xanh lá', when: { hue: [100, 180], C: [20, null] } },
+      { id: 2, name: 'green', when: { hue: [100, 180], C: [20, null] } },
       { id: 3, name: 'blue', when: { hue: [-150, -20], C: [20, null] } },
       { id: 3, name: 'hat (geometry)', when: { y: [0.5398, null] }, lock: true },
     ], merge_small_m2: 1e-4,
@@ -122,7 +122,7 @@ test('impostor: colour dilation leaves no empty pixels around the edge; beyond t
     assert.equal(a.ring_bad_normal_ao, 0, `${k} normal_ao`);
     assert.equal(a.ring_bad_depth, 0, `${k} depth`);
     assert.equal(a.ring_bad_albedo, 0, `${k} albedo`);
-    assert.equal(a.outside_not_fill_px, 0, `${k} ngoài bán kính`);
+    assert.equal(a.outside_not_fill_px, 0, `${k} outside radius`);
   }
 });
 

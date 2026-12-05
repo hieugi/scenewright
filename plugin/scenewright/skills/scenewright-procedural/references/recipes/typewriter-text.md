@@ -2,7 +2,7 @@
 
 Read this when: dialogue, signs, intro cards or tutorial lines should appear one character at a time with pauses at
 punctuation and a typing blip, in a pixel game or any stylised scene.
-Owner: scenewright-procedural. Related: `pixel-font-hud.md` (font and plates), `audio.md` (blip synthesis),
+Owner: scenewright-procedural. Related: `pixel-font-hud.md` (font and plates), `scenewright-audio` `references/synthesis.md` (blip synthesis),
 `scenewright-gameplay` `loop-input.md` §6 (advance on key press). Sources: a typewriter library study and a jetpack explorer
 case study.
 

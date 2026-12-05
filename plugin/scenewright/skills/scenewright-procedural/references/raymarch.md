@@ -60,7 +60,7 @@ Ordered by large gain and low risk first. Re-measure after each step.
 - Same for 3D cloud noise, sky optical depth and weather maps.
 - **Bake only what is truly flat or needs no parallax** (color, fields, roads, static shadows). Keep terrain height so it
   can still be marched (§8). Buildings, cliffs and single trees whose façades show at oblique angles stay real geometry
-  (`gaps.md` §5). A 15 m/texel baked ground was called "polygons laid on a flat plane".
+  (`cities-fields.md` §5). A 15 m/texel baked ground was called "polygons laid on a flat plane".
 
 **Step 2 — Clouds at ¼ pixels** (½ × ½), upsampled depth-aware and blended with the previous frame.
 - Far and thin clouds are soft anyway; about 3–4× on the cloud cost.
@@ -142,7 +142,7 @@ In the temporal filter:
 near) does not ghost. In the sky-flight demo it cut horizon flicker a bit more than the energy clamp (−63 % vs −53 %);
 combine both. Cost: slight smear on sharp banks.
 
-For bloom, the first downsample uses a **Karis average** (`scenewright-lighting` `references/units-exposure.md` §9).
+For bloom, the first downsample uses a **Karis average** (`scenewright-lighting` `references/tonemapping-post.md` §9).
 
 **Verify with numbers** (works without a GPU too): render ~16 frames at a *fixed camera pose*, `t` 1/60 s apart; count
 far-cloud pixels whose temporal std-dev exceeds a threshold (e.g. 0.08 on 0–1); the count must drop clearly after the fix.
@@ -200,7 +200,7 @@ These are what the eye uses to read volume and distance. Without them the scene 
   regular Voronoi polygons show instantly from 3–4 km.
 - Distance and height fog, reflective water (`gaps.md` §4).
 - **Things rising off the ground are real volume** when their façade exceeds ~2 px on screen (typical at oblique angles):
-  instanced meshes composited through depth (`gaps.md` §5). A painted city was "squares drawn on the terrain".
+  instanced meshes composited through depth (`cities-fields.md` §5). A painted city was "squares drawn on the terrain".
 
 **Whole frame:**
 - Keep the contrast range (bright sky near the sun, dark shadowed ground); do not lift blacks or crush highlights.

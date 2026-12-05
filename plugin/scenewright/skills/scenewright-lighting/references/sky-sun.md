@@ -78,7 +78,7 @@ vec3 skyCol(vec3 rd){                       // uSun: normalised sun direction
 **Clamp the `pow` base.** The original wrote `pow(dot(...) * .5 + .5, 2.2)`. Looking exactly away from the sun, the dot
 product of two unit vectors can be −1.0000001, a slightly negative base, and `pow` returns NaN on real GPUs (not under
 SwiftShader). In the outdoor clay test the scene went black when switching to golden hour or night on an integrated-GPU
-laptop, because bloom smeared one NaN pixel over the screen. See `units-exposure.md` §9.
+laptop, because bloom smeared one NaN pixel over the screen. See `tonemapping-post.md` §9.
 
 Changing these six colours changes the time of day (noon, sunset, blue hour). Horizon fog and haze take their colour from
 `skyCol` in the horizontal direction, so everything stays in tone.
@@ -131,7 +131,7 @@ Henyey-Greenstein: `(1 - g²) / (4π(1 + g² - 2gμ)^1.5)`.
   one), run PMREM from that cube on the 7th frame, then swap `scene.environment`; keep the previous env until the swap. In a
   browser city game case study a ~2.5 s preset blend re-bakes this way, so the cost is spread instead of landing in one
   frame. Same rule for every periodic heavy job:
-  `scenewright-procedural` `perf.md` §11.
+  `scenewright-procedural` `perf-scale.md` §11.
 - **Sun → moon handover** at about −3° elevation, where both are near zero, so the key light never jumps.
 
 ## 6. Time of day and weather
@@ -140,7 +140,7 @@ Henyey-Greenstein: `(1 - g²) / (4π(1 + g² - 2gμ)^1.5)`.
 |---|---|---|---|---|
 | Noon | 60–80°, 5 500–5 800 K | about 5 : 1 | Short, dark, nearly sharp | EV 15; flattens easily because shadows are short: use terrain and protruding forms |
 | Mid-morning/afternoon | 30–45°, 4 900–5 300 K | 3–4 : 1 | Medium | Best angle for form |
-| Golden hour | 4–10°, 2 700–3 500 K | about 1 : 1 (sun-facing verticals about 5 : 1) | Long, light, blue shade; **tails soften** (tens of cm of penumbra at the end of a shadow tens of metres long, `shadows.md` §7) | Sun-facing verticals glow orange, the far side blue |
+| Golden hour | 4–10°, 2 700–3 500 K | about 1 : 1 (sun-facing verticals about 5 : 1) | Long, light, blue shade; **tails soften** (tens of cm of penumbra at the end of a shadow tens of metres long, `shadows-soft.md` §7) | Sun-facing verticals glow orange, the far side blue |
 | Sunset | 0–3° | sky dominates | Very long, faint | Expose for the sky; ground dark |
 | Blue hour | −4° to −8° | sky only | No hard shadows | Artificial lights start to read; deep blue sky |
 | Overcast | sun not visible | sky only, 6 500–7 500 K | AO only, very soft | Low contrast, colours more saturated (no harsh highlights) |
@@ -178,7 +178,7 @@ How:
 
 - A full moon gives only about 0.1–0.3 lux, and real moonlight is slightly warm (about 4 100 K). But the dark-adapted eye
   sees blue, so **paint moonlight pale blue and desaturated**. This film convention ("day for night") reads as night.
-- Expose for the artificially lit areas (`rigs.md` §5). Sky near black but still separable from the horizon thanks to a
+- Expose for the artificially lit areas (`rigs-night.md` §5). Sky near black but still separable from the horizon thanks to a
   very faint horizon glow (city light, twilight).
 - Stars: tiny points normalised to exposure; switched off entirely when cloud or light pollution covers them
   (procedural `variants.md` §5).

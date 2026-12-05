@@ -2,7 +2,7 @@
 
 Read this when: a background or audio-reactive visual should show standing-wave patterns, nodal lines of a vibrating
 plate, drum or bell, rings that pulse on a strike, or sand-on-a-plate figures.
-Owner: scenewright-procedural. Related: `references/audio.md` (strike sounds, analyser input), `scenewright-materials`
+Owner: scenewright-procedural. Related: `scenewright-audio` `references/synthesis.md` (strike sounds, analyser input), `scenewright-materials`
 `references/noise-patterns.md` (line patterns with fwidth).
 
 ## When to use

@@ -115,7 +115,7 @@ mapping** ray-traces a box room inside the shader, without geometry or UVs (Van 
   at a random height in front.
 - Window glass on top: Fresnel reflection of the sky env, small per-panel normal tilt so the reflection breaks up
   (texel-scale noise reads as frosted glass instead).
-- Lit or dark per room from the same hash as the night lighting (`scenewright-lighting` `references/rigs.md` §5b), so a lit room
+- Lit or dark per room from the same hash as the night lighting (`scenewright-lighting` `references/rigs-night.md` §5b), so a lit room
   shows its interior and a dark one mostly reflection.
 - Works on instanced meshes; one material for all buildings. Cost: one extra branchy fragment path on window pixels;
   light profile OK when windows cover a modest share of the screen, otherwise only within a few hundred metres.

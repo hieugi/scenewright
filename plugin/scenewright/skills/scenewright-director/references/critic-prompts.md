@@ -45,7 +45,7 @@ Wow: 10 = would share it, 5 = competent. Be stingy.
 
 The most useful field is `tells`. With 1–3 trials, "fooled %" and "preferred %" are noise: read the wow gap and the
 tells. Use a reference the build can plausibly reach (the user's chosen image, or a written target); never a real photo
-(critics spot it from context) and never an idealised generated image (`verify.md` §10).
+(critics spot it from context) and never an idealised generated image (`verify-gates.md` §10).
 
 ## 3. Regression judge (every round, cheap)
 

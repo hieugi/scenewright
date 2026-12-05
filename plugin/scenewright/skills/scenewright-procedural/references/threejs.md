@@ -73,7 +73,7 @@ Three.js helpers in its `templates/lighting-rig.js`.
 What stays here because it is geometry:
 - **Displacement budget:** grid density follows size *on screen*, not texture resolution. A normal map plus a moderate mesh
   usually suffices; dense displacement only for close or grazing views. Heavily displaced objects cast shadows through a
-  low-poly proxy (`scenewright-lighting` `shadows.md` §8).
+  low-poly proxy (`scenewright-lighting` `shadows-soft.md` §8).
 - Fog: `scene.fog`, or a shader patch for height fog (`lighting-post.md` §1).
 
 ## 6. Instancing, particles, text
@@ -91,7 +91,7 @@ rigid-part creatures (each part a `Mesh` under an `Object3D` joint): `characters
 ## 8. Post-processing
 
 `EffectComposer` → `RenderPass` → `UnrealBloomPass` → `OutputPass`. Tone mapping, exposure, bloom, grading, dither:
-`scenewright-lighting` `units-exposure.md` §8–9.
+`scenewright-lighting` `tonemapping-post.md` §8–9.
 
 ## 9. Performance
 
@@ -99,7 +99,7 @@ rigid-part creatures (each part a `Mesh` under an `Object3D` joint): `characters
 - `renderer.setPixelRatio(min(devicePixelRatio, 1.5))` on laptops; pick the quality level at load and lock it
   (`raymarch.md` §4 applies here too).
 - Measure with `renderer.info` plus an fps HUD on the real target machine; `.dispose()` what you no longer use.
-- Hitches on first use, per-pass GPU time, big worlds, instance pools: `perf.md` §9–13.
+- Hitches on first use, per-pass GPU time, big worlds, instance pools: `perf-scale.md` §9–13.
 
 ## 10. Version and GPU pitfalls
 
@@ -112,7 +112,7 @@ working around it, and keep the workaround behind a flag so it can be dropped on
   instance matrix determinant in the shader, or mirror the UVs instead of the scale (demo 09).
 - **16 fragment texture units.** Macs and ANGLE on D3D11 often expose 16 samplers per fragment shader. A material that
   adds samplers (shadow cascades + env + several maps + a light-data texture) **fails to link and the mesh silently
-  disappears**. After warm-up (`perf.md` §9), list programs whose link failed (`renderer.debug.onShaderError`, or check
+  disappears**. After warm-up (`perf-scale.md` §9), list programs whose link failed (`renderer.debug.onShaderError`, or check
   `renderer.info.programs` diagnostics), and rebuild those materials with a define that drops optional samplers (a uniform
   array instead of a data texture, fewer cascades). Test on the lowest device before calling a scene done.
 - **Redundant uniform uploads.** Matrix-array uniforms (cascade matrices, bone arrays) can be re-uploaded on every
@@ -123,4 +123,4 @@ working around it, and keep the workaround behind a flag so it can be dropped on
   each shadow light renders.
 - **`polygonOffset` with `reversedDepthBuffer`.** Only the factor was negated, so decals and coplanar overlays
   flickered; re-issue the offset with both factor and units negated (or lift decals a few mm instead).
-- **Mixed batched and plain shadow casters** rebuild the depth program twice per frame: `perf.md` §12.
+- **Mixed batched and plain shadow casters** rebuild the depth program twice per frame: `perf-scale.md` §12.

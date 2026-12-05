@@ -4,6 +4,43 @@ What changed in each version of the `scenewright` skills, why, and which demo it
 plugin (`plugin/scenewright/.claude-plugin/plugin.json`). The review rounds of a demo are in its own `CHANGELOG.md`.
 "Laptop" means an integrated-GPU laptop. Skill files are cited as `file.md §N`.
 
+## v0.41.3
+
+### Changed
+- The review loop (`autopilot.md`) now says it has not been compared with manual rounds in a blind A/B: it is offered
+  to save the user's time, not as the way to a better scene. The page is a little shorter to stay under its size limit.
+
+## v0.41.2
+
+### Changed
+- The review loop script needs the user's quoted agreement, reads the gates itself and times the rounds (as in v0.23.3).
+
+### Fixed
+- Demo 13 did not start since v0.40.0: the rename had changed a property name in its code. A test now parses the scripts
+  of every demo.
+
+## v0.41.1
+
+Fixes after a check of every line and citation of v0.41.0.
+
+### Fixed
+- About 300 words lost when topic files were split (lighting `shadows.md`, procedural `gaps.md`).
+- Ten citations that still pointed at the old file.
+
+## v0.41.0
+
+The suite is reorganised so it can keep growing without hitting size limits.
+
+### Added
+- **`scenewright-audio`**, split from `scenewright-procedural`: sound requests come on their own and read differently
+  from every other skill.
+- `tests/skills-structure.test.mjs`: name rules, descriptions of at most 700 characters, references of at most 2,500
+  words.
+
+### Changed
+- Descriptions say when to use a skill instead of listing its techniques, so adding a technique no longer touches them.
+- Ten long topic files are split by section. Section numbers stay, and each original file says where a section went.
+
 ## v0.39.0
 
 Lessons from a pencil action-RPG case study.

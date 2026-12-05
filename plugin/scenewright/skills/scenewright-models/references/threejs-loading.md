@@ -99,7 +99,7 @@ applies `unit`/`zUp`, scales to `size`, places by bbox and enables shadows.
 - Code parts first; load models in parallel with `onProgress` driving a bar (`event.total` may be 0 without
   `Content-Length` — show a status instead).
 - `await renderer.compileAsync(scene, camera)` after adding the model, before hiding the loading screen; it covers only
-  the current state, so also warm shadow, mirror and mode-only variants (`scenewright-procedural` `perf.md` §9).
+  the current state, so also warm shadow, mirror and mode-only variants (`scenewright-procedural` `perf-scale.md` §9).
 - **A load error must not blank the page:** `try/catch` around `loadModel`, a code-drawn stand-in of the same size and one
   line of notice — the same rule as wrapping each subsystem so the frame loop survives (`scenewright-procedural` `perf.md` §1).
 - `disposeModel` (geometry, materials, textures) when switching variants or leaving the scene.

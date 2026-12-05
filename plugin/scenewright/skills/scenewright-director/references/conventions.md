@@ -30,7 +30,7 @@ Contents
 | `?clay=1` | **Clay render:** all materials neutral grey clay, light and shadows kept | 3D scenes |
 | `?fuzz=1` | Random camera test, violations in `window.__check()` | If the camera is controllable |
 | `?<part>=0` | Turn one part off to measure its cost (`clouds=0`, `ground=0`, `audio=0`...) | Heavy scenes |
-| `?qset=key:val,...` | Override single fields of the quality tier (`scenewright-procedural` `references/perf.md` §10) | If there are levels |
+| `?qset=key:val,...` | Override single fields of the quality tier (`scenewright-procedural` `references/perf-scale.md` §10) | If there are levels |
 | `?size=WxH` / `?aspect=9:16` | Output frame of an exact size or shape (`formats.md` §2) | Video, social formats |
 | `?safe=1` | Draw the vertical-video safe box over the frame (preview only) | 9:16 deliverables |
 | `?diag=<name>` | Diagnostic view (`key`: key light only, `coc`: depth-of-field radius...) | When a sibling defines one |
@@ -69,7 +69,7 @@ first `dt`); each subsystem (audio, creatures, HUD) in its own
 `try/catch`, errors logged to `__check().errors`, a subsystem that keeps failing is disabled alone; block NaN before it
 reaches Web Audio. Details: `scenewright-procedural` `references/perf.md` §1.
 Pausing off screen and in hidden tabs, reduced motion, WebGL context loss, time from `dt` and teardown: `runtime.md`
-"Page lifecycle"; checked by `verify.md` §11.
+"Page lifecycle"; checked by `verify-gates.md` §11.
 
 ## 5. Deliverable folder
 
@@ -107,7 +107,7 @@ When the build machine has no GPU or isn't the target device, the user views and
 - **Blind A/B** for two versions (with and without the skill, or two rounds): `scripts/ab-visual.mjs` (a page for people),
   `scripts/ab-sheet.mjs` (one PNG for a critic subagent, key in a separate file), `scripts/listen-page.mjs` (audio). Keep
   the label key outside the served folder and out of every critic prompt; name sheets neutrally.
-- **Measured gates:** `scripts/measure.mjs` (`verify.md` §8); ranges calibrated from approved frames go in
+- **Measured gates:** `scripts/measure.mjs` (`verify-gates.md` §8); ranges calibrated from approved frames go in
   `SCENE-RANGES.json` next to the brief.
 - Machine metrics rarely separate two good versions; the user's eyes and ears decide. Record their comments in the grading
   and the CHANGELOG.
@@ -117,7 +117,7 @@ When the build machine has no GPU or isn't the target device, the user views and
 Some checks inspect the live scene instead of a picture; they need the page to expose it:
 - `window.__ctx = { scene, camera, THREE }` (the renderer and other context may sit there too) and
   `window.__setCamera({ pos, target })` that places the camera within its bounds, so a tool can turn the view and see what
-  moves (`scripts/screen-lock.mjs`, `verify.md` §12).
+  moves (`scripts/screen-lock.mjs`, `verify-gates.md` §12).
 - **Anything that follows the camera on purpose** (sky dome, rain or snow volume, lens drops, a HUD drawn in 3D) sets
   `userData.followsCamera = true` on itself or a parent. Everything else must stay put in the world. *Why:* in demo 11 the
   foreground leaf cut-outs were parented to the orbiting camera and stayed glued to the screen corners through five

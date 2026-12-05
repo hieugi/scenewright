@@ -1,6 +1,6 @@
 // Game follow camera, pure math (no Three.js): SmoothDamp, a still/soft/hard window per axis, delayed look-ahead with
 // spring-lag compensation, FOV from speed, punch/kick springs, roll from yaw rate, and a sight assist that rotates
-// around blockers instead of pulling in. Tested in tests/follow-camera.test.mjs. Guide: references/camera.md §10.
+// around blockers instead of pulling in. Tested in tests/follow-camera.test.mjs. Guide: references/game-camera.md §10.
 // The camera-window and lag-compensation ideas follow papertrails' follow camera (MIT, (c) 2026 Shikhar); the code is
 // a fresh implementation.
 

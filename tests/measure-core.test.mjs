@@ -1,4 +1,4 @@
-// Tests for the toolkit's PNG reader/writer and frame metrics (director/scripts/lib).
+// Tests for the toolkit's PNG reader/writer and frame metrics (scenewright-director/scripts/lib).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { decodePNG, encodePNG, resize, crop } from '../plugin/scenewright/skills/scenewright-director/scripts/lib/png.mjs';

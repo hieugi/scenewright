@@ -135,7 +135,7 @@ for any stylised top-down or tilt-shift world:
   edge-on pieces for the same reason).
 - Check these in numbers (`__check()` can count pieces in frame and identical kinds) before the critic looks; with a
   look target, `measure.mjs --target` reads sparseness directly (`flatPct`, `edgeDensity`, `barePct`:
-  `scenewright-director` `references/verify.md` §8).
+  `scenewright-director` `references/verify-gates.md` §8).
 
 ## 7. Seeded streams that survive edits
 

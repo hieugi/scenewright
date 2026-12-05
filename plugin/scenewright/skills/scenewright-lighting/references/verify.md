@@ -55,12 +55,12 @@ Preset them via `?view=` or `window.__setView` so every round shoots the same an
 3. **Contact close-up:** low camera, ≤ 10 cm from the foot. Catches lit gaps and detached shadows.
 4. **Leak angle:** under the table, behind walls, in room corners (§5).
 5. **While the camera moves:** a frame sequence while orbiting and right after release (director `scripts/flicker.mjs`,
-   `sheet.mjs`). Shadows must not flicker, grain or alias while moving, nor jump at rest (`shadows.md` §7). This was the
+   `sheet.mjs`). Shadows must not flicker, grain or alias while moving, nor jump at rest (`shadows-soft.md` §7). This was the
    first thing graders noticed in the lighting clay tests; stills don't catch it.
 6. **Switching presets while running, on a real GPU:** software rendering (SwiftShader) doesn't reveal NaN from undefined
    math (`pow` of a negative base, reversed `smoothstep` edges). In the outdoor clay test, opening directly with
    `?mode=` was fine but switching modes while running on an integrated-GPU laptop went black. Ask the user to try it,
-   or have a NaN filter (`units-exposure.md` §9).
+   or have a NaN filter (`tonemapping-post.md` §9).
 
 Shoot colour and clay at the same angles: `shot.sh <url> <out> <seconds> --query=clay=1&check=1` (director `scripts/`).
 Pages using module imports are captured over HTTP (`http://127.0.0.1:<port>/...`). `check.json` is written next to the
@@ -95,7 +95,7 @@ How to produce it (see `templates/example-product-studio.html`):
   Known false alarms: an object in sun whose shadow falls away from the camera (the strip toward the camera sees only
   lit floor); a region entirely inside another object's shadow (a tree canopy). On a warning, look at the close-up
   before fixing.
-- Targets per scenario: `units-exposure.md` §10.
+- Targets per scenario: `tonemapping-post.md` §10.
 - **Clay and colour measure differently:** product/background 1–2 stops is a target for the **colour image**. On clay
   every object has the same albedo, so the number is the pure light ratio and usually larger (studio: 1.7 stops in
   colour, 2.6 on clay, because the real background is lighter in colour than the product). On clay read mostly

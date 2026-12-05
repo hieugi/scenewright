@@ -31,14 +31,14 @@
 | Item | Owning skill | Technique / reference |
 |---|---|---|
 | Endless tiles (meadow, forest, river, bridges, roads, lanes, houses) | `scenewright-procedural` | `wfc.md`, `templates/wfc.js` |
-| Fold-up reveal | `scenewright-procedural`, `scenewright-animation` | `variants.md` §11, `game-feel.md` §4 hinge spring |
-| Light, shadows, night | `scenewright-lighting` | `shadows.md` §13 wrap + leak, frontal fill, night look |
+| Fold-up reveal | `scenewright-procedural`, `scenewright-animation` | `reveals-blending.md` §11, `game-feel.md` §4 hinge spring |
+| Light, shadows, night | `scenewright-lighting` | `shadows-outdoor.md` §13 wrap + leak, frontal fill, night look |
 | Paper surface, prints | `scenewright-materials` | `families-paper.md`, `templates/paper.js` |
-| Tilt-shift, grade | `scenewright-procedural` | `lighting-post.md` §10 |
+| Tilt-shift, grade | `scenewright-procedural` | `stylized-post.md` §10 |
 | Traveller, creatures | `scenewright-procedural`, `scenewright-animation`, `scenewright-gameplay` | `characters.md` §1/§5/§6, `secondary.md` §5, `creatures-ai.md` |
-| Camera | `scenewright-procedural` | `camera.md` §10–11 |
+| Camera | `scenewright-procedural` | `game-camera.md` §10–11 |
 | Input, save, loop | `scenewright-gameplay` | `loop-input.md`, `systems.md` |
-| Audio | `scenewright-procedural` | `audio.md` §11–14 |
+| Audio | `scenewright-audio` | `references/music-events.md` §11–14 |
 
 ## 5. Acceptance criteria
 - [x] No page errors (shot run exit 0; `__check().errors` empty after scripted walks).

@@ -1,7 +1,7 @@
 // Sound-event governor, pure logic (no Web Audio): decides whether a sound starts, when, how loud, and which voice it
 // replaces. Use it in front of any one-shot player so dozens of identical events per second (footsteps of a crowd,
 // tiles flapping, bullets, pickups) never pile into a noise bed. Tested in tests/sfx-governor.test.mjs.
-// Guide: references/audio.md §11. Ideas from papertrails' paper sound engine (MIT, (c) 2026 Shikhar), re-implemented.
+// Guide: references/music-events.md §11. Ideas from papertrails' paper sound engine (MIT, (c) 2026 Shikhar), re-implemented.
 //
 //   const gov = new SfxGovernor({ now: () => ctx.currentTime });
 //   const d = gov.request({ name: 'step', gain: 0.4, dur: 0.12, gesture: 'tile:12:7' });

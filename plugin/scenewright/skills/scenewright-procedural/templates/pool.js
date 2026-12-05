@@ -1,5 +1,5 @@
 // pool.js — distance-culled instance pool for big static worlds (props, trees, street furniture, rocks).
-// Written for the scenewright-procedural skill (perf.md §13); no dependencies, no Three.js inside, so the logic is testable in Node.
+// Written for the scenewright-procedural skill (perf-scale.md §13); no dependencies, no Three.js inside, so the logic is testable in Node.
 //
 // What it does each repack (not each frame):
 //   1. walks only the grid buckets that can hold items within maxDist of the camera;
@@ -111,7 +111,7 @@ export function copyRows(order, count, src, dst, stride = 16) {
 
 // LOD cross-fade weight of the NEAR level at distance d for a switch distance D:
 // 1 before the band, 0 after it, linear inside. Band = max(minBand, frac * D), centred on D.
-// The far level uses 1 - w with the SAME screen-space noise (perf.md §13), so the two never leave a hole or overlap.
+// The far level uses 1 - w with the SAME screen-space noise (perf-scale.md §13), so the two never leave a hole or overlap.
 export function lodWeight(d, D, frac = 0.08, minBand = 10) {
   const band = Math.max(minBand, frac * D), a = D - band / 2;
   return Math.min(1, Math.max(0, 1 - (d - a) / band));

@@ -34,7 +34,7 @@ test('lux ↔ EV100 ↔ exposure', () => {
   near(U.ev100FromLux(100000), Math.log2(40000));
   near(U.luxFromEV100(U.ev100FromLux(321)), 321, 1e-9);
   assert.ok(U.ev100FromLux(100000) > 15 && U.ev100FromLux(100000) < 15.5, 'noon sun ≈ EV 15.3');
-  assert.ok(U.ev100FromLux(300) > 6.5 && U.ev100FromLux(300) < 7.5, 'trong nhà 300 lux ≈ EV 7');
+  assert.ok(U.ev100FromLux(300) > 6.5 && U.ev100FromLux(300) < 7.5, 'indoors 300 lux ≈ EV 7');
   near(U.exposureFromEV100(0), 1 / 1.2);
   near(U.exposureFromEV100(1) * 2, U.exposureFromEV100(0)); // +1 EV = half the exposure
   // 18 % grey in sunlight, exposed at the sun's EV → pre-tonemap value around 0.1–0.2

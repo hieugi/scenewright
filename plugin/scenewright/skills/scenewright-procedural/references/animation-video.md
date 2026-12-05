@@ -83,7 +83,7 @@ Birds, insects, vehicles, autonomous characters; camera behind or beside.
 *Why:* in the stylized forest-flight demo (following a ladybug) the page ran at about 51 fps on a mid-range integrated-GPU laptop and still felt "queasy, laggy": the ladybug wobbled at 0.7–4 Hz, about 7° of view, and the camera was rigidly attached to the weaving path. The viewer asked for a minimum, not zero, to keep the cinematic feel.
 
 For a **player-controlled** subject (a game), the camera reacts to input instead of a known path: use the follow window,
-delayed look-ahead and SmoothDamp of `camera.md` §10. The same comfort rules hold there: roll from turning capped near 5°,
+delayed look-ahead and SmoothDamp of `game-camera.md` §10. The same comfort rules hold there: roll from turning capped near 5°,
 shake only on hits and heavy landings.
 
 ### Free control
@@ -164,7 +164,7 @@ Reuse the export mechanism:
   the tilt), drifting sideways with the lean; a flat spin about one axis looks like a coin.
 - Stateless per particle when possible: position from `fract(t·rate + seed)` in the vertex shader (no CPU update), as in
   `recipes/stateless-vortex-particles.md`. Keep a CPU pool when particles must react (wind gusts, the player).
-- Rain and splashes: `lighting-post.md` §12. Falling paper or card pieces: `scenewright-materials` `families-paper.md` §5.
+- Rain and splashes: `stylized-post.md` §12. Falling paper or card pieces: `scenewright-materials` `families-paper.md` §5.
 
 ## 8. Rain over a lit scene: density and readability
 

@@ -1,5 +1,5 @@
 // lookdev.js — the scenewright-materials lookdev room. New code written for scenewright, free to use.
-// Shows materials under the THREE FIXED STANDARD RIGS of scenewright-lighting (lighting/references/rigs.md §6), with the same camera
+// Shows materials under the THREE FIXED STANDARD RIGS of scenewright-lighting (scenewright-lighting/references/rigs.md §6), with the same camera
 // angles and sample objects, so every material is judged under the same conditions and material faults do not mix with
 // lighting faults. Lights are built with the scenewright-lighting helpers (light-units.js, lighting-rig.js); no new light conventions here.
 //
@@ -13,7 +13,7 @@
 //                            the pretty image — does roughness vary, are the masks in the right place
 //   ?shadow=pcf|bake         shadows: PCF (default, light profile) | baked soft softbox shadow on floor and wall (studio,
 //                            showcase; the object stays still and the "turntable" becomes a camera orbit so baked shadows stay right)
-// Shadows per lighting/references/shadows.md §1: lights do not move while accumulating (shadow shapes must not change with the camera).
+// Shadows per scenewright-lighting/references/shadows.md §1: lights do not move while accumulating (shadow shapes must not change with the camera).
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';

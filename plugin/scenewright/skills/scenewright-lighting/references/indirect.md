@@ -112,7 +112,7 @@ unnaturally black.
 - Dense vegetation: darken by depth in the canopy (procedural `vegetation.md` §3).
 - **Stylized looks:** tint AO with the world's dark colour (warm umber on a warm ground, navy at night), never grey;
   grey AO reads as dirt. Cheap version for upright cut-outs and cards: bake 10–14 % darkening into the bottom ~11 % of
-  each piece. Full recipe: `shadows.md` §13.
+  each piece. Full recipe: `shadows-outdoor.md` §13.
 
 ## 8. Baking light for static scenes
 

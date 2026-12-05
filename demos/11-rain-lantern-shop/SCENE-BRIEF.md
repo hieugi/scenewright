@@ -79,11 +79,11 @@
 | Warm light shafts from the windows through rain haze | `scenewright-procedural` | recipe `light-beam-laser` (soft beam profile) |
 | Foreground bougainvillea / tree leaves at the frame edge | `scenewright-procedural` | recipe `foreground-cutout` |
 | Light: lanterns, windows, neon, night sky; shadows | `scenewright-lighting` | `rigs.md` (night exterior), `shadows.md`, `units-exposure.md` |
-| Post: bloom, grade (teal shadows, warm highlights), slight fringe | `scenewright-procedural`, `scenewright-lighting` | `lighting-post.md` §13 |
-| Intro overlay: shop name set along a curved path with a sparking edge, a liquid-metal Enter button; scan reveal on Enter | `scenewright-procedural`, `scenewright-materials` | recipes `text-on-path`, `spark-fringe-2d`, `liquid-metal-bands`; `variants.md` §13 |
+| Post: bloom, grade (teal shadows, warm highlights), slight fringe | `scenewright-procedural`, `scenewright-lighting` | `stylized-post.md` §13 |
+| Intro overlay: shop name set along a curved path with a sparking edge, a liquid-metal Enter button; scan reveal on Enter | `scenewright-procedural`, `scenewright-materials` | recipes `text-on-path`, `spark-fringe-2d`, `liquid-metal-bands`; `reveals-blending.md` §13 |
 | Control panel: Rain, Lightning, Sound, View, Quality | `scenewright-director` | `conventions.md` |
-| Page lifecycle | `scenewright-director` | `runtime.md` "Page lifecycle", `verify.md` §11 |
-| Sound | `scenewright-procedural` | `audio.md`, `templates/sfx-governor.js` |
+| Page lifecycle | `scenewright-director` | `runtime.md` "Page lifecycle", `verify-gates.md` §11 |
+| Sound | `scenewright-audio` | `references/synthesis.md`, `templates/sfx-governor.js` |
 
 Recipes not used here (left for a later demo): `chladni-modes`, `stateless-vortex-particles`, `fur-parting`.
 

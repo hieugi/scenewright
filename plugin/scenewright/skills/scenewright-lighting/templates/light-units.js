@@ -295,7 +295,7 @@ export function fitDirectionalShadow(toLight, box, { margin = 0.02, distance, fa
  * Brightness statistics for a region of an 8-bit RGBA image (tone-mapped, sRGB-encoded — what the viewer sees).
  * rect is normalized { x, y, w, h } in [0, 1], origin top-left. Omit rect = whole image.
  * Returns:
- *   mean      — mean luma 0–1 on encoded values (same scale as director/scripts/grade.mjs)
+ *   mean      — mean luma 0–1 on encoded values (same scale as scenewright-director/scripts/grade.mjs)
  *   meanLin   — mean linear luminance (for computing stops between two regions)
  *   p05, p95  — luma percentiles
  *   clipHi    — fraction of blown-out pixels (luma ≥ 0.98)

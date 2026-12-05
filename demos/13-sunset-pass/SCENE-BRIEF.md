@@ -6,7 +6,7 @@
 ## 1. Purpose and profile
 - **Purpose:** a small playable 2.5D action game (about 3–4 minutes): one road leads from a valley gate to a hill
   temple; the hero fights ground and flying monsters with up to three skills picked up along the way. Built to test the
-  scenewright v0.37.0 pixel-diorama line (`scenewright-procedural` `recipes/pixel-diorama-render.md`, `camera.md` §12,
+  scenewright v0.37.0 pixel-diorama line (`scenewright-procedural` `recipes/pixel-diorama-render.md`, `game-camera.md` §12,
   `recipes/instanced-part-characters.md`, `recipes/pixel-font-hud.md`, `scenewright-materials` `recipes/texel-art-textures.md`)
   and the new gameplay sections (`scenewright-gameplay` `feedback.md` §7–8, `creatures-ai.md` §4, `systems.md` §7–8,
   `loop-input.md` §6).
@@ -38,7 +38,7 @@
 ## 3. Technical choices
 - **Content source:** code only, no asset files (geometry, textures, sound, font all generated).
 - **Renderer:** Three.js r170 (import map from jsDelivr, same as demos 09–11), WebGL2. Hand-written post chain.
-- **Camera:** orthographic, fixed yaw 45°, pitch 38° (`camera.md` §12; round-2 A/B of 34/38/42°), default zoom 1.25
+- **Camera:** orthographic, fixed yaw 45°, pitch 38° (`game-camera.md` §12; round-2 A/B of 34/38/42°), default zoom 1.25
   (round 2, closer so characters read); follows the hero with look-ahead toward the road ahead and toward the aim;
   wheel zoom 0.8–1.4× toward the pointer; texel-snapped (recipe). Test params: `czoom`, `pitch`, `ih`.
 - **Controls (user):** WASD move, mouse aims, left click uses the active skill, 1–3 or Q/E pick the active
@@ -184,17 +184,17 @@
 
 | Item | Description | Owning skill | Technique / reference | Budget (light) |
 |---|---|---|---|---|
-| Render pipeline | Pixel budget target, texel snap, AO + lit mist, tilt-shift (play area sharp), bloom, quantise, sharp-bilinear + grain | `scenewright-procedural` + `scenewright-lighting` | `recipes/pixel-diorama-render.md`, `lighting-post.md` §10, §13 | ≤ 4 ms post |
+| Render pipeline | Pixel budget target, texel snap, AO + lit mist, tilt-shift (play area sharp), bloom, quantise, sharp-bilinear + grain | `scenewright-procedural` + `scenewright-lighting` | `recipes/pixel-diorama-render.md`, `stylized-post.md` §10, §13 | ≤ 4 ms post |
 | Layout, terrain, road | Spline road, corridor, chunked terrain slab with strata sides, stream, bridge | `scenewright-procedural` | `terrain.md`, `scene-assembly.md`, chunks as in `recipes/crumble-rebuild-board.md` | ≤ 120 draw calls total |
 | Props, obstacles, traps | Rocks, crates, walls, pillars, fences, trees, tower, temple; traps | `scenewright-procedural` | geometry soup, merged per chunk | |
-| Light, shadows, sky | Golden-hour sun + hemisphere, one shadow map following the camera, pool of 8 point lights (spells, lanterns) | `scenewright-lighting` | `rigs.md` §5, `shadows.md` §8 rota | 1 × 2048 map |
+| Light, shadows, sky | Golden-hour sun + hemisphere, one shadow map following the camera, pool of 8 point lights (spells, lanterns) | `scenewright-lighting` | `rigs-night.md` §5, `shadows-soft.md` §8 rota | 1 × 2048 map |
 | Materials | Texel-art layers, one world material with per-vertex layer/roughness/sway/emissive | `scenewright-materials` | `recipes/texel-art-textures.md`, `templates/texel-textures.js` | 1 array texture |
 | Characters | Hero + 6 monster kinds + boss from instanced parts; weapons as parts; shatter on death | `scenewright-procedural` + `scenewright-animation` | `recipes/instanced-part-characters.md`, `game-feel.md` §2, §6 | ~8 calls per style |
 | Effects | Swing trails, wind slashes, arrows, spell orbs, sparks, dust, coins, decals | `scenewright-procedural` | instanced quads, additive | |
-| Camera | Ortho iso, follow + look-ahead, zoom to pointer | `scenewright-procedural` | `camera.md` §12 | |
+| Camera | Ortho iso, follow + look-ahead, zoom to pointer | `scenewright-procedural` | `game-camera.md` §12 | |
 | Gameplay | Loop, input, roll, skills FIFO, power, drops, AI, traps, checkpoints, boss, end | `scenewright-gameplay` | `game-core.js`, `feedback.md` §7–8, `creatures-ai.md` §3–4, `systems.md` §5, §7–8, `loop-input.md` §4, §6 | |
 | HUD | Pixel font: HP bar, 3 skill slots (active highlighted, FIFO order shown), power pips, coins, progress strip, boss bar, tips | `scenewright-procedural` | `recipes/pixel-font-hud.md`, `templates/pixel-font.js` | |
-| Audio | SFX + ambience + music loop | `scenewright-procedural` | `audio.md`, `templates/sfx-governor.js` | |
+| Audio | SFX + ambience + music loop | `scenewright-audio` | `references/synthesis.md`, `templates/sfx-governor.js` | |
 
 ### Module contract (for parallel builders)
 - `js/main.js` boot, loop (`fixedStepper` 1/120 s for game logic, render per rAF), URL params, check API, HUD hookup.
@@ -319,7 +319,7 @@ loses: pale patches on the cliff top and by the bridge).
 ## L2.3 Content table (step 1)
 | Item | Owner | Notes |
 |---|---|---|
-| Night light preset (moon key, blue fill, warm point lights, fog) | `scenewright-lighting` | `rigs.md` §5 stylized night |
+| Night light preset (moon key, blue fill, warm point lights, fog) | `scenewright-lighting` | `rigs-night.md` §5 stylized night |
 | Ground: night moss, sprouts, speck flowers, stepping stones | `scenewright-procedural` + `scenewright-materials` | texel layers |
 | Plume flower clumps, golden grass, lavender, lilies, reeds | `scenewright-procedural` (`vegetation.md`) | instanced, sway |
 | Spiral trees (bush and trunk forms), cone pines, big layered tree | `scenewright-procedural` | spiral crown in geometry/texture |

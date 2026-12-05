@@ -45,8 +45,9 @@ open" together (papercraft, MIT; stalls in a scripted walk 12 → 1).
   sink depth (the ground plane then cuts the legs into a waterline for free); click-to-walk routes with a per-cell cost
   (`gridAStar(..., { cost })`, water ≈ ×8) so a nearby bridge still wins and a lone ford is waded. Deep water (ponds)
   may stay blocking, or be wadeable too (the user's choice in demo 09); ice is a separate walkable surface with no
-  ripples and a quieter step. Footfalls in water fire ripple rings and a wading sound (procedural `lighting-post.md` §12,
-  `audio.md` §11). *Why:* the user found long rivers without bridges tedious (demo 09); papertrails blocks all water.
+  ripples and a quieter step. Footfalls in water fire ripple rings and a wading sound (procedural `stylized-post.md` §12,
+  `scenewright-audio` `references/music-events.md` §11). *Why:* the user found long rivers without bridges tedious
+  (demo 09); papertrails blocks all water.
 
 ## 4. Wall, pole or ledge
 

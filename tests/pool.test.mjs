@@ -1,4 +1,4 @@
-// Tests for the instance pool logic used by scenewright-procedural (perf.md §13).
+// Tests for the instance pool logic used by scenewright-procedural (perf-scale.md §13).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createPool, copyRows, lodWeight, lodHysteresis } from '../plugin/scenewright/skills/scenewright-procedural/templates/pool.js';

@@ -76,7 +76,7 @@ test('parseGlb reads JSON + BIN, rejects non-GLB files', () => {
   assert.throws(() => G.parseGlb(new Uint8Array(32)), /magic/);
 });
 
-test('imageSize: PNG, JPEG, WebP VP8X; rác → null', () => {
+test('imageSize: PNG, JPEG, WebP VP8X; garbage → null', () => {
   assert.deepEqual(G.imageSize(pngHeader(2048, 1024)), { w: 2048, h: 1024, format: 'png' });
   assert.deepEqual(G.imageSize(jpegHeader(4096, 3000)), { w: 4096, h: 3000, format: 'jpeg' });
   assert.deepEqual(G.imageSize(webpVp8x(8192, 8192)), { w: 8192, h: 8192, format: 'webp' });
@@ -136,7 +136,7 @@ test('Z-up warning only when Z is clearly longer than both Y and X (not for flat
     json.nodes = [{ mesh: 0 }]; json.scenes = [{ nodes: [0] }];
     return G.inspect({ json, buffers: [bin] }).warnings.some((w) => /Z-up/.test(w));
   };
-  assert.equal(zwarn([0.24, 0.08, 0.24]), false); // bánh kem
+  assert.equal(zwarn([0.24, 0.08, 0.24]), false); // cream cake
   assert.equal(zwarn([0.08, 0.08, 0.28]), true);  // bottle lying down
 });
 

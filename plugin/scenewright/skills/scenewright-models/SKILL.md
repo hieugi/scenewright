@@ -1,16 +1,16 @@
 ---
 name: scenewright-models
-description: Bring existing 3D models (glTF/GLB, FBX, OBJ, USDZ, PLY, STL, .blend, phone scans) into a Three.js web scene — choose the source (free sources with clear licenses, the user's file, or Claude building a designed object such as a kettle, lamp or chair in Blender from photos), fix units, axis and scanned-in ground, optimize for integrated GPUs (decimate, resize textures, WebP/KTX2, meshopt), place at real size, match lighting to code-drawn parts, camera collision, animations, credits. Also "model as mold" (shape from a model, color generated in code, relightable impostor). Use whenever the user wants to import, load, swap or optimize a model; a model is heavy, wrong size, lying down or missing textures; they want free models or license advice; or a code scene needs real food, people, animals, products. Code-only scenes go to scenewright-procedural, surfaces to scenewright-materials, lights to scenewright-lighting.
+description: Brings existing 3D models into Three.js web scenes: choosing a source and license, intake, real size and orientation, optimizing for integrated GPUs, blending with code-drawn parts, credits, or Claude building a designed object in Blender from photos. Use whenever the user wants to import, load, swap or optimize a model, a model is heavy, wrong size, lying down or missing textures, they ask for free models or license advice, or a code scene needs real food, people, animals or products. Code-only scenes go to scenewright-procedural, surfaces to scenewright-materials, lights to scenewright-lighting.
 license: MIT
-compatibility: Claude Code or any Agent Skills client. Three.js in a modern browser; Node 20+ for glb-inspect; Blender LTS (headless) for conversion, baking and C1 modelling; gltf-transform optional.
+compatibility: Built and tested with Claude Code (Claude models); follows the Agent Skills format, so other clients can load it, untested there. Three.js in a modern browser; Node 20+ for glb-inspect; Blender LTS (headless) for conversion, baking and C1 modelling; gltf-transform optional.
 metadata:
   suite: "scenewright"
-  version: "0.39.0"
+  version: "0.41.3"
 ---
 
 # scenewright-models — bring existing 3D models into a web scene
 
-Sibling skills are named `scenewright-<name>` in every client.
+Sibling skills are named `scenewright-<name>` (scenewright-director, -procedural, -models, -lighting, -materials, -animation, -gameplay, -audio) — the same name in every host; the Claude Code plugin shows them as `scenewright:scenewright-<name>`.
 
 Sibling of `scenewright-procedural`, which generates everything in code; this skill handles objects that look fake when generated
 and seen up close. Both share one scene: studio, terrain and sky in code; food, characters and products as models. Designed objects with many custom features that

@@ -1,16 +1,16 @@
 ---
 name: scenewright-materials
-description: "Code-only materials and surfaces for web 3D scenes (Three.js, WebGL2): measured physical values (albedo, roughness, IOR), seamless procedural PBR textures baked on the GPU without freezing the page, layered materials (clearcoat, sheen, subsurface, transmission), cause-driven weathering (rust, moss, peeling paint, wear, wetness), close-up detail without sparkle, glass, liquids, food, fabric, wood, porcelain; checked in a lookdev room under standard rigs, shown with presentation lighting. Use whenever the user wants to create or fix a material, texture or surface shader; when something looks like plastic, fake, dull, tiles visibly or blurs when zoomed; needs rust, moss, dirt or age; wants glass, liquid, food or cloth to look real; needs a loaded model's materials fixed; or scenewright-director hands off materials. Lights and exposure: scenewright-lighting; shapes: scenewright-procedural; model loading: scenewright-models."
+description: Creates and fixes materials for web 3D scenes entirely in code (Three.js, WebGL2): physically measured values, procedural PBR textures, layered materials, weathering, close-up detail, glass, liquids, food, fabric, wood, porcelain, checked in a lookdev room. Use whenever the user wants a material, texture or surface shader made or fixed; when something looks like plastic, fake or dull, tiles visibly or blurs when zoomed; when it needs rust, moss, dirt or age; or when a loaded model's materials need work. Lights are scenewright-lighting; shapes are scenewright-procedural; loading models is scenewright-models.
 license: MIT
-compatibility: Claude Code or any Agent Skills client. Three.js / WebGL2 in a modern browser; the lookdev room is served over HTTP; templates tested with Node 20+.
+compatibility: Built and tested with Claude Code (Claude models); follows the Agent Skills format, so other clients can load it, untested there. Three.js / WebGL2 in a modern browser; the lookdev room is served over HTTP; templates tested with Node 20+.
 metadata:
   suite: "scenewright"
-  version: "0.39.0"
+  version: "0.41.3"
 ---
 
 # scenewright-materials: how surfaces look
 
-Sibling skills are named `scenewright-<name>` in every client.
+Sibling skills are named `scenewright-<name>` (scenewright-director, -procedural, -models, -lighting, -materials, -animation, -gameplay, -audio) — the same name in every host; the Claude Code plugin shows them as `scenewright:scenewright-<name>`.
 
 A sub-skill of the `scenewright` set. For a **whole scene**, start from `scenewright-director`: it picks the profile (light / showcase /
 video), writes `SCENE-BRIEF.md` and hands materials over **after the lighting has passed its clay render**

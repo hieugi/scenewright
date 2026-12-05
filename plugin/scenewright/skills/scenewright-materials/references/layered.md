@@ -117,7 +117,7 @@ completeness": enabling it already costs.
 
 ## 9. Writing your own shader
 
-WebGPU or hand-written WebGL scenes (render styles: `director/references/runtime.md`) have no `MeshPhysicalMaterial`:
+WebGPU or hand-written WebGL scenes (render styles: `scenewright-director/references/runtime.md`) have no `MeshPhysicalMaterial`:
 - **specular:** GGX + Smith + Schlick, F0 from IOR (`f0FromIor`) or the metal colour;
 - **clearcoat:** a second GGX with F0 0.04, scaling the layer below by `1 - F_coat`;
 - **sheen:** Charlie or Ashikhmin (Estevez & Kulla 2017), or `sheenColor × pow(1 - NdotV, 5) × NdotL_wrap`;

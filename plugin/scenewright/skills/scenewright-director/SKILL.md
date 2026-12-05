@@ -1,27 +1,28 @@
 ---
 name: scenewright-director
-description: Lead skill of the scenewright suite. Plans and coordinates a whole web scene or experience - a 3D scene to look at, a game, a product showcase, an animated wallpaper, an intro, a video, a landscape with a controllable camera. Asks purpose and profile (light for an integrated-GPU laptop, showcase for a strong machine, video rendered frame by frame), style, reference photos and content source (code or models), writes SCENE-BRIEF.md, hands work to the sibling scenewright skills, then verifies the result with bounded critic rounds and measured gates. Owns the shared page contract (URL params, HUD, check API, NOTES), video and social formats, and the test toolkit (screenshots, metrics, blind A/B sheets, flicker, audio capture, LAN viewing). Use it whenever a request builds a full scene or touches several areas, even if the user never says "director". For a narrow one-area request (only a material, a model, a sound), use that sibling skill directly.
+description: Lead skill of the scenewright suite. Plans and verifies a whole web scene or experience built mostly in code: a 3D scene to look at, a game, a product showcase, an animated wallpaper, an intro, a video. Asks purpose, performance profile and style, hands parts to the sibling scenewright skills, then checks the result with screenshots, critics and measured gates. Use whenever a request builds a full scene or touches several areas, even if the user never says "director"; for a one-area request (only a material, a model, a sound) use that sibling skill directly.
 license: MIT
-compatibility: Claude Code or any Agent Skills client. Pages run in a modern browser (WebGL2/WebGPU). Test scripts need Node 20+; capture tools need playwright-core and a Chromium (env TB_PLAYWRIGHT_DIR, TB_CHROME).
+compatibility: Built and tested with Claude Code (Claude models); follows the Agent Skills format, so other clients can load it, untested there. Pages run in a modern browser (WebGL2/WebGPU). Test scripts need Node 20+; capture tools need playwright-core and a Chromium (env TB_PLAYWRIGHT_DIR, TB_CHROME).
 metadata:
   suite: "scenewright"
-  version: "0.39.0"
+  version: "0.41.3"
 ---
 
 # scenewright-director: coordinating the `scenewright` skills
 
-Sibling skills are named `scenewright-<name>` in every client.
+Sibling skills are named `scenewright-<name>` (scenewright-director, -procedural, -models, -lighting, -materials, -animation, -gameplay, -audio) — the same name in every host; the Claude Code plugin shows them as `scenewright:scenewright-<name>`.
 
 This skill owns the **workflow and the shared contract**; the sibling skills own the **craft**:
 
 | Skill | Craft |
 |---|---|
-| `scenewright-procedural` | Everything generated in code, no assets: shapes, scattering, scene assembly, motion, camera, raymarching, performance, audio, video |
+| `scenewright-procedural` | Everything generated in code, no assets: shapes, scattering, scene assembly, motion, camera, raymarching, performance, video |
 | `scenewright-models` | Bringing existing 3D models into a scene: sources and licences, normalising, optimising, loading, blending in |
 | `scenewright-lighting` | Light sources, shadows, bounce light, light rigs, sky and atmosphere, exposure, tone mapping |
 | `scenewright-materials` | Surfaces: physical values, layering, wear, close-up detail, glass and liquids |
 | `scenewright-animation` | Characters that move: rigging (also unrigged or re-rigged models), clips in character space, controls, foot locking, props in hand, hair/tail springs, cloth, sounds on contact frames |
 | `scenewright-gameplay` | Making it playable: loop and pause, input (keyboard, mouse, touch, gamepad), timing windows, character controller and collision, creatures and enemy AI, pickups and rewards, save, scripted runs |
+| `scenewright-audio` | Sound in code: effects, ambience, music that follows style and game state, foley, many events at once, measured loudness |
 
 A narrow request that goes straight to a sibling skill still follows the three habits and the verification below, at small
 scale: no `SCENE-BRIEF.md` is needed, but ask briefly, verify per `references/verify.md` and keep the shared contract.
@@ -31,7 +32,7 @@ scale: no `SCENE-BRIEF.md` is needed, but ask briefly, verify per `references/ve
 1. **Verify with a second pair of eyes.** Capture fixed camera poses and runs of consecutive frames, measure them
    (`scripts/measure.mjs`), and hand them to 2–3 critic subagents that see only the images, each with one focus area and a
    JSON reply, plus a blind old-vs-new judge (`scripts/ab-sheet.mjs`). One budgeted fixer per pass, at most 2–3 passes,
-   with the user's standing decisions pasted into every prompt.
+   with the user's standing decisions pasted into every prompt. No subagents in the client: `references/verify.md` §2.
    *Why:* whoever wrote the code sees what they meant to draw, not what is on screen. A critic that only sees stills misses
    motion bugs (stretching clouds, sparkling grain) that a viewer notices at once, as in the sky-flight demo.
    Details: `references/verify.md` §1–3, §8–10; prompts: `references/critic-prompts.md`.
@@ -140,7 +141,7 @@ After each layer, re-capture the same fixed poses to compare (`references/verify
 | Light and shadows | Clay render from 3–4 angles; `__check().light` | `shot.sh --query=clay=1` |
 | Materials | Close-ups at 3–4 zoom levels; the `scenewright-materials` lookdev room | `shot.sh`, `sheet.mjs` |
 | Motion, flicker | Consecutive frames; per-pixel variation | `flicker.mjs`, `sheet.mjs` |
-| Screen-locked content | Two camera poses; nothing but declared camera followers keeps its screen place | `screen-lock.mjs`, `references/verify.md` §12 |
+| Screen-locked content | Two camera poses; nothing but declared camera followers keeps its screen place | `screen-lock.mjs`, `references/verify-gates.md` §12 |
 | Look kept after optimising or fixing | Same `t`, same pose as the baseline | `compare-look.mjs` |
 | Overlaps, camera | `?check=1`, `?fuzz=1` | `__check()` |
 | Audio | Record per button; peak, length, loop seams | `record-sfx.mjs` |
@@ -187,7 +188,7 @@ Tool usage: `scripts/README.md`.
   default to manual rounds. A loop that can only check stills misses most of what the user notices: write their intent
   as acceptance checks first (`references/autopilot.md` §2).
 - **Trusting a PASS:** metrics see exposure, colour and lens, not shapes or composition; a frame can pass every gate and
-  still score 3/10 with critics (`references/verify.md` §8).
+  still score 3/10 with critics (`references/verify-gates.md` §8).
 
 ## Files
 
@@ -196,7 +197,8 @@ Tool usage: `scripts/README.md`.
 | `references/profiles.md` | Choosing light / showcase / video: devices, browsers, APIs, speed targets, budgets, what each sibling skill picks |
 | `references/runtime.md` | Choosing the renderer (hand-written WebGPU, Three.js, hand-written WebGL2, Canvas 2D) and when to let the user choose; page lifecycle (pause when hidden, reduced motion, context loss, teardown, dt-based time) |
 | `references/styles.md` | The user asks for a stylized look: how to ask for a style line, table of common lines (look, cost, technique: painted, cel, toon, pixel lines, ink wash, ballpoint and pencil on paper...), default, traps |
-| `references/verify.md` | Verifying anything: stills and frame runs, determinism, focused critics and regression judge, passes with budgets and stopping rules, fps on the real device, optimising without losing the look, praised items, measured gates, gaps pass, which target to judge against |
+| `references/verify.md` | Verifying anything: stills and frame runs, the image-only critic, lean rounds with budgets and stopping rules, fps on the real device, optimising without losing the look, keeping what was praised |
+| `references/verify-gates.md` | Measured gates, gaps pass, which target to judge against, lifecycle checks before handing over, checks a still frame cannot make (§8–12) |
 | `references/autopilot.md` | Offering manual rounds or the closed autopilot loop (with its cost), what a round contains, when to continue, stop or ask, state on disk, hand-over |
 | `references/critic-prompts.md` | Spawning a critic, regression judge or fixer: copy-and-fill prompts, focus areas, standing-decisions block, world-logic critic |
 | `references/formats.md` | A platform, screen or size is named (Reels, Shorts, 4K, phone), any non-16:9 frame, exporting video |

@@ -81,11 +81,11 @@ machine: bind the LAN IP, with a `timeout` (`scenewright-director` `conventions.
 
 Capture with the `scenewright-director` tools in reproducible mode `?manual=1`:
 ```bash
-S=<skills>/director/scripts/shot.sh; U=http://127.0.0.1:8765/scenewright-materials/templates/lookdev/index.html
+S=<skills>/scenewright-director/scripts/shot.sh; U=http://127.0.0.1:8765/scenewright-materials/templates/lookdev/index.html
 for r in studio outdoor back; do for z in 1 2 3; do
   $S "$U" out/$r-z$z 25 --query="manual=1&check=1&lib=<module>&mat=<name>&rig=$r&zoom=$z" &
 done; done; wait
-<skills>/director/scripts/tb-run.sh sheet.mjs out/sheet.png 3 out/*-z*/shot-025s.png
+<skills>/scenewright-director/scripts/tb-run.sh sheet.mjs out/sheet.png 3 out/*-z*/shot-025s.png
 ```
 Each shot's `check.json` has `errors`, `info.bake` (`textureMB`, `genMs`, `maxFrameMs`), `info.loadMaxFrameMs`,
 `materials` (`checkPBR` warnings) and `light.regions` (grey ball and sample brightness).
@@ -120,7 +120,7 @@ export default async function (ctx) {
 1. Capture 3 rigs × zoom 1, 2, 3; an 8-frame turntable under the rig that matters most (glass, food: `back`; metal,
    porcelain: `studio`); `?debug=rough` and `?debug=albedo` at zoom 1.
 2. `check.json`: no errors, no `checkPBR` warnings, bake `maxFrameMs` within the profile budget (`approach.md` §4).
-3. Tile one sheet for the critic (§8). At most 2 critic rounds (`director/references/verify.md` §3).
+3. Tile one sheet for the critic (§8). At most 2 critic rounds (`scenewright-director/references/verify.md` §3).
 4. A/B versions: `?ab=nameA,nameB` puts two materials side by side under the same light; blind A/B page for the user:
    `scenewright-director` `scripts/ab-visual.mjs`.
 5. NOTES: materials, key parameters, measurements, limits.

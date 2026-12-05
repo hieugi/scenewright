@@ -1,16 +1,16 @@
 ---
 name: scenewright-animation
-description: Rig and animate characters for web scenes and games (Three.js) - build a skeleton and skin weights for an unrigged humanoid or animal model in headless Blender (or rebuild a bad rig), rig a character built in code, author clips once in character space so they drive any skeleton with standard bone names, run them with a state machine (idle/walk/run blend, jump, one-shot actions with body masks), foot locking and stride matching, props held in the hand (grip normalization, hand targets, two-hand IK), hair/tail/ears as spring chains, cloth (scarf, cape) as Verlet strips with body colliders, and sounds fired on contact frames. Use whenever someone wants a character to move, be controlled, hold a weapon or tool, have flowing cloth or hair, or needs a model rigged, re-rigged or retargeted; also for walk cycles, foot sliding, jittery motion, a prop not staying in the hand. Model loading is scenewright-models; code-built shapes are scenewright-procedural; whole scenes start at scenewright-director.
+description: Rigs and animates characters for web scenes and games (Three.js): skeletons for unrigged or badly rigged models (headless Blender) or code-built characters, reusable clips, state machines, foot locking, props held in the hand, hair, tails and cloth, sounds on contact frames. Use whenever someone wants a character to move or be controlled, hold a weapon or tool, have flowing cloth or hair, or needs a model rigged, re-rigged or retargeted; also for walk cycles, foot sliding, jittery motion or a prop that will not stay in the hand. Loading models is scenewright-models; whole scenes start at scenewright-director.
 license: MIT
-compatibility: Claude Code or any Agent Skills client. Three.js in a modern browser; Blender LTS (headless) for rigging scripts; templates tested with Node 20+.
+compatibility: Built and tested with Claude Code (Claude models); follows the Agent Skills format, so other clients can load it, untested there. Three.js in a modern browser; Blender LTS (headless) for rigging scripts; templates tested with Node 20+.
 metadata:
   suite: "scenewright"
-  version: "0.39.0"
+  version: "0.41.3"
 ---
 
 # scenewright-animation — rigging, clips, runtime motion, secondary motion
 
-Sibling skills are named `scenewright-<name>` in every client.
+Sibling skills are named `scenewright-<name>` (scenewright-director, -procedural, -models, -lighting, -materials, -animation, -gameplay, -audio) — the same name in every host; the Claude Code plugin shows them as `scenewright:scenewright-<name>`.
 
 Sibling of `scenewright-models` (bring a model in) and `scenewright-procedural` (build shapes in code). This skill makes any of them
 move: one skeleton convention, one clip library, one runtime, shared by a model and a code-built character.

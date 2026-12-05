@@ -110,7 +110,7 @@ glow; baked leaves darker, wilted, shrunk, oily.
   keep roughness high (~0.85). *Why:* grazing Fresnel on an "upward" fake normal reflects about 6× the sun; in the same
   scene whole grass clumps turned cream-white when flying into the sun.
 - **Translucency only where that leaf gets direct sun**, read from the scene's shared opacity map (`scenewright-lighting`
-  `shadows.md` §11), not through several canopy layers.
+  `shadows-outdoor.md` §11), not through several canopy layers.
 
 ## 5. Fabric
 

@@ -144,7 +144,7 @@ in order; progress derived from state survives reloads with no bookkeeping.
   - elites likelier (+8 % pack elite chance at full night);
   - better pay: gold +60 %, xp +30 % at full night;
   - `nightfall` / `daybreak` events when night crosses 0.5 (not while paused, only in the open world): a banner, a
-    log line and the music change (slower, sparser, lower and darker at night: `scenewright-procedural` `references/audio.md`);
+    log line and the music change (slower, sparser, lower and darker at night: `scenewright-audio` (`references/synthesis.md`));
   - the **leash stays the same** (~24 m from home outdoors, ~60 m in dungeons), and monsters drop the chase when the
     hero reaches a safe zone or dies.
   *Why:* night as a choice (more danger, more pay) beats night as a penalty; a fixed leash lets the player always run

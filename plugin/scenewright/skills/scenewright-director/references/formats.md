@@ -100,7 +100,7 @@ ffmpeg -framerate 30 -i f_%05d.png -vf "scale=out_color_matrix=bt709:out_range=t
 ffmpeg -i out.mp4 -i sound.wav -c:v copy -c:a aac -ar 48000 -b:a 192k -shortest final.mp4
 ```
 
-- Loudness about **−16 LUFS** integrated for the web, true peak ≤ −1 dBTP (`scenewright-procedural` `references/audio.md`).
+- Loudness about **−16 LUFS** integrated for the web, true peak ≤ −1 dBTP (`scenewright-audio` (`references/synthesis.md`)).
 - CRF 18 is visually clean; for a bitrate target: 1080p ≈ 8 Mbps (12 at 60 fps), 2160p ≈ 35–45 Mbps.
 - Reels and Shorts loop: let the last frame lead back to the first.
 

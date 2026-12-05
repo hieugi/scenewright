@@ -11,7 +11,7 @@
 //   node measure.mjs frame.png --json out.json --strict   JSON too; exit 1 when any gate WARNs
 //
 // A PASS means "not obviously off", never "looks good": metrics see exposure, colour, lens and how busy a frame is;
-// they do not see shapes, construction or composition. See references/verify.md §8.
+// they do not see shapes, construction or composition. See references/verify-gates.md §8.
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { readPNG } from './lib/png.mjs';

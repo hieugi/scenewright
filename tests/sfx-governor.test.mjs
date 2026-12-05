@@ -1,7 +1,7 @@
-// Tests for scenewright-procedural templates/sfx-governor.js (token bucket, ducking, voice stealing, gestures, spacing).
+// Tests for scenewright-audio templates/sfx-governor.js (token bucket, ducking, voice stealing, gestures, spacing).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SfxGovernor, SpacedQueue } from '../plugin/scenewright/skills/scenewright-procedural/templates/sfx-governor.js';
+import { SfxGovernor, SpacedQueue } from '../plugin/scenewright/skills/scenewright-audio/templates/sfx-governor.js';
 
 const clock = () => { const c = { t: 0, now: () => c.t }; return c; };
 const seq = () => { let s = 1; return () => ((s = (s * 16807) % 2147483647) / 2147483647); };

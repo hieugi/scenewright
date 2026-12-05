@@ -1,16 +1,16 @@
 ---
 name: scenewright-gameplay
-description: Make web scenes playable (Three.js, Canvas, WebGPU) - the game loop with fixed steps and pause modes, input for keyboard, mouse, touch and gamepad, timing windows for responsive controls (coyote time, jump and action buffers, hold, cancel), click or tap to walk with grid A*, a kinematic controller that slides along obstacles and walks decks, stairs and bridges, ambient creatures with data-driven behaviours, enemies that take turns (attack tokens, surround slots, telegraphs, target choice), pickups, activation and reward feedback, grapple and lock-on targeting, an event bus, save games and scripted test runs. Use whenever a scene becomes a game or the user can walk, explore, collect or fight; also for "controls feel laggy", "jump gets eaten", "stuck where there is room", "walks through walls", "enemies all attack at once", "progress is lost". Not for how motion looks (scenewright-animation), camera framing or sound (scenewright-procedural); whole games start at scenewright-director.
+description: Makes web scenes playable (Three.js, Canvas, WebGPU): the game loop, keyboard, mouse, touch and gamepad input, responsive controls, a character controller with collision, creatures and enemy AI, pickups and rewards, save games and scripted test runs. Use whenever a scene becomes a game or the user can walk, explore, collect or fight; also when controls feel laggy, a jump gets eaten, the player gets stuck or walks through walls, enemies all attack at once, or progress is lost. How motion looks is scenewright-animation; camera is scenewright-procedural; sound is scenewright-audio; whole games start at scenewright-director.
 license: MIT
-compatibility: Claude Code or any Agent Skills client. Runs in a modern browser (keyboard, mouse, touch, gamepad); templates are plain ES modules tested with Node 20+.
+compatibility: Built and tested with Claude Code (Claude models); follows the Agent Skills format, so other clients can load it, untested there. Runs in a modern browser (keyboard, mouse, touch, gamepad); templates are plain ES modules tested with Node 20+.
 metadata:
   suite: "scenewright"
-  version: "0.39.0"
+  version: "0.41.3"
 ---
 
 # scenewright-gameplay — loop, input, movement, creatures, systems
 
-Sibling skills are named `scenewright-<name>` in every client.
+Sibling skills are named `scenewright-<name>` (scenewright-director, -procedural, -models, -lighting, -materials, -animation, -gameplay, -audio) — the same name in every host; the Claude Code plugin shows them as `scenewright:scenewright-<name>`.
 
 Sibling of `scenewright-animation` (how the character looks while moving), `scenewright-procedural` (world, camera, audio) and
 `scenewright-director` (brief, profile, verification). This skill owns **what the player can do and how the world answers**:
@@ -26,7 +26,7 @@ and common game practice.
 | Where the body goes (velocity, collision, ground snap) | **scenewright-gameplay** `references/movement-collision.md` |
 | How the body looks doing it (clips, blend, foot lock, squash, hit-stop amount) | `scenewright-animation` (`references/game-feel.md`, `runtime.md`) |
 | Where the camera looks | `scenewright-procedural` `references/camera.md` |
-| What it sounds like, sound rate limits, music states | `scenewright-procedural` `references/audio.md`, `scenewright-animation` `references/sound.md` |
+| What it sounds like, sound rate limits, music states | `scenewright-audio` (`references/synthesis.md`), `scenewright-animation` `references/sound.md` |
 | Profile, page contract, review rounds | `scenewright-director` |
 
 The hand-off to animation is a **semantic state** published every step (mode, sub-state, time in state, grounded,

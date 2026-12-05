@@ -2,7 +2,7 @@
 
 Read this when: a 2D side-view or top-down game needs background layers (mountains, clouds, stars, cave walls) that
 move slower than the world, wrap forever and may drift on their own.
-Owner: scenewright-procedural. Related: `foreground-cutout.md` (3D foreground planes), `pixel-art-dither.md`, `camera.md` §10.
+Owner: scenewright-procedural. Related: `foreground-cutout.md` (3D foreground planes), `pixel-art-dither.md`, `game-camera.md` §10.
 
 ## When to use
 Canvas 2D or WebGL 2D scenes with a camera. Layers are drawn in code into offscreen canvases (noise ridgelines,

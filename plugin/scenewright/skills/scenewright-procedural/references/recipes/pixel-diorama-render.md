@@ -3,7 +3,7 @@
 Read this when: a lit 3D scene (isometric board, miniature, tower defense, tactics map) should read as pixel art
 while the camera pans and zooms smoothly, and the palette may stay rich (not a strict 8–16 colour look).
 Owner: scenewright-procedural. Related: `pixel-art-dither.md` (strict palette line), `scenewright-director` `styles.md` §2,
-`camera.md` §12, `scenewright-materials` `recipes/texel-art-textures.md`. Source: an isometric tower-defense case study.
+`game-camera.md` §12, `scenewright-materials` `recipes/texel-art-textures.md`. Source: an isometric tower-defense case study.
 
 ## When to use
 Orthographic 3D seen from above at a fixed angle, rendered into a small target and shown big. Not for free-flying

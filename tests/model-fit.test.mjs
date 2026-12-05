@@ -7,7 +7,7 @@ import * as F from '../plugin/scenewright/skills/scenewright-models/templates/mo
 const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} ≉ ${b}`);
 
 test('fitScale from one real dimension', () => {
-  near(F.fitScale([33, 2, 33], { maxXZ: 0.33 }), 0.01); // pizza quét theo cm
+  near(F.fitScale([33, 2, 33], { maxXZ: 0.33 }), 0.01); // pizza scanned in cm
   near(F.fitScale([0.1, 0.3, 0.1], { height: 0.27 }), 0.9); // oil bottle
   near(F.fitScale([2, 1, 4], 1), 0.25); // number = maxDim
   near(F.fitScale([2, 1, 4], { width: 1 }), 0.5);
@@ -25,7 +25,7 @@ test('unit constants and Z-up', () => {
   near(F.Z_UP_TO_Y_UP[0], -Math.PI / 2);
 });
 
-test('screenDiameterPx và textureSizeFor', () => {
+test('screenDiameterPx and textureSizeFor', () => {
   // pizza radius 0.165 m, 0.5 m away, fov 45°, 1080 px screen → about 900 px
   const px = F.screenDiameterPx(0.165, 0.5, 45, 1080);
   assert.ok(px > 850 && px < 1000, String(px));

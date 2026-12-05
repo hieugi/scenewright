@@ -21,8 +21,7 @@ that builds never grades its own work, checks are as quantitative as possible, a
 
 ## 1. Choosing the mode
 
-Ask once, in stage 1, after the purpose and profile (it counts toward the four questions). Always state the cost before
-the user picks:
+Ask once, in stage 1, after the purpose and profile (it counts toward the four questions):
 
 | Mode | What happens | Cost | Pick when |
 |---|---|---|---|
@@ -41,27 +40,25 @@ the user picks:
 - With autopilot, also agree on **the round cap and the time budget** (defaults 5 rounds, 180 min) and offer one
   **direction checkpoint after round 1** (recommended: a taste mismatch found at round 1 costs one round; found at the
   end it costs all of them).
-- The user may switch modes at any checkpoint. A narrow one-area request (one material, one sound) defaults to manual
-  with at most one round; don't offer autopilot for it.
-- If the user does not answer, use **manual**: nobody should be billed for an unattended loop they did not ask for.
-- **Notes from the user while a closed loop is running.** Before acting on them, say that the loop has not finished its
-  rounds; that a change in the middle can undo what the loop is fixing, confuse the critics' comparison and spend tokens
-  twice; and which of the notes the critics would raise anyway (looks, composition, logic) and which only the user can
-  give (taste, intent, facts about the subject). Then let the user choose: finish the loop first, stop it and switch to
-  manual rounds, or fold the notes in as standing decisions and go on. Never fold them in silently.
-  *Why:* in the ink wash demo the user added notes on trees and layout halfway through a loop; the next rounds mixed the
-  user's fixes with the critics', scores became hard to compare, and the user later called this the main mistake of the
-  round and asked to be warned next time.
+- The user may switch modes at any checkpoint. For a narrow request (one material, one sound): manual, at most one
+  round; don't offer autopilot.
+- **Notes from the user while a closed loop is running.** First say that the loop has not finished; that a change
+  midway can undo what it is fixing, confuse the critics' comparison and spend tokens twice; and which notes the critics
+  would raise anyway (looks, composition, logic) and which only the user can give (taste, intent, facts about the
+  subject). Then let the user choose: finish the loop first, stop it and switch to manual rounds, or fold the notes in as
+  standing decisions and go on. Never fold them in silently.
+  *Why:* in the ink wash demo notes added halfway through a loop mixed the user's fixes with the critics', scores became
+  hard to compare, and the user asked to be warned next time.
 
-*Why:* in demo 09 every round stopped for the user. That gave good steering, but nine rounds of waiting; the user asked
-for a closed loop for public use, and also asked that the token cost be stated and that manual rounds stay available.
+*Why:* in demo 09 every round waited for the user: good steering, nine rounds of waiting; the user asked for a closed
+loop with its cost stated.
 
 ## 2. What has to exist before round 1
 
 The loop is only as good as what it can check. Before the first build, write into `SCENE-BRIEF.md`:
 - **Loop mode** (manual / autopilot), round cap, time budget, checkpoint yes/no.
-- **The look target** (`verify.md` §10): a reference image, or a written target (style line, palette hexes), or neither
-  (then calibrate ranges from round 1 once the user or the critics accept it, as `verify.md` §8 describes).
+- **The look target** (`verify-gates.md` §10): a reference image, or a written target (style line, palette hexes), or neither
+  (then calibrate ranges from round 1 once the user or the critics accept it, as `verify-gates.md` §8 describes).
 - **Acceptance checks** (§5 of the brief): the user's intent turned into things a machine can verify, each named. Ask
   enough in stage 1 to write them: mood ("night should feel mysterious"), density ("butterflies rare"), what must never
   happen ("no lamps in yards", "no sheep at night"), motion style, sound level. Each becomes an invariant in
@@ -95,7 +92,7 @@ Same in both modes. The lead session runs it; the builder is a subagent.
    comments that swallowed code (`verify.md` §1). A failing hard gate goes straight to the next fix list; critics are
    skipped that round unless the failure is local.
 3. **Measured gates:** `measure.mjs` against the target (`--target`) or calibrated ranges (`--ranges`), day and night
-   and every mode the scene has, in the same pass (`verify.md` §8).
+   and every mode the scene has, in the same pass (`verify-gates.md` §8).
 4. **Motion and sound:** a frame run of the moving parts (`frames.mjs`, consecutive frames), `flicker.mjs` on a still
    shot and on a slow walk, `record-sfx.mjs` for sounds (peak, length, tail; an echo shows as a long tail or repeats).
 5. **Critics:** 2–3 fresh focused critics plus the **world-logic critic** and the **regression judge**
@@ -118,8 +115,8 @@ Record the round and let the script decide (`scripts/loop.mjs`, §5), so the rul
 - **CONTINUE** otherwise, with the merged defect list.
 
 - **Mark near misses as marginal.** A budget exceeded by a few percent or a flaky bot run in 1 of many is still a fix
-  item, but list it under `"marginal"` in `gates.json`: the script then keeps a round the judge preferred eligible as
-  "best" instead of falling back to the last fully passing round. Say in the hand-over which gates were marginal.
+  item, but name it with `gates --marginal` (numbers only): a round the judge preferred then stays eligible as "best".
+  Say in the hand-over which gates were marginal.
   *Why:* in demo 13 the blind judge preferred every later round (8/8, 8/8, 7/8) while the script named round 1 the best,
   because round 4 missed the triangle budget by 1 % and a bot stalled once in 16 runs.
 
@@ -130,8 +127,8 @@ day score stayed at 3/10 for three rounds. Deliver the **best** round, not neces
   tend to call the newer one better; the blind judge per main view does not know which is newer. When the judge
   rejects the hero view, answer with a **partial revert of the regressed owner's files** (the module whose change caused
   it), not a revert of the whole round, and keep the rest. *Why:* in demo 11 round 3 every critic said "better" while the
-  judge preferred round 2 on the quay view (doubled rain read as a white curtain, capped reflections as smudges); the
-  partial revert of the water and rain modules in round 4 beat both rounds 2 and 3.
+  judge preferred round 2 on the quay view (doubled rain read as a white curtain); the partial revert of the water and
+  rain modules in round 4 beat both.
 - Low-severity defects can survive every round, because each round fixes the most severe first. When the same minor
   flag comes back two rounds running, list it once more with a cheap fix or a check instead of dropping it (demo 11:
   "stuck-on corner leaves" at severity 3, twice, was a real bug).
@@ -159,13 +156,12 @@ At the end (and at the checkpoint), show one compact package, not a stream of lo
 - **what the machine could not verify** (§7), as a short list for the user to check;
 - the viewing link (LAN or artifact) and how to measure fps.
 
-Then switch to manual rounds for whatever the user asks next; their notes become standing decisions and acceptance
-checks, so a later autopilot run keeps them.
+Then switch to manual rounds; the user's notes become standing decisions and acceptance checks for later runs.
 
 ## 7. What the loop cannot judge
 
-Say this list every hand-over; it is where the user's attention is worth the most:
-- **Speed on the real device** (the build machine may render in software).
+Say this list at every hand-over:
+- **Speed on the real device.**
 - **Feel**: how controls, camera and motion feel at 60 fps; screenshots and frame runs show shape, not feel.
 - **Sound taste**: levels can be measured, pleasantness cannot.
 - **Taste and mood**: whether "mysterious" or "calm" landed; the critics only compare against the target.
@@ -174,17 +170,17 @@ Say this list every hand-over; it is where the user's attention is worth the mos
 - **After hand-over, expect notes on what stills cannot show.** In demo 11 the user found, after five passed rounds: a
   place in the brief the camera could never reach, a foreground layer glued to the screen, a button that looked wrong
   only on hover, a light band with no visible source, painted details that glowed, and diacritics split off by a font
-  without the glyphs. Each is a check in `verify.md` §12; add the matching rows to the acceptance checks before round 1
+  without the glyphs. Each is a check in `verify-gates.md` §12; add the matching rows to the acceptance checks before round 1
   whenever the scene has the feature.
 
 ## 8. Mechanics in Claude Code
 
 - The **lead session** owns the loop: in several harnesses a subagent cannot spawn subagents, so a builder cannot run
-  its own critics.
+  its own critics. A client with no subagents at all cannot run autopilot: offer manual rounds instead (`verify.md` §2
+  explains critics without subagents).
 - Keep the critics cheap: small-model critics on one sheet each, at most ~25 tool calls; the builder is the expensive part.
 - Run the round as plain steps in the lead session (Agent calls, scripts), or, when the user explicitly opts into
-  multi-agent orchestration, as a workflow script; a `/goal`-style stop condition ("gates pass or N rounds") is the same
-  rule in another form. Don't rely on a feature only one harness has.
+  multi-agent orchestration, as a workflow script. Don't rely on a feature only one harness has.
 - No parallel heavy captures, no loop without a cap: a cap on rounds is not a cap on time, so budget both
   (`verify.md` §3).
 - **Background work dies with the lead session.** Captures, servers and subagents started in the background were killed

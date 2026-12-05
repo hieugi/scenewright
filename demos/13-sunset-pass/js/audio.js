@@ -1,4 +1,4 @@
-// Audio of Sunset Pass, all synthesized (scenewright-procedural references/audio.md). Nothing plays before the first user gesture.
+// Audio of Sunset Pass, all synthesized (scenewright-audio references/synthesis.md). Nothing plays before the first user gesture.
 //   SFX     Model B: every sound is rendered offline into small AudioBuffers (seeded variants, 32 kHz), lazily and in
 //           ~6 ms background slices after the first gesture (§7); played through the SfxGovernor (§11: token bucket,
 //           ducking by overlap, voice stealing, onset jitter, no-repeat variants, pitch jitter 4 %).

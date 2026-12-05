@@ -8,6 +8,19 @@ The method and numbers come from a pencil action-RPG case study (a top-down worl
 per cell). The template `templates/worldgen.js` holds the stateless pieces and is tested (`tests/worldgen.test.mjs`);
 dungeons are in `recipes/dungeon-rooms.md`, the renderer in `recipes/raymarch-cell-props.md`.
 
+Contents
+1. Fields or WFC
+2. Home and distance gates
+3. Height: one function, separate fields
+4. Roads on a lattice
+5. Climate, biome scores, soft borders
+6. Props: one per cell
+7. Sites on road crossings
+8. Finds, names, monsters
+9. Chunks and stamping
+10. Verification
+11. Using the template
+
 ---
 
 ## 1. Fields or WFC

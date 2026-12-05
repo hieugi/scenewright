@@ -108,7 +108,7 @@ accumulation), too heavy for moving scenes on an integrated GPU. Cheap path:
 
 ## 6. Shadows of transparent objects (with `scenewright-lighting`)
 
-Drawing them is `scenewright-lighting` `shadows.md` §9; the material side states what is needed:
+Drawing them is `scenewright-lighting` `shadows-soft.md` §9; the material side states what is needed:
 - **clear glass:** faint (about 10-30 % dark), darker at the rim than the middle, with a **caustic** spot in a round
   object's shadow;
 - **coloured liquid:** shadow **tinted** by the liquid (olive oil casts yellow), darker with thickness, and the liquid
