@@ -127,7 +127,7 @@ Compute `w` per vertex from the live camera position, so fades stay smooth while
 
 ```glsl
 // near level: w = weight of this level (from an instance attribute or computed in the vertex shader)
-float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); // interleaved gradient noise
+float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); // interleaved gradient noise (Jimenez 2014)
 if (n >= vW) discard;          // far level: if (n < vW) discard;
 ```
 

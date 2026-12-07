@@ -79,6 +79,21 @@ thickness (0.1-0.3 mm) with a small edge ridge. Changing `amt` alone gives a new
 **Physical values:** paint dielectric (metalness 0); bare metal at chips metalness 1, roughness 0.3-0.5; rust a very rough
 (0.8-0.95) red-brown dielectric, not "brown metal" (`physical-values.js`).
 
+**Bands of a width in metres.** A threshold of a noise field `F` gives a front, but `smoothstep(t, t + 0.05, F)` is wide
+where `F` changes slowly and a hairline where it changes fast, so a primer band or a lifted paint rim swells and
+vanishes along the edge. Divide by the gradient: `e = (t − F) / max(|∇F|, g_min)` is the signed distance to the front in
+the field's units (exact at the front). Then primer = `0 < e < band`, lifted rim = `e < curlWidth`, crazing in a zone
+`crack` wide ahead of the topcoat front, all in millimetres. `|∇F|`: analytic, finite differences, or `fwidth(F) /
+fwidth(p)` in a shader. Let `band` itself vary 0-2× along the front, so in places both coats go together.
+
+**Rust that spreads from causes over time.** Water enters at edges, screw holes and joints, so corrosion starts there
+and creeps under the paint. Field = (distance to the nearest source: edge, screw, joint) − `spread(t)` + rough noise
+(two octaves), rust where it is < 0, with `spread(t) = s·(1 − exp(−k·t))` (fast at first, then slowing). Over the
+front, a thin bright margin of lifted paint and a thin dark line at the boundary; blisters just ahead of it. One `t`
+(or `wear`, §10) then ages the whole object consistently.
+From glsl-studies (Gökay Aydoğan, MIT, https://github.com/gokayfem/glsl-studies): `sculpt/lib/18_peellayer.glsl` (front
+distance, varying primer band) and `wear/lib/12_rust_spread.glsl` (sources and saturating spread).
+
 ## 4. Dust and grime
 
 - **Dust:** lighter and greyer than the surface, very rough (0.9+), kills gloss. Amount =
@@ -104,7 +119,9 @@ After Lagarde, "Water drop 3b - Physically based wet surfaces" (2013):
 - **Non-porous** (metal, plastic, glaze, glass): albedo nearly unchanged; a thin film lowers roughness.
 - **Puddles** in low height areas: flat normal (no normal map), roughness 0.02-0.05, mirror-like, a dark damp band at the
   edge.
-- **Dried marks:** lighter rings at old drop edges, rougher than the surroundings.
+- **Dried marks:** the residue collects at the pinned rim of the drop (coffee-ring effect), so a mark is a ring, not a
+  disc: lighter (hard water) or darker (coffee, tannin), rougher than the surroundings, with fainter receding rings
+  inside and a tide line on porous surfaces: `recipes/drying-ring-stains.md`.
 - **Wet food and oil:** a liquid layer through an oil mask, maybe `clearcoat` (`families-organic.md`).
 
 ## 7. Gravity streaks
@@ -163,4 +180,6 @@ with it, so one slider ages the whole material consistently. The reusable API ta
 - **Haze that lifts only the lit areas:** blend distant colour toward the fog colour with a weight scaled by the pixel's
   brightness, so shadows keep depth instead of turning into flat grey (a pure `mix(c, fog, f)` raises the black floor).
 - Moss growing on swept roots and limbs, displaced, with the parallel-transport frame: `recipes/moss-on-limbs.md`.
+- Water marks, coffee rings and tide lines: `recipes/drying-ring-stains.md`. Mud, paint and glaze crack networks:
+  `recipes/hierarchical-cracks.md`.
 

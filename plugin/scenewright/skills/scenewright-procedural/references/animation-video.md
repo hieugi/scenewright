@@ -13,6 +13,7 @@ Contents
 6. Verification frames for the critic
 7. Ambient particles that stay in view (leaves, petals, snow, embers)
 8. Rain over a lit scene: density and readability
+9. Seamless looping noise; one timeline for a whole effect
 
 ## 1. Principle
 
@@ -32,6 +33,7 @@ fn sway(p: vec2f, h: f32, t: f32) -> vec2f {
 }
 ```
 Use the same `sway` for everything attached to the plant (sparkles, particles on leaves) so they move together.
+Sines sway at one strength forever; for gusts that lag, overshoot and recoil, still stateless, see `vegetation.md` §9.
 
 **Fish school** (one instance per fish): centre on a Lissajous-like orbit `P = c + (R cos θ, 2.2 sin(3θ + φ), 0.6R sin θ)`, `θ = t*speed + offset`; heading = normalised orbit derivative, frame `S = normalize(cross(up, T))`, `Up = cross(T, S)`; each fish offset by hash (± a few metres) with its own slow wobble; tail `l.z += sin(t*9 + seed*50 + l.x*5) * 0.22 * (0.25*size - l.x)`.
 
@@ -175,4 +177,21 @@ Reuse the export mechanism:
 - The facades must stay readable through the rain: lower a drop's alpha where the background behind it is bright,
   and judge the rain frame against the dry frame of the same view.
 - Rain must touch the world, or it reads as a screen overlay: rings on water, splashes on the ground, wet sheen and
-  puddles (`scenewright-materials` `weathering.md`); the user praised exactly these in demo 11.
+  puddles (`scenewright-materials` `weathering.md`); the user praised exactly these in demo 11. Stateless rings for
+  many drops: `recipes/rain-rings-stateless.md`.
+
+## 9. Seamless looping noise; one timeline for a whole effect
+
+For loops (wallpapers, UI effects, GIF-length clips, spell VFX) every layer must return to its first frame.
+- **Looping drifting noise:** `noise(p + v·t)` never comes back. Blend two copies of the same noise, each scrolled by
+  `v·fract(phase)` and `v·fract(phase + 0.5)` (the second offset in space), with triangle weights
+  `w0 = 1 − |2·fract(phase) − 1|`, `w1 = 1 − w0`. Each copy jumps back only while its weight is zero, so the sum loops
+  exactly (the flow-map crossfade; glsl-studies uses it for a 3 s loop in `vfx_palette/lib/01_arcane_slash_arc.glsl`).
+  *Why it can pulse:* at `w0 = w1` two independent noises average and contrast drops by about 30 %, twice per loop;
+  divide the deviation from the mean by `sqrt(w0² + w1²)`. Keep the drift per loop below about one feature size.
+- **One timeline function:** `anim(phase)` returns every envelope of the effect at once (anticipation, snap, recovery,
+  ring radius, light power); geometry, glow, particles, the floor light and sound cues all read that one struct.
+  *Why:* separate `sin(t)` per layer drift apart and the snap no longer lands on one frame. Each envelope is a
+  smoothstep rise times a smoothstep fall and must equal its value at phase 0 by phase 1. An event that runs across
+  the loop end uses its own phase `fract(phase − start)`, so it never jumps. Recipe: `recipes/vfx-timeline-loop.md`.
+

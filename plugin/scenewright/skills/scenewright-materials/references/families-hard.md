@@ -30,6 +30,10 @@ with-skill version won clearly.
   running down; young (orange, thin) and old (dark brown, scaly) mixed by noise.
 - **Copper, brass:** brown tarnish with age, green patina (dielectric, turquoise, rough) in crevices and on upward faces,
   handled spots polished.
+- **Hammered:** each blow is a tool face pressed in; where blows overlap the deeper one wins, so facets meet on ridges.
+  Take the minimum over blows (order-independent), never blow-by-blow dents with rims: `recipes/hammered-metal.md`.
+- **Pattern-welded (Damascus):** a 3D layer field built from the forging steps, sliced by every face:
+  `recipes/damascus-steel.md`. **Metallic car paint:** `recipes/metallic-flake-paint.md`.
 
 *Looks fake when:* metal has a diffuse colour; rust is shiny; paint chips evenly over the plate; rust streaks do not run
 down.
@@ -108,5 +112,7 @@ with light iridescence (`layered.md` §7).
 ## 8. Recipes for hard materials
 
 Sawn planks whose grain comes from tree rings cut by a plane, one pith per plank: `recipes/sawn-plank-wood.md`.
-Brushed metal streaks on a fake (2D) sphere or knob: `recipes/brushed-anisotropic-fake.md`. Index: `recipes/README.md`.
+Brushed metal streaks on a fake (2D) sphere or knob: `recipes/brushed-anisotropic-fake.md`. Hammered metal:
+`recipes/hammered-metal.md`. Damascus steel: `recipes/damascus-steel.md`. Flake car paint: `recipes/metallic-flake-paint.md`.
+Crackle glaze and crazing: `recipes/crackle-under-glaze.md`, `recipes/hierarchical-cracks.md`. Index: `recipes/README.md`.
 

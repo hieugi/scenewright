@@ -7,7 +7,8 @@ Owner: scenewright-procedural. Related: `references/lighting-post.md` (water sur
 
 ## When to use
 Small to medium flat water seen at a grazing angle: ponds, pools, puddles, a CTA panel. Open ocean and waves seen from
-above are in `references/gaps.md` §6.
+above are in `references/gaps.md` §6. Rain (many drops at once, no list): `recipes/rain-rings-stateless.md`; caustics
+that follow these ripples on the bottom: `recipes/caustic-photon-splat.md`.
 
 ## Principle and why
 - **Analytic normals from radial waves:** height `h = Σ aᵢ·cos(kᵢ r − ωᵢ t)·att(r)` around each ripple centre. Take

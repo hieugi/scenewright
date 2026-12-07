@@ -207,7 +207,8 @@ float periodicBox(float x, float w, float duty) {
 // 2D grid of windows: periodicBox(p.x, fwidth(p.x), dutyX) * periodicBox(p.y, fwidth(p.y), dutyY)
 `;
 
-/** Interleaved gradient noise: per-pixel dither for screen-door fades and gather rotation. */
+/** Interleaved gradient noise (Jorge Jimenez, "Next Generation Post Processing in Call of Duty: Advanced Warfare",
+ * SIGGRAPH 2014): per-pixel dither for screen-door fades and gather rotation. */
 export const IGN_GLSL = /* glsl */ `
 float ign(vec2 px) { return fract(52.9829189 * fract(dot(px, vec2(0.06711056, 0.00583715)))); }
 `;

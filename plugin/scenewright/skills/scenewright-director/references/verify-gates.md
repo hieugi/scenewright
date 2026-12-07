@@ -48,6 +48,24 @@ density, local contrast, palette in CIELAB) and prints PASS/WARN with a fix hint
   every capture in that batch timed out on page load.
 - **Capture every mode in the first pass** (day and night, each area or biome): a night-only bug (an undefined `dt` in a
   night-only path) slipped past a day-only capture and broke every night frame in demo 09 round 5.
+- **Compile every hand-written shader before any capture.** `glslangValidator -S frag file.glsl` when it is installed
+  (strict GLSL ES; exit 0 and no errors), otherwise `scripts/glsl-check.mjs --compile-only file.glsl` (the browser's
+  WebGL2 compiler; prints the log with warnings, such as `pow` of a constant negative, exit 2 on errors). Join shared
+  chunks in the order the page joins them. *Why:* a shader that fails to link draws nothing, and a capture loop on
+  software rendering spends minutes per frame before anyone reads the console.
+- **Known-answer checks for shader maths** that a picture cannot judge (a phase function, absorption, Fresnel, an SDF
+  operator, an inverse deformation): a tiny fragment shader computes each group of tests at every pixel of a small
+  RGBA8 target (inputs vary with `gl_FragCoord`) and writes 1.0 per channel where the group passes; all white = pass, and
+  a failing channel names its group. **Every channel needs a negative control** that must fail: the expected value is
+  shifted when `CHECK_BREAK` equals that channel. Run with `scripts/glsl-check.mjs check.glsl [shared.glsl ...]`;
+  `--self-test` runs four such groups (phase function normalised to 1, Beer–Lambert sub-steps, Fresnel at normal
+  incidence and total internal reflection, tetrahedral SDF normal) with their controls. Build test inputs exactly (a
+  normalised direction) and set tolerances above the implementation's error for `sin`, `sqrt` and `length` (about
+  1e-4 relative under software rendering), or the check fails on its own inputs. Pattern adapted from glsl-studies
+  (Gökay Aydoğan, MIT, https://github.com/gokayfem/glsl-studies), `common/checks/README.md`; their checks also cover
+  wind deformation, engraving and coating SDFs, and a reflection path. *Why:* a constant missing from a phase function
+  (`scenewright-procedural` `references/raymarch.md` §5) shows only as fireflies far away; a known answer finds it in
+  one run, and a check whose negative control still passes tests nothing.
 
 ## 9. Gaps pass against a target
 
@@ -110,6 +128,7 @@ each into a gated number:
 | Painted details that glow at night (decals with unlit materials) | `__check()` count | `selfLitDecals = 0`: only real light sources (lamps, windows, screens, signs) may be unlit or emissive |
 | Light volumes seen from the wrong side (a window shaft toward the camera lies over its own facade as a sourceless band) | frames from the viewer's actual positions | `beamsWithoutSource = 0` and no shaft drawn over the facade it leaves (`beamsCrossingFacade = 0`) |
 | Water inside a floating hull (the hull bottom sits below the water plane, so the river surface shows inside the boat) | frames looking into each boat with and without the water mesh; diff them | no pixel inside a hull changes; `waterInsideHulls = 0` read from the uniforms the shader uses (a count of inputs passed in stays green while the cut is off) |
+| Thin features that shimmer when the camera moves (wires, hair tips, grass, fine SDF detail) | `scripts/flicker.mjs <url> <t> 7 --orbit=2`: the camera steps 2° per frame at a fixed `t` | `mad2` (second difference: flips from frame to frame, unlike parallax, which slides) no higher than the baseline or than the scene with the feature off; `mad2` above `mad1` means aliasing, pixel snapping or unsettled temporal smoothing (raise `--warm`). For scale: at 1.5° steps a visibly shimmering wire read 22, stable studies 2–10 (method and numbers adapted from glsl-studies, Gökay Aydoğan, MIT, `fibres/README.md`, `fur/FUR_REPORT.md`) |
 | Text in the page's languages with missing glyphs (Vietnamese letters with two diacritics, such as o with circumflex and grave, in a font without them: the browser composed the marks from a fallback and they split off) | render on the target OS fonts, or list the font stack per language; split text by grapheme (`Intl.Segmenter`) after NFC | fonts with full coverage first in every stack used for that language; no glyph-by-glyph drawing of code points |
 
 *Why:* each of these looked fine on every frame the loop captured; each took one cheap check to catch once named. Add the

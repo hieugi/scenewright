@@ -5,7 +5,7 @@ license: MIT
 compatibility: Built and tested with Claude Code (Claude models); follows the Agent Skills format, so other clients can load it, untested there. Three.js / WebGL2 / WebGPU in a modern browser; templates tested with Node 20+.
 metadata:
   suite: "scenewright"
-  version: "0.41.3"
+  version: "0.42.0"
 ---
 
 # scenewright-lighting: light for web scenes
@@ -202,5 +202,7 @@ lines. The helpers went through a human-graded A/B round (the three clay cases i
 - papertrails and papercraft (© 2026 Shikhar, MIT): the wrap/leak/back-light terms, tilt-shift CoC and inverse tone in
   `templates/stylized-look.js` and `shadows-outdoor.md` §13 follow them; credited in place, licence text in
   `THIRD_PARTY_NOTICES.md`.
+- glsl-studies (© 2026 Gökay Aydoğan, MIT): the strict grayscale clay check in `verify.md` §2 follows its QA contract;
+  credited in place, licence text in `THIRD_PARTY_NOTICES.md`.
 - Code in `templates/` was written new for this project and may be used freely. Common techniques cite their sources
   (Lagarde & de Rousiers 2014, Hillaire 2020, Kasten & Young 1989, Reinhard 2002).

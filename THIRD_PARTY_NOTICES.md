@@ -43,7 +43,8 @@ which applies to both):
   `references/secondary.md`) and `scenewright-gameplay` references. Marked "papertrails" where used.
   Demos: copies of these templates and adapted code in `demos/09-paper-diorama/js/` (`lib/`, `actors.js`, `life.js`,
   `look.js`, `waterlife.js`, `world.js`), template
-  copies in `demos/13-sunset-pass/js/lib/`.
+  copies in `demos/13-sunset-pass/js/lib/`; ideas re-implemented in `demos/14-lantern-hill/js/audio-governor.js`,
+  `demos/14-lantern-hill/js/camera.js` and `demos/15-creekside-forge/js/audio/sfx-governor.js`.
 - **papercraft**, https://github.com/xikhar/papercraft: the structure of the critique loop and prompt templates
   (`scenewright-director` `references/critic-prompts.md`, `verify.md` §2–3, `verify-gates.md` §8–10), metric definitions in
   `scenewright-director` `scripts/lib/measure-core.mjs`, the blind sheet layout of `scripts/ab-sheet.mjs`, `references/formats.md`,
@@ -57,6 +58,55 @@ which applies to both):
 MIT License
 
 Copyright (c) 2026 Shikhar
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+---
+
+Parts of the `scenewright` skills (v0.42.0 and later) are derived from **glsl-studies** by Gökay Aydoğan,
+https://github.com/gokayfem/glsl-studies, used under the MIT License (licence text below). Code is rewritten for
+scenewright; designs, rules and numbers are adapted. Snippets that glsl-studies itself takes from other authors are
+not used. Marked "glsl-studies" where used:
+
+- `scenewright-procedural`: `templates/wind-field.js` (from `common/wind.glsl`, `common/WIND.md`); `references/raymarch-sdf.md`
+  §10–13 (from `prompt.md` and `sculpt/lib/01_terrace.glsl`); `vegetation.md` §9, `animation-video.md` §9, `gaps.md`
+  §2 and §4; recipes `rain-rings-stateless`, `vfx-timeline-loop`, `caustic-photon-splat`, `heat-haze-distortion`,
+  `kelvin-wake` (from `liquids/`, `vfx_animated/`, `vfx_palette/`, `interfaces/examples/`, `thermal/`, `terrain/`).
+- `scenewright-materials`: `hierCracks()` in `templates/matcore.js` (from `sculpt/lib/04_mudcrack.glsl`);
+  `noise-patterns.md` §2 and §5, `closeup.md` §8 and §12, `weathering.md` §3, `layered.md`, `families-hard.md`; recipes
+  `hierarchical-cracks`, `drying-ring-stains`, `metallic-flake-paint`, `hammered-metal`, `crackle-under-glaze`,
+  `damascus-steel`, `opal-play-of-colour` (from `sculpt/`, `materials/`, `wear/`, `print/`, `metals/`, `ceramics/`,
+  `minerals/`).
+- `scenewright-director`: `scripts/glsl-check.mjs` (from `common/checks/README.md`), the orbit and grayscale measures in
+  `scripts/flicker.mjs` and `scripts/lib/measure-core.mjs` (from `fur/FUR_REPORT.md`, `fibres/README.md`, `AGENTS.md`),
+  `references/verify.md` §5 and `verify-gates.md` §8 and §12 (from `prompt.md` §4).
+- `scenewright-lighting`: `references/verify.md` §2 (strict grayscale clay, from `AGENTS.md` §2–3).
+- Demos: template copies `demos/14-lantern-hill/js/wind-field.js`, `demos/15-creekside-forge/js/lib/wind-field.js` and
+  `demos/15-creekside-forge/js/lib/matcore.js` (`hierCracks()`); code following the recipes above in
+  `demos/14-lantern-hill/js/plants.js` and `demos/15-creekside-forge/js/` (`water/common.js`, `world/boulder-shader.js`,
+  `world/ground-layers.js`).
+
+```
+MIT License
+
+Copyright (c) 2026 Gökay Aydoğan
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

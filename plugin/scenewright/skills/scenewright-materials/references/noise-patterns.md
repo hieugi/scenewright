@@ -45,6 +45,16 @@ Variants: **stretched** coordinates (× `(20, 11)`) for paint flakes along one d
 regular honeycomb or scales, **high jitter** (0.9-1) for natural cells; **threshold on `id`** to switch only some cells on
 (sparse pits: `step(0.62, id)`).
 
+**Border distance for even lines:** `F2 − F1` is not a distance; crack and joint widths swell at cell corners. For lines
+of even width use the distance to the bisector of the nearest site and each neighbour (`matcore.js` `voronoiEdge`).
+
+**Several generations (cracks, plates, crazing):** real crack networks form in order, and a younger crack stops on an
+older one (T-junctions), which one Voronoi (only 120° Y-junctions) cannot show. Make generation n+1 finer, **reseed it
+per generation-n cell**, and clamp its border distance by the older one, `e(n+1) = min(e(n+1), e(n))`, so the reseed
+jump falls inside the older, wider crack; each generation narrower and shallower (× 0.55). Scheme from glsl-studies
+(Gökay Aydoğan, MIT, https://github.com/gokayfem/glsl-studies) `sculpt/lib/04_mudcrack.glsl`; CPU bake:
+`matcore.js` `hierCracks`; recipe `recipes/hierarchical-cracks.md`.
+
 ## 3. Masks
 
 - **Scratches:** a cell grid, each cell a short segment at `base ± spread`, small width, on/off by hash. Two direction
@@ -84,6 +94,14 @@ thick **slubs**; height from whichever thread is on top.
 
 **Meat or pineapple fibres:** fbm stretched hard along one axis (`(u·40, v·2)`), anisotropic normals.
 
+**Bands between two boundaries (agate, onyx, growth rings in a shell or a cut geode):** bands that grow inward from a
+rind toward a cavity follow **both** outlines, so neither distance alone works (distance to the rind ignores the
+cavity, and the other way round). With signed distances `outer` (< 0 inside the rind) and `inner` (> 0 outside the
+cavity), `t = inner / max(inner − outer, ε)` runs 0 at the cavity to 1 at the rind and morphs between the two shapes;
+stripe it (`fract(t · n)` with uneven widths, filtered by §8). Points the bands wrap around (nubs on the wall) join the
+outer boundary with a `min` of their distances. From glsl-studies (Gökay Aydoğan, MIT,
+https://github.com/gokayfem/glsl-studies) `minerals/lib/01_agate_slice_with_bands_growing_inward_from_a_cavity.glsl`.
+
 ## 6. Sample recipes from abyssal-garden
 
 (MIT, original author Noniv; paraphrased, verbatim code keeps the copyright notice.)
@@ -114,5 +132,6 @@ topographic maps, wire grids on terrain and stripe patterns. A periodic pattern 
 ## 9. Recipes for specific patterns
 
 Satin and twill weaves (floats, the 5-harness binding rule): `recipes/satin-weave.md`. Sawn plank grain from rings cut
-by a plane: `recipes/sawn-plank-wood.md`. Index: `recipes/README.md`.
+by a plane: `recipes/sawn-plank-wood.md`. Crack networks in generations: `recipes/hierarchical-cracks.md`. Index:
+`recipes/README.md`.
 

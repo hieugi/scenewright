@@ -43,7 +43,7 @@ Abyssal grid: 512 × 80 × 512 voxels at 0.75 m, one `@workgroup_size(4,4,4)` di
    - `rk*2.2*(abs(fract(p.y*0.21 + w.y*2.2) - 0.5) - 0.25)` **horizontal sediment banding**, what makes rock look geological
 6. Clamp at the water surface: `min(d, surfaceY - p.y)`. Set `d = -1` on the grid border so the mesh closes.
 
-`smax(a, b, k) = max(a, b) + h*h*k*0.25`, `h = max(k - |a - b|, 0)/k`; `smin(a, b, k) = -smax(-a, -b, k)`.
+`smax(a, b, k) = max(a, b) + h*h*k*0.25`, `h = max(k - |a - b|, 0)/k`; `smin(a, b, k) = -smax(-a, -b, k)` (Inigo Quilez's polynomial smooth minimum).
 
 **Remove floating bits:** noise makes small rock specks in mid-water that Surface Nets turns into little boxes. Mark every rock
 voxel in the contiguous run from the bottom of its column as "grounded", flood-fill to the 6 neighbours until stable, flip
@@ -148,6 +148,7 @@ Source: abyssal-garden, W_LEAF.
 - Width profile `pow(sin(π*pow(v, a)), b)`, `(a, b)` per leaf type.
 - Edge ruffle only near the camera (`nearK`).
 - Current sway: amplitude grows with `pow(h, 1.25)` (h = height from root), two frequencies, phase by position.
+- Gusts with lag, overshoot and recoil, still stateless: `vegetation.md` §9, `templates/wind-field.js`.
 - **Far anti-flicker:** width × `farK`, fading to 0 over `FAR*0.8..FAR`.
 - LOD via **override constant** `ROWS` = 9, 5 or 3 on the same shader, plus a sparse buffer (1/2 leaves, width × 1.5) for far.
 

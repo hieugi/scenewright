@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lantern Hill</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; height: 100%; background: #f6f0e2; overflow: hidden; touch-action: none; }
+  #app { position: fixed; inset: 0; }
+  #app canvas { display: block; width: 100%; height: 100%; }
+  #hud { position: fixed; left: 8px; top: 8px; z-index: 5; pointer-events: none; white-space: pre; font: 11px/1.35 ui-monospace, Menlo, Consolas, monospace;
+         color: #3a3550; background: rgba(246, 240, 226, 0.78); padding: 6px 8px; border-radius: 6px; }
+  #start { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 14px;
+           background: radial-gradient(ellipse at center, rgba(246, 240, 226, 0.55), rgba(246, 240, 226, 0.92)); transition: opacity 0.6s ease;
+           font-family: "Segoe UI", "Noto Sans", "Helvetica Neue", Arial, sans-serif; color: #3a3550; text-align: center; padding: 16px; }
+  #start.gone { opacity: 0; pointer-events: none; }
+  #start h1 { margin: 0; font-weight: 600; font-size: clamp(30px, 6vw, 56px); letter-spacing: 0.02em; color: #3a3550; }
+  #start p { margin: 0; max-width: 34em; font-size: clamp(14px, 2.2vw, 17px); line-height: 1.5; }
+  #startBtn { margin-top: 6px; font: inherit; font-size: 18px; padding: 12px 30px; min-height: 44px; border-radius: 999px; border: 2px solid #3a3550;
+              background: #fbe3b0; color: #3a3550; cursor: pointer; }
+  #startBtn:hover, #startBtn:focus-visible { background: #f6cf5c; outline: none; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="app"></div>
+<div id="hud"></div>
+<div id="start">
+  <h1>Lantern Hill</h1>
+  <p>Dusk is falling on the hill village. Help the little cat light every paper lantern along the path, and pick up the fish on the way.</p>
+  <button id="startBtn" type="button">Start</button>
+</div>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>

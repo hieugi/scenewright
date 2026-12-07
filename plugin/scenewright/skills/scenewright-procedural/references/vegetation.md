@@ -14,6 +14,7 @@ Contents (section numbers are stable; moved sections keep their numbers: §8 in 
 5. Layered motion
 6. Life: sound sells presence, moments must happen in frame
 7. Close-up leaves: herbs, garnish, loose leaves
+9. Gust response: lag, recoil, travelling fronts (`templates/wind-field.js`)
 
 ## 1. Observe the real thing before building
 
@@ -92,7 +93,7 @@ A stiff flower bobbing on its stem looks "plastic". Motion needs several layers,
 
 | Layer | Frequency | Amplitude | Notes |
 |---|---|---|---|
-| Whole clump or plant, gusts | low (0.2–0.6 Hz) | large | One shared wind field travelling across the field (`geometry.md` §5) |
+| Whole clump or plant, gusts | low (0.2–0.6 Hz) | large | One shared wind field travelling across the field (`geometry.md` §5; gusts with lag and recoil §9) |
 | Branch | medium | medium | Phase lag behind the stem |
 | Flower head nodding | medium–high | small | Phase lag behind the branch (overlap, follow-through) |
 | **Each petal trembling** | high (3–8 Hz) | very small | Own phase per petal by seed. The skill version did this and was praised |
@@ -150,3 +151,37 @@ A close-up leaf is **structured geometry**, not a flat card with a material:
 - **Surface** per `scenewright-materials` `families-organic.md` §3–4: waxy top, paler rougher underside, translucent when backlit.
 - **Check:** close-ups at 3 zoom levels plus one low angle level with the support (exposes flatness); ask the critic "real or
   plastic leaf? What's missing: outline, veins, puffing, curl, how it lies?"
+
+## 9. Gust response: lag, recoil, travelling fronts
+
+Adapted from glsl-studies (Gökay Aydoğan, MIT, https://github.com/gokayfem/glsl-studies), `common/wind.glsl` and
+`common/WIND.md`; code in `templates/wind-field.js` (GLSL chunk + tested JS mirror).
+
+*Why:* summed sines (§5, `animation-video.md` §2) sway forever at the same strength. Real wind comes in **gusts**: the
+plant leans after the gust arrives, overshoots, then **swings back past upright** when it drops, and a gust visibly
+rolls across a field. Without lag and recoil a gust reads as the whole field being pushed by a hand.
+- **Response without state:** the gust load over one period is a smooth pulse, `((1 − cos φ)/2)⁴`, which is exactly
+  five cosine harmonics. A damped spring's settled response to each harmonic is a closed formula (gain and phase lag
+  per harmonic), so their sum is the spring's motion: lag, overshoot and recoil from `t` alone. Frames render in any
+  order, scrub and loop (`animation-video.md` §1). Natural frequency (default 3.35 × the gust rate) and damping (0.24)
+  set the character: a ratio of 10 or more = stiff trunk that follows the load; 2–4 = flexible stems that overshoot
+  and ring.
+- **Travelling fronts:** sample the gust at each instance's **rest anchor in world space** with phase
+  `t/period − dot(anchor, windDir)/frontSpacing`; the front moves at spacing / period (12 m every 5 s = 2.4 m/s).
+  Every vertex of one plant uses that one sample, so a plant never shears against itself.
+- **Per-ID traits:** a persistent integer ID hashes to bend gain (±18 %), roll gain, flutter phase and a small delay.
+  Keep IDs stable across culling, sorting and LOD (an instance attribute, not the draw index), or plants jump.
+- **Deform:** bend along a cantilever profile `u²(3 − u)/2` (root slope zero, tip leans) plus a twist growing to the
+  tip; normals by the inverse-transpose Jacobian (`windDeformNormal`), so lighting follows the bend without recomputing.
+  For SDF plants, evaluate the field at `windRestPoint(p)` and multiply each march step by `windMarchScale`.
+- **Particles and dust** use the same field: `windVelocity` (mean flow + travelling gust + two eddy scales, mean kept)
+  and `windAdvect` (midpoint step; negative `dt` traces a density grid back).
+- Layer it under §5: gust drives clump and branch bend; petals keep their own fast tremble, scaled by the gust load.
+
+**Cost:** the gust is about 15 trig calls per vertex (or once per instance: on the CPU for a few hundred plants,
+or in a small pass into an instance attribute); deform + normal add about 6 more; nothing per fragment.
+**Pitfalls:** the bend is a shear, so long blades stretch past ~30 % tip displacement (use the arc bend of
+`geometry.md` §5 for those); a front spacing smaller than the plant spacing reads as noise; normals must be computed
+from the rest position and rest normal, before the instance and model matrices.
+**Verify:** frames 0.25 s apart (`frames.mjs`): a visible lean wave crosses
+the field, plants swing past upright after it, frame `t` and `t + 3·period` are identical.

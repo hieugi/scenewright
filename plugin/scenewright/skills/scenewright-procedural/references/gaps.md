@@ -59,6 +59,19 @@ Based Sky, Atmosphere and Cloud Rendering in Frostbite" (2016).
   sky-flight demo (`raymarch.md` §5).
 - 6 steps toward the sun; ambient from sky color, rising with height in the cloud.
 
+**Integrator details** (ideas seen in glsl-studies, Gökay Aydoğan, MIT, `volumes/lib/00_common.glsl`,
+`volumes/examples/components.glsl`, `render.glsl`; the step weight is Hillaire's, Frostbite 2015):
+- Weight light gathered in a step by the transmittance integral over the step, `(1 − e^{−σΔ})/σ`, not by `Δ`: the
+  result stops depending on the step count. Below `x = σΔ ≈ 0.002` use the series `Δ(1 − x/2 + x²/6)`; the exact form
+  is 0/0 in clear air and flickers.
+- **RGB extinction** (`vec3 σ`): smoke and dust redden what is behind them; one scalar cannot.
+- **Emission as its own term,** radiance per unit length (`L += T · weight · emission`), not tied to density: fire,
+  lava glow, neon in fog stay visible where the medium is thin.
+- **Debug views** behind a URL flag: transmittance only, direct scattering only, emission only. They split "too dark"
+  into wrong density or wrong light in one look.
+- **Sky fill:** ambient × (0.2 + 0.8·T_up), `T_up` from 2–3 coarse steps toward the zenith (the source uses 6), or from
+  the height inside the cloud layer: dense cores darken, tops stay bright.
+
 **Performance:** 64–128 jittered primary steps (`ign`); ¼ resolution with temporal reprojection (1/16 of pixels per
 frame); early exit at transmittance < 0.01.
 
@@ -120,6 +133,21 @@ Build this first and judge it with the critic before going volumetric.
 - **Earth curvature** for the horizon: `y -= d²/(2R)`. At high altitude you can exaggerate with a smaller R.
 - Distant trees: do not draw individual trees; use color, a lumpy normal and shader shadows. Instance trees only when the
   camera is low.
+
+**Landforms noise does not give** (adapted from glsl-studies, Gökay Aydoğan, MIT, https://github.com/gokayfem/glsl-studies,
+`terrain/lib/02_dune_sea.glsl` `dune()` and `terrain/lib/04_clay_badlands.glsl` `network()`, `height()`):
+- **Dunes are asymmetric.** Along the wind, phase `s = fract(…)`: a long convex windward slope `(s/0.76)^1.38`, a short
+  lee face `L²(1.85 − 0.85L)` with `L = (1 − s)/0.24`, a narrow blend at the crest so it stays sharp and splits light
+  from shadow. Warp the phase slowly; sum two or three scales (dunes, mega-dunes). The lee's steepest slope is about
+  `6·H/λ`; keep it under the angle of repose (tan 33° ≈ 0.65, so `H ≤ 0.11λ`) or the slip face is steeper than sand
+  stands. Ripples across the wind on the windward side only, faded by pixel footprint; the slip face stays smooth.
+  *Why:* symmetric sine dunes read as hills or waves.
+- **Badlands from a drainage network:** height from the distance `d` to the nearest channel, not from noise. Channels:
+  a warped trunk line plus side branches meeting it at an angle (chevrons `v = y − 0.62|x|` in trunk coordinates,
+  repeated along the trunk, offset per branch by hash). Then `h = H·(1 − e^{−d/H})` + a slope along the trunk + fine
+  ridged noise near channels. Valleys come out concave and every ridge sits between two channels: the dendritic look of
+  erosion for one distance function. It is not a flow simulation; only the trunk's slope guarantees downhill.
+  *Why:* fbm ridges and valleys lead nowhere; eroded land is read by its drainage.
 
 **So the ground does not look like a flat photo** (if baked for speed, see also `raymarch.md` §8). In the sky-flight
 example the version called "a picture laid out flat" had only color, pattern and soft hill shading; the praised one had:

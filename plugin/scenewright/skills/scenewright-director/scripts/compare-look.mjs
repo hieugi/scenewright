@@ -1,10 +1,14 @@
 // Compare the look of two versions of one scene at the same time t (frame-exact rendering).
 // Usage: node compare-look.mjs <base.html | http URL> <new.html | http URL> <out_dir> [t1 t2 ...] [--size=640x360] [--warm=3]
 // Needs ?manual=1 + window.__renderAt(t[, warm]); without it, falls back to ?t=<t> in real time and shoots at 6 s.
-// Writes: side-<t>.png (left = base, right = new), look.json (mean luma, contrast = luma std dev, ratio to base).
+// Writes: side-<t>.png (left = base, right = new), base-<t>.png and new-<t>.png, look.json (mean luma, contrast = luma
+// std dev, ratio to base; pixel parity: maxDiff, PSNR dB, % pixels differing by more than 3 levels, MAD).
+// A speed-only change should read maxDiff 0, or pctGt3 <= 0.004 % and PSNR >= 65 dB (references/verify.md §5).
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { decodePNG } from './lib/png.mjs';
+import { imageDiff } from './lib/measure-core.mjs';
 const require = createRequire(process.env.TB_PLAYWRIGHT_DIR || import.meta.url);
 const { chromium } = require('playwright-core');
 const args = process.argv.slice(2), opt = (k, d) => (args.find(a => a.startsWith(`--${k}=`)) || `--${k}=${d}`).split('=')[1];
@@ -37,12 +41,16 @@ const side = async (a, bb, f) => { const p = await b.newPage({ viewport: { width
 const rows = [];
 for (const t of times) {
   const ga = await grab(A, t), gb = await grab(B, t), [sa, sb] = await stats([ga.png, gb.png]);
-  await side(ga.png, gb.png, path.join(out, `side-${String(t).padStart(3, '0')}.png`));
+  const tag = String(t).padStart(3, '0'), { maxDiff, psnr, pctGt: pctGt3, mad } = imageDiff(decodePNG(ga.png), decodePNG(gb.png), { thr: 3 });
+  await side(ga.png, gb.png, path.join(out, `side-${tag}.png`));
+  writeFileSync(path.join(out, `base-${tag}.png`), ga.png); writeFileSync(path.join(out, `new-${tag}.png`), gb.png);
   rows.push({ t, mode: [ga.mode, gb.mode], errors: [...ga.errs, ...gb.errs], orig: sa, new: sb,
-    dMean: +(sb.mean - sa.mean).toFixed(3), contrastRatio: +(sb.contrast / Math.max(sa.contrast, 1e-3)).toFixed(3) });
+    dMean: +(sb.mean - sa.mean).toFixed(3), contrastRatio: +(sb.contrast / Math.max(sa.contrast, 1e-3)).toFixed(3),
+    parity: { maxDiff, psnr, pctGt3, mad } });
   console.log(JSON.stringify(rows.at(-1)));
 }
 const avg = k => +(rows.reduce((s, r) => s + r[k], 0) / rows.length).toFixed(3);
-const summary = { times, avgDMean: avg('dMean'), avgContrastRatio: avg('contrastRatio'), minContrastRatio: Math.min(...rows.map(r => r.contrastRatio)), maxAbsDMean: Math.max(...rows.map(r => Math.abs(r.dMean))) };
+const summary = { times, avgDMean: avg('dMean'), avgContrastRatio: avg('contrastRatio'), minContrastRatio: Math.min(...rows.map(r => r.contrastRatio)), maxAbsDMean: Math.max(...rows.map(r => Math.abs(r.dMean))),
+  maxDiff: Math.max(...rows.map(r => r.parity.maxDiff)), minPsnr: Math.min(...rows.map(r => r.parity.psnr)), maxPctGt3: Math.max(...rows.map(r => r.parity.pctGt3)) };
 writeFileSync(path.join(out, 'look.json'), JSON.stringify({ summary, rows }, null, 2)); console.log('SUMMARY', JSON.stringify(summary));
 await b.close();

@@ -5,7 +5,7 @@ license: MIT
 compatibility: Built and tested with Claude Code (Claude models); follows the Agent Skills format, so other clients can load it, untested there. Three.js / WebGL2 in a modern browser; the lookdev room is served over HTTP; templates tested with Node 20+.
 metadata:
   suite: "scenewright"
-  version: "0.41.3"
+  version: "0.42.0"
 ---
 
 # scenewright-materials: how surfaces look
@@ -186,14 +186,16 @@ real-object strength hold in every profile.
 | `references/closeup.md` | Anything the camera gets close to; periodic patterns without moire (analytic box filter); rooms behind windows (interior mapping) |
 | `references/observe-reference.md` | Asking for and reading reference photos; baked-in lighting on models |
 | `references/lookdev.md` | Running the lookdev room, check rounds, critic questions |
-| `references/recipes/README.md` | One specific surface (sawn plank wood, satin weave, stylized liquid-metal bands, cheap dispersion glass, brushed metal on a fake sphere, moss on limbs, texel-art layers for pixel-rendered worlds): read the index, open only the matching recipe |
+| `references/recipes/README.md` | One specific surface (sawn plank wood, satin weave, liquid-metal bands, dispersion glass, brushed metal on a fake sphere, moss on limbs, texel-art layers, crack networks, water rings, flake car paint, hammered metal, crackle glaze, Damascus steel, opal): read the index, open only the matching recipe |
 
 ## Licensing
 
 - abyssal-garden (MIT, original author Noniv): techniques paraphrased and credited; verbatim code keeps the MIT notice.
 - papertrails and papercraft (© 2026 Shikhar, MIT): `templates/paper.js` and `families-paper.md` adapt their paper
   fibre and paper-look numbers; credited in place, licence text in `THIRD_PARTY_NOTICES.md`.
-- `templates/` code is new and free to use; literature formulas (fast translucency, specular AA, Toksvig) are
+- glsl-studies (© 2026 Gökay Aydoğan, MIT): `hierCracks()` in `templates/matcore.js` and the recipes and sections
+  marked "glsl-studies" adapt its designs and numbers; credited in place, licence text in `THIRD_PARTY_NOTICES.md`.
+- Other `templates/` code is new and free to use; literature formulas (fast translucency, specular AA, Toksvig) are
   re-implemented and credited by name.
 - Physical values: the Physically Based database (CC0) and the papers in `physical-values.md`; numbers only.
 - Copied noise must be MIT or Apache-2.0 (`noise-patterns.md` §1); not lygia.

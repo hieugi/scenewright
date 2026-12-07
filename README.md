@@ -44,6 +44,10 @@ run in the browser; a laptop with an integrated GPU is the target.
 <td><a href="https://hieugi.github.io/scenewright/12-ink-wash-temple/"><img src="demos/12-ink-wash-temple/screenshot.jpg" alt="A temple and bamboo painted in ink wash"></a><br><b>12 · Ink wash temple</b><br>Walk through a painting. <a href="demos/12-ink-wash-temple/">notes</a></td>
 <td><a href="https://hieugi.github.io/scenewright/13-sunset-pass/"><img src="demos/13-sunset-pass/screenshot.jpg" alt="A pixel-art mountain road at golden hour"></a><br><b>13 · Sunset Pass</b><br>A two-level pixel-diorama action game. <a href="demos/13-sunset-pass/">notes</a></td>
 </tr>
+<tr>
+<td><a href="https://hieugi.github.io/scenewright/14-lantern-hill/"><img src="demos/14-lantern-hill/screenshot.jpg" alt="A hill village at night with paper lanterns lit"></a><br><b>14 · Lantern Hill</b><br>A cat lights lanterns in a cut-out cartoon village. <a href="demos/14-lantern-hill/">notes</a></td>
+<td><a href="https://hieugi.github.io/scenewright/15-creekside-forge/"><img src="demos/15-creekside-forge/screenshot.jpg" alt="A blacksmith's shed by a creek at dusk in the rain, the forge glowing"></a><br><b>15 · Creekside Forge</b><br>A physically lit forge to inspect up close. <a href="demos/15-creekside-forge/">notes</a></td>
+</tr>
 </table>
 
 [Demo 10, a painted cottage](demos/10-painted-house/), has no picture or live page: its model imitates a reference
@@ -143,7 +147,8 @@ node --test "tests/*.test.mjs"
 ## Credits
 
 Parts of the skills are derived from [abyssal-garden](https://github.com/Noniv/abyssal-garden) by Maksymilian Dendura
-(Noniv) and from [papercraft](https://github.com/xikhar/papercraft) and [papertrails](https://github.com/xikhar/papertrails) by Shikhar, MIT License. Full notices:
+(Noniv) and from [papercraft](https://github.com/xikhar/papercraft) and [papertrails](https://github.com/xikhar/papertrails) by Shikhar, and from
+[glsl-studies](https://github.com/gokayfem/glsl-studies) by Gökay Aydoğan, MIT License. Full notices:
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## License

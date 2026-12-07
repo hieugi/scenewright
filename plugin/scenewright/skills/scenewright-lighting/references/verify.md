@@ -44,6 +44,16 @@ catches on the first pass.
 Hand-written scenes (WebGL2 / WebGPU, raymarched): add `uniform float uClay`; when on, `albedo = vec3(0.45)`, roughness
 0.7, lights, shadows, AO and fog unchanged.
 
+**Strict grey, `?diag=gray`:** clay keeps coloured light, which is right for judging the light but hides form behind
+hue. The strict view also sets every light, the sky and fog to their luminance (`dot(c, vec3(0.2126, 0.7152, 0.0722))`)
+and **mutes large emissive and additive effects** (fire, plasma, bloom) to a dim grey, so silhouette, self-shadowing and
+contact read on their own. Output must be exactly `R == G == B`; in this view only, write a magenta marker where the
+colour is not finite (`!(abs(c.r) < 1e30)`, which also catches NaN), so one number catches both faults: `measure.mjs
+frame.png --json -` must report **`nonGrayPx` 0** (pixels whose channels differ by more than 2 levels; `grayMax` is the
+largest spread). A non-zero count is a light, material or post pass that kept colour, or a NaN. Prove the check once by
+leaving one coloured light in: the count must rise. Adapted from glsl-studies (Gökay Aydoğan, MIT,
+https://github.com/gokayfem/glsl-studies), `AGENTS.md` §2–3 (neutral grayscale mode, checked as strict `R == G == B`).
+
 ## 3. Fixed capture angles
 
 Clay renders and every evaluation image use the **evaluation** exposure (incident, Neutral, no grading;
@@ -60,7 +70,9 @@ Preset them via `?view=` or `window.__setView` so every round shoots the same an
 6. **Switching presets while running, on a real GPU:** software rendering (SwiftShader) doesn't reveal NaN from undefined
    math (`pow` of a negative base, reversed `smoothstep` edges). In the outdoor clay test, opening directly with
    `?mode=` was fine but switching modes while running on an integrated-GPU laptop went black. Ask the user to try it,
-   or have a NaN filter (`tonemapping-post.md` §9).
+   or have a NaN filter (`tonemapping-post.md` §9). Before that, count: `?diag=gray` in every mode and at each knob's
+   extremes must read `nonGrayPx` 0 (§2), and ray-marched solids report their counters (`scenewright-procedural`
+   `references/raymarch-sdf.md` §10).
 
 Shoot colour and clay at the same angles: `shot.sh <url> <out> <seconds> --query=clay=1&check=1` (director `scripts/`).
 Pages using module imports are captured over HTTP (`http://127.0.0.1:<port>/...`). `check.json` is written next to the

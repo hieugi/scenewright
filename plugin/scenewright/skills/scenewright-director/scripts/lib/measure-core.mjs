@@ -284,6 +284,8 @@ export function measure(img0, { work = 540, k = 8 } = {}) {
   m.localContrast = lc.length ? +(lc.reduce((a, b) => a + b, 0) / lc.length).toFixed(3) : null;
   const bare = blocks(32, (bx, by, bs) => { let e = 0; for (let y = by; y < by + bs; y++) for (let x = bx; x < bx + bs; x++) if (g[y * W + x] > 0.15) e++; return e / bs / bs < 0.01; });
   m.barePct = bare.length ? +((bare.filter(Boolean).length / bare.length) * 100).toFixed(1) : null;
+  // neutrality at full size (not in ROWS, so never gated or calibrated): a strict-grey diagnostic frame must read 0
+  const gs = grayStats(img0); m.nonGrayPx = gs.nonGrayPx; m.grayMax = gs.grayMax;
   return { metrics: m, extra: { workSize: [W, H], blurBands: ln.blurBands, focusRows: ln.focusRows, palette: palette(img, k) } };
 }
 
@@ -331,4 +333,57 @@ export function calibrate(metricList, profile = 'day', note = '') {
     out[name] = { min: +(lo - margin).toFixed(4), max: +(hi + margin).toFixed(4) };
   }
   return out;
+}
+
+// ---------- parity, neutrality, motion stability ---------------------------------------------------------------------
+/**
+ * Pixel parity of two frames of the same size (RGB, 0-255): `maxDiff` (largest channel difference), `psnr` in dB
+ * (99.99 when identical), `pctGt` (% of pixels whose largest channel difference is above `thr`), `mad` (mean absolute
+ * channel difference). A speed-only change should read maxDiff 0, or rounding only (pctGt <= 0.004 %, PSNR >= 65 dB).
+ * Thresholds adapted from glsl-studies (Gökay Aydoğan, MIT, https://github.com/gokayfem/glsl-studies), prompt.md §4.
+ */
+export function imageDiff(a, b, { thr = 3 } = {}) {
+  if (a.width !== b.width || a.height !== b.height) throw new Error(`size differs: ${a.width}x${a.height} vs ${b.width}x${b.height}`);
+  const n = a.width * a.height; let maxDiff = 0, se = 0, sa = 0, gt = 0;
+  for (let i = 0; i < n; i++) {
+    let px = 0;
+    for (let c = 0; c < 3; c++) { const d = Math.abs(a.data[3 * i + c] - b.data[3 * i + c]); se += d * d; sa += d; if (d > px) px = d; }
+    if (px > maxDiff) maxDiff = px; if (px > thr) gt++;
+  }
+  const mse = se / (3 * n), psnr = mse === 0 ? 99.99 : Math.min(99.99, 10 * Math.log10((255 * 255) / mse));
+  return { maxDiff, psnr: +psnr.toFixed(2), pctGt: +((gt / n) * 100).toFixed(4), mad: +(sa / (3 * n)).toFixed(3), thr };
+}
+
+/**
+ * Neutrality of a frame: `grayMax` = largest channel spread max(R,G,B) - min(R,G,B) over all pixels, `nonGrayPx` =
+ * pixels whose spread is above `tol` (2 levels allows 8-bit dithering). A strict-grey clay frame must read nonGrayPx 0;
+ * a non-finite marker colour (magenta) counts too, so one number catches both a colour leak and NaN.
+ */
+export function grayStats(img, { tol = 2 } = {}) {
+  const n = img.width * img.height; let grayMax = 0, nonGrayPx = 0;
+  for (let i = 0; i < n; i++) {
+    const r = img.data[3 * i], g = img.data[3 * i + 1], b = img.data[3 * i + 2], s = Math.max(r, g, b) - Math.min(r, g, b);
+    if (s > grayMax) grayMax = s; if (s > tol) nonGrayPx++;
+  }
+  return { grayMax, nonGrayPx, nonGrayPct: +((nonGrayPx / n) * 100).toFixed(4) };
+}
+
+/**
+ * Stability of frames taken while the camera steps by a small, equal angle (an orbit strip at fixed t). `mad1` = mean
+ * absolute first difference (real parallax plus shimmer, 0-255); `mad2` = mean absolute second difference
+ * |f[k-1] - 2 f[k] + f[k+1]|, which cancels motion that is smooth across the strip and keeps what flips from frame to
+ * frame (thin features that alias, speckle); `pctD2` = % of pixels with a second difference above `thr`.
+ * Method adapted from glsl-studies (Gökay Aydoğan, MIT, https://github.com/gokayfem/glsl-studies): fur/FUR_REPORT.md
+ * (2-degree camera-nudge MAD) and fibres/README.md (orbit strip, mean second temporal difference).
+ */
+export function orbitStability(frames, { thr = 24 } = {}) {
+  if (frames.length < 2) throw new Error('need at least 2 frames');
+  const { width: W, height: H } = frames[0], n = W * H, lum = frames.map((f) => {
+    if (f.width !== W || f.height !== H) throw new Error('frames differ in size');
+    const l = new Float32Array(n); for (let i = 0; i < n; i++) l[i] = 0.2126 * f.data[3 * i] + 0.7152 * f.data[3 * i + 1] + 0.0722 * f.data[3 * i + 2]; return l;
+  });
+  let s1 = 0, c1 = 0, s2 = 0, c2 = 0, g2 = 0;
+  for (let k = 1; k < lum.length; k++) for (let i = 0; i < n; i++) { s1 += Math.abs(lum[k][i] - lum[k - 1][i]); c1++; }
+  for (let k = 1; k + 1 < lum.length; k++) for (let i = 0; i < n; i++) { const d = Math.abs(lum[k - 1][i] - 2 * lum[k][i] + lum[k + 1][i]); s2 += d; c2++; if (d > thr) g2++; }
+  return { frames: frames.length, mad1: +(s1 / c1).toFixed(3), mad2: c2 ? +(s2 / c2).toFixed(3) : null, pctD2: c2 ? +((g2 / c2) * 100).toFixed(3) : null, thr };
 }

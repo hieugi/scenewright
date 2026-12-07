@@ -4,6 +4,37 @@ What changed in each version of the `scenewright` skills, why, and which demo it
 plugin (`plugin/scenewright/.claude-plugin/plugin.json`). The review rounds of a demo are in its own `CHANGELOG.md`.
 "Laptop" means an integrated-GPU laptop. Skill files are cited as `file.md §N`.
 
+## v0.42.0
+
+Lessons from [glsl-studies](https://github.com/gokayfem/glsl-studies) by Gökay Aydoğan (MIT): a large set of
+code-only GLSL studies with a measured QA contract. Its shaders are full-screen raymarches, so the ideas are carried
+over to meshes, baked textures, particles and cheap post; code is rewritten, designs and numbers are credited in place
+and in `THIRD_PARTY_NOTICES.md`.
+
+### Added
+- **Checking raymarched shaders:** five march counters behind `?diag=march` that an optimised shader must reproduce;
+  rules for correct solid SDFs (normals, step size and bisection, soft shadows, NaN sources) and measured speed-ups with
+  their traps, in the new procedural `raymarch-sdf.md` §10–13.
+- `scripts/glsl-check.mjs`: known-answer GLSL checks, one test group per colour channel, with a negative control that
+  proves each channel can fail; also a compile-only gate.
+- Pixel parity for A/B (maxDiff, PSNR, share of changed pixels) in `compare-look.mjs`, a timing protocol in
+  `verify.md` §5, a camera-orbit stability measure in `flicker.mjs`, and a strict grayscale clay (`?diag=gray`, no
+  colour left, NaN pixels flagged) in lighting `verify.md` §2.
+- **Wind with gusts:** `templates/wind-field.js` (GLSL chunk and a tested JS mirror). Plants lag behind a gust, overshoot
+  and recoil without per-frame state, gust fronts travel across the field, normals stay exact, particles drift with the
+  same field (`vegetation.md` §9).
+- Procedural recipes: stateless rain rings on water, a timeline for looping effects, caustics by splatting light
+  packets, heat haze, a Kelvin ship wake. Seamless looping noise (`animation-video.md` §9), richer volume integration
+  and dunes and badlands (`gaps.md` §2, §4).
+- Materials recipes: hierarchical cracks (with `hierCracks()` in `matcore.js`), drying rings and water marks,
+  metallic flake car paint, hammered metal, crackle under a glaze, Damascus steel, opal. Thin lines below one pixel
+  that keep their energy (`closeup.md` §12), borders with a width in metres and rust spreading from its sources
+  (`weathering.md` §3), bands between two boundaries (`noise-patterns.md` §5).
+
+### Fixed
+- Credits by name for techniques the skills already used: interleaved gradient noise (Jorge Jimenez, 2014) and the
+  polynomial smooth minimum and tetrahedral SDF normals (Inigo Quilez).
+
 ## v0.41.3
 
 ### Changed

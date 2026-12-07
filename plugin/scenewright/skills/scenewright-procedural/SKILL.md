@@ -5,7 +5,7 @@ license: MIT
 compatibility: Built and tested with Claude Code (Claude models); follows the Agent Skills format, so other clients can load it, untested there. Output runs in a modern browser (Canvas 2D, WebGL2, WebGPU, Web Audio). Templates are plain ES modules, tested with Node 20+; ffmpeg optional for video.
 metadata:
   suite: "scenewright"
-  version: "0.41.3"
+  version: "0.42.0"
 ---
 
 # scenewright-procedural: content generated in code, minimal assets
@@ -198,7 +198,9 @@ image goes unnoticed; shimmer, sparkle or pulsing is seen at once.
 
 abyssal-garden is MIT: code taken from it keeps the copyright notice (repo `THIRD_PARTY_NOTICES.md`); techniques from the
 harbor FPS can be reused freely. `templates/wfc.js` is adapted from papertrails, and `follow-camera.js` follows papertrails' designs (MIT, notice in `THIRD_PARTY_NOTICES.md`);
-the rest of `templates/` is newly written. Ready-made models, images and
+`wind-field.js` follows glsl-studies' `common/wind.glsl` (Gökay Aydoğan, MIT, notice in `THIRD_PARTY_NOTICES.md`), as do
+the rules and recipes marked "glsl-studies" (`raymarch-sdf.md`, water, terrain, VFX loops); the rest of `templates/` is
+newly written. Ready-made models, images and
 audio are outside this skill; their sources, licences and attribution belong to `scenewright-models`.
 
 ## Reference map
@@ -218,6 +220,7 @@ audio are outside this skill; their sources, licences and attribution belong to 
 | `references/perf.md` | Mesh scenes: no allocation, culling, LOD, dynamic resolution, tiers, page loading, merging and instancing, one-file packaging |
 | `references/perf-scale.md` | Shader warm-up, WebGL2 per-pass timers and ablation, spreading work over frames, big streamed worlds, instance pools, silent costs (§9–14) |
 | `references/raymarch.md` | Ray-marched performance: cost model, HUD, optimization ladder, look-preserving tiers, anti-firefly, integrated-GPU budget, **A/B optimization** (§7), depth cues that must survive (§8) |
+| `references/raymarch-sdf.md` | Solid SDF shaders (§10–13): march diagnostic counters (`?diag=march`), tetrahedral normals, step and hit rules, soft shadows, NaN sources, volumes next to solids, measured speed patterns and their traps |
 | `references/case-studies.md` | The two source projects: numbers, structure, what to take and avoid |
 | `references/gaps.md` | What neither source teaches: atmosphere, volumetric and cheap clouds, far terrain, sea from above, sense of speed |
 | `references/cities-fields.md` | Cities, fields and roads from above or walkable: flat paint vs real volume (§5) |
@@ -231,6 +234,7 @@ audio are outside this skill; their sources, licences and attribution belong to 
 | `templates/procgen-core.js` | RNG, hash, noise, fbm, basic DSP, WAV export; runs in browser and Node |
 | `templates/wfc.js` | Chunked WFC for endless tile worlds (adapted from papertrails, MIT); tested in `tests/wfc.test.mjs` |
 | `templates/pool.js` | Instance pool logic (buckets, view wedge, shadow-caster prefix, LOD weight with hysteresis); tested |
+| `templates/wind-field.js` | Stateless gusts for plants and particles: lag and recoil in closed form, travelling fronts, bend + twist with exact normals, wind velocity (adapted from glsl-studies, MIT); tested |
 | `templates/follow-camera.js` | Game follow camera (SmoothDamp, window, look-ahead, springs, sight assist); read with `game-camera.md` §10; tested |
 | `templates/pixel-font.js` | Bitmap font and icons as strings, cached whole-scale drawing, clipped-corner plates, HUD scale; read with `recipes/pixel-font-hud.md`; tested |
 | `templates/worldgen.js` | Seeded overworld fields: terrain with a home floor, lattice roads, climate and softmax biomes, prop rows, sites per block, finds, place names, stamping; read with `worldgen.md`; tested |

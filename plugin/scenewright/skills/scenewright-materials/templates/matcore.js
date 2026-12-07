@@ -2,8 +2,14 @@
 // Runs in Node, Web Workers and browsers; no dependencies.
 //
 // Contains: hash, seamless gradient noise (period parameter), fbm, Voronoi, scratches, damage masks (zone/chip/stain/run,
-// technique from the harbor FPS case study), operations on seamless 2D fields (blur, cavity, convexity, Sobel normal),
-// packing albedo sRGB / ORM / normal into RGBA8, and bakeSurface() which runs a surf(u, v) function over a whole texture.
+// technique from the harbor FPS case study), Voronoi with a true border distance and hierarchical (multi-generation)
+// cracks, operations on seamless 2D fields (blur, cavity, convexity, Sobel normal), packing albedo sRGB / ORM / normal
+// into RGBA8, and bakeSurface() which runs a surf(u, v) function over a whole texture.
+//
+// Sources: hierCracks() follows the generation scheme of glsl-studies (Gökay Aydoğan, MIT,
+// https://github.com/gokayfem/glsl-studies), `sculpt/lib/04_mudcrack.glsl` (reseeding per older cell, clamping by the
+// older border distance, width/depth falloff .55 per generation, plate-edge curl over .08 cell); the code, the Voronoi
+// border distance and the crack profile are written for scenewright.
 //
 // Conventions: u, v in [0, 1) of one tile. Every noise function takes `per` = number of periods per tile (an integer), so
 // the texture tiles seamlessly. Colour is computed in LINEAR space; it is converted to sRGB only when packing albedo.
@@ -139,6 +145,82 @@ export function damageMasks(u, v, { amt = 0.4, seed = 0, up = 1 } = {}) {
   for (let k = 1; k <= 4; k++) above = Math.max(above, zone * (1 - smoothstep(0.15, 0.3, voronoi(u, v + up * k * 0.03, { per: [20, 11], jitter: 1, seed: seed + 3 }).f1)) / k);
   const run = clamp01(above * smoothstep(0.45, 0.75, streak) * (1 - chip));
   return { zone, chip, stain, run };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Voronoi border distance and hierarchical cracks (noise-patterns.md §2, recipes/hierarchical-cracks.md)
+// ---------------------------------------------------------------------------------------------------------------
+
+/**
+ * Seamless Voronoi with the distance to the cell border (straight-line distance to the nearest bisector between the
+ * point's own site and a neighbour site, over a 5×5 block of cells; jitter ≤ 1). Unlike f2 − f1 it does not swell at
+ * cell corners, so crack widths stay even. Same site layout and id as voronoi(). Returns { edge, f1, id } in cell units.
+ */
+export function voronoiEdge(u, v, { per = 8, jitter = 0.9, seed = 0 } = {}) {
+  const [px, py] = Array.isArray(per) ? per : [per, per];
+  const x = u * px, y = v * py;
+  const ix = Math.floor(x), iy = Math.floor(y);
+  const sx = new Float64Array(25), sy = new Float64Array(25), sc = new Int32Array(50);
+  let best = 0, bd = Infinity, k = 0;
+  for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++, k++) {
+    const cx = mod(ix + i, px), cy = mod(iy + j, py);
+    sx[k] = ix + i + 0.5 + (hash2(cx, cy, seed) - 0.5) * jitter;
+    sy[k] = iy + j + 0.5 + (hash2(cx, cy, seed + 7) - 0.5) * jitter;
+    sc[k * 2] = cx; sc[k * 2 + 1] = cy;
+    const d2 = (sx[k] - x) ** 2 + (sy[k] - y) ** 2;
+    if (d2 < bd) { bd = d2; best = k; }
+  }
+  let edge = Infinity;
+  for (k = 0; k < 25; k++) {
+    if (k === best) continue;
+    const len = Math.hypot(sx[k] - sx[best], sy[k] - sy[best]);
+    if (len < 1e-9) continue;
+    // signed distance of p to the bisector of sites best and k: (|p − s_k|² − |p − s_best|²) / (2 |s_k − s_best|)
+    edge = Math.min(edge, ((sx[k] - x) ** 2 + (sy[k] - y) ** 2 - bd) / (2 * len));
+  }
+  return { edge: Math.max(0, edge), f1: Math.sqrt(bd), id: hash2(sc[best * 2], sc[best * 2 + 1], seed + 13) };
+}
+
+/**
+ * Seamless hierarchical crack network over the tile [0,1)² (drying mud, crazed glaze, cracked paint, crème brûlée).
+ * Generation 1: Voronoi borders, `per` cells per tile. Generation n+1: Voronoi `genScale` times finer, RESEEDED inside
+ * each generation-n cell and its border distance clamped by the generation-n one, so younger cracks stop on older
+ * ones (T-junctions) and the jump of the reseeded pattern happens on an older crack, where it is hidden.
+ * Lengths in generation-1 cell units; depth in caller units.
+ * Options: gens 1..3; width = gen-1 half-width at the mouth; falloff = [width, depth] ratio per generation;
+ * widthVar = width variation along a crack; softness = floor share of the half-width (0 = V groove, 0.8 = flat floor);
+ * warp ≤ 0.3 bends the cracks (more folds the domain: crack widths balloon into blobs);
+ * young 0..1 = share of finest cracks still closed (they end in nothing); curl = plate-edge lift, × depth.
+ * Returns { height (≤ curl·depth; −depth on a gen-1 floor), crack 0..1 (depth / gen-1 depth), gen (0 = no crack,
+ * 1..gens = deepest cut here), edge (distance to the nearest crack centreline), plate (finest cell id), e: [per gen] }.
+ */
+export function hierCracks(u, v, {
+  per = 4, gens = 3, genScale = 2.5, width = 0.03, depth = 1, falloff = [0.55, 0.55], widthVar = 0.35,
+  softness = 0.35, warp = 0.25, young = 0.5, curl = 0, seed = 0,
+} = {}) {
+  const wp = Math.max(1, Math.round(per * 1.3));
+  const wu = u + warp / per * (fbm(u, v, { per: wp, octaves: 2, seed: seed + 21 }) - 0.5);
+  const wv = v + warp / per * (fbm(u, v, { per: wp, octaves: 2, seed: seed + 22 }) - 0.5);
+  const pulse = 1 + widthVar * (2 * fbm(u, v, { per: Math.max(1, Math.round(per * 3)), octaves: 2, seed: seed + 23 }) - 1);
+  const closed = young > 0 ? 1 - young * (1 - smoothstep(0.35, 0.6, fbm(u, v, { per: Math.max(1, Math.round(per * 3)), octaves: 2, seed: seed + 24 }))) : 1;
+  const e = [];
+  let p = per, sd = seed, lim = Infinity, plate = 0, open = 0, cut = 0, gen = 0;
+  for (let g = 0; g < gens; g++) {
+    const c = voronoiEdge(wu, wv, { per: p, jitter: 0.9, seed: sd });
+    const eg = Math.min(c.edge * per / p, lim); // clamp: never farther from a crack than the older network says
+    lim = eg; e.push(eg); plate = c.id;
+    let W = width * falloff[0] ** g * pulse;
+    let D = depth * falloff[1] ** g;
+    if (g === gens - 1 && g > 0) { W *= closed; D *= closed; } // youngest cracks: some still shut
+    const o = W > 1e-9 ? 1 - smoothstep(W * softness, W, eg) : 0;
+    open = Math.max(open, o);
+    if (D * o > cut) { cut = D * o; gen = g + 1; }
+    sd = seed + 1000 * (g + 1) + Math.floor(c.id * 65536); // reseed the next generation per cell of this one
+    p = Math.max(p + 1, Math.round(p * genScale));
+  }
+  const fe = Math.min(e[0], e[1] ?? Infinity);
+  const top = curl * depth * Math.exp(-fe / 0.08) * (1 - open);
+  return { height: top - cut, crack: depth > 0 ? cut / depth : 0, gen, edge: Math.min(...e), plate, e };
 }
 
 // ---------------------------------------------------------------------------------------------------------------

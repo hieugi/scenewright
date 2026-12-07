@@ -16,6 +16,7 @@ Contents
 7. Look-preserving optimization: the A/B procedure
 8. Depth cues you must not sacrifice
 9. Marching displaced surfaces: step scale, misses, early-out
+10–13. Solid SDFs (march counters, normals and steps, volumes next to solids, measured speed patterns): `raymarch-sdf.md`
 
 **Read §7 and §8 before optimizing anything.** One round went from 12 to 50 fps by following §3 and was rated "only fps
 is better": 2D-looking clouds, polygon ground, half the contrast, flicker from tier switches.
@@ -173,6 +174,7 @@ differently, do not change the image.
    - **Eyes:** baseline and new side by side for an image-only critic: "Has the right image lost depth, contrast, detail
      or relief compared with the left?"
    - Fix a step that changes the look, or drop it.
+   - Solid SDF shaders: also pixel parity and the march counters (`raymarch-sdf.md` §10).
 3. **Measure speed on the target machine** (HUD, §2) after a few steps, never on a CPU renderer.
 4. Shorten the critic loop if needed but **never skip it**: at least one final side-by-side. The regressed round skipped
    it for time and nobody caught the regression.
@@ -207,8 +209,10 @@ These are what the eye uses to read volume and distance. Without them the scene 
 - Clear near / mid / far layering: big dense near clouds, small faint far ones, hazy horizon.
 
 ## 9. Marching displaced surfaces: step scale, misses, early-out
+10–13. Solid SDFs (march counters, normals and steps, volumes next to solids, measured speed patterns): `raymarch-sdf.md`
 
-For solid SDF objects (a liquid blob, a displaced sphere, a logo in metal) rather than volumes.
+For solid SDF objects (a liquid blob, a displaced sphere, a logo in metal) rather than volumes; full rules in
+`raymarch-sdf.md` §11.
 - **Displacement breaks the distance bound.** `d = sdSphere(p) + noise(p)·a` is no longer a true distance: the gradient
   can exceed 1 and sphere tracing overshoots into the surface (holes, shimmering bands). Scale each step by ~0.6–0.8
   (`t += d·0.7`), or divide by the bound on the displacement's slope (`d / (1 + a·freq)`).

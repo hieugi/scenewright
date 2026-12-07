@@ -1,6 +1,6 @@
 # Materials that hold up close
 
-Read this when: the camera gets close to a surface, highlights sparkle when zooming, a periodic pattern shows moire, or windows need rooms behind them.
+Read this when: the camera gets close to a surface, highlights sparkle when zooming, a periodic pattern shows moire, hairline scratches or cracks flicker, or windows need rooms behind them.
 
 Contents
 1. When it is needed
@@ -14,6 +14,7 @@ Contents
 9. Bump without UVs or tangents: the surface gradient
 10. Hashes that hold on every GPU
 11. Recipes for close-up surfaces
+12. Thin lines below a pixel: keep their energy
 
 ---
 
@@ -122,6 +123,11 @@ mapping** ray-traces a box room inside the shader, without geometry or UVs (Van 
 *Why:* the browser city game case study uses it on every building; parallax inside windows is the cheapest strong
 "real city" cue, and a code-drawn atlas keeps it within the code-only rule (`approach.md` §1).
 
+**The same trick inside a clear layer.** Cracks, bubbles or flakes inside a thick glaze, resin or stone sit at several
+depths; a texture on the surface reads as a decal. Sample one baked texture at 3-6 depths along the refracted view ray
+(sideways shift `depth · t_tan / cosT`, `cosT` floored at ~0.26) and composite front to back, deeper fainter:
+`recipes/crackle-under-glaze.md` (from glsl-studies, Gökay Aydoğan, MIT, `ceramics/lib/01_crazed_celadon_crackle_glaze.glsl`).
+
 ## 9. Bump without UVs or tangents: the surface gradient
 
 Procedural surfaces in world or object space (bark, stone, plaster on a generated mesh) often have no usable UVs or
@@ -155,6 +161,24 @@ vec3 bumpNormal(vec3 p, vec3 n, float h) {     // p: view or world position, h: 
 
 ## 11. Recipes for close-up surfaces
 
-Brushed-metal streaks on a code-drawn sphere or knob: `recipes/brushed-anisotropic-fake.md`. Index:
-`recipes/README.md`.
+Brushed-metal streaks on a code-drawn sphere or knob: `recipes/brushed-anisotropic-fake.md`. Cracks and bubbles inside a
+glaze: `recipes/crackle-under-glaze.md`. Index: `recipes/README.md`.
+
+## 12. Thin lines below a pixel: keep their energy
+
+Scratches, hairline cracks, fibres, drying rims and engraved lines are often narrower than a pixel. Drawn at their true
+width they flicker and break into dots; clamped to a pixel they get too strong and the surface darkens as it recedes.
+Keep the line's **energy** (width × contrast) instead:
+- `footprint = max(w, k·px)` (`px` = pixel size in the pattern's units from `fwidth`, k ≈ 0.6-1); draw the profile at
+  `footprint` and scale its strength by `w / footprint`. A 0.2-pixel scratch becomes a 1-pixel line at 20 % strength:
+  same average darkening, no gaps.
+- Coverage form for a line `wide` pixels across at distance `across` pixels from its centre:
+  `clamp(max(wide, 1)·0.5 + 0.5 − |across|, 0, 1) · min(wide, 1)`: full inside, one pixel of ramp, sub-pixel lines at
+  proportional opacity.
+- **Scratches have burrs.** A tool ploughing metal pushes material up beside the groove: relief
+  `w · (−1.2·trench + 0.67·burr)`, `trench = gauss(d / footprint) · w / footprint`, `burr = gauss((d − 1.45 w) / footprint)`.
+  The burr catches light as a bright thread next to the dark groove; that pair is what reads as a scratch, not a pen line.
+- Feed the same filtered line into roughness and normal, not only albedo, and fade the normal part first (§3).
+Numbers adapted from glsl-studies (Gökay Aydoğan, MIT, https://github.com/gokayfem/glsl-studies),
+`materials/lib/00_fibre.glsl` (`fibreCoverage`) and `wear/lib/01_directional_scuff_scratches.glsl`.
 

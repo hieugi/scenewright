@@ -102,3 +102,62 @@ test('srgb ↔ linear round trip', () => {
   for (const c of [0, 0.01, 0.2, 0.5, 0.9, 1]) assert.ok(Math.abs(M.linearToSrgb(M.srgbToLinear(c)) - c) < 1e-9);
   assert.ok(Math.abs(M.textureMB(1024, 3) - 16) < 0.01);
 });
+
+test('voronoiEdge: border distance between (f2 − f1)/2 and f2 − f1, tiles, same id as voronoi()', () => {
+  for (let i = 0; i < 1500; i++) {
+    const u = (i * 0.37) % 1, v = (i * 0.71) % 1;
+    const r = M.voronoiEdge(u, v, { per: 6, seed: 2 }), w = M.voronoi(u, v, { per: 6, seed: 2 });
+    const gap = w.f2 - w.f1;
+    assert.ok(r.edge >= gap / 2 - 1e-9 && r.edge <= 1, `edge ${r.edge} vs f2 - f1 ${gap}`);
+    assert.ok(Math.abs(r.f1 - w.f1) < 1e-9);
+    assert.equal(r.id, w.id);
+    const t = M.voronoiEdge(u + 1, v, { per: 6, seed: 2 });
+    assert.ok(Math.abs(r.edge - t.edge) < 1e-9 && r.id === t.id);
+  }
+});
+
+test('hierCracks tiles: values at u and u+1 (and v+1) are equal', () => {
+  for (let k = 0; k < 60; k++) {
+    const u = (k * 0.6180339) % 1, v = (k * 0.4142135) % 1;
+    const a = M.hierCracks(u, v, { seed: 5, curl: 0.15 });
+    const b = M.hierCracks(u + 1, v, { seed: 5, curl: 0.15 }), c = M.hierCracks(u, v + 1, { seed: 5, curl: 0.15 });
+    assert.ok(Math.abs(a.height - b.height) < 1e-9 && Math.abs(a.height - c.height) < 1e-9);
+  }
+});
+
+test('hierCracks: each generation is narrower and shallower; gen-1 floors reach full depth', () => {
+  const maxDepth = [0, 0, 0, 0];
+  for (let y = 0; y < 160; y++) for (let x = 0; x < 160; x++) {
+    const r = M.hierCracks((x + 0.5) / 160, (y + 0.5) / 160, { seed: 1, depth: 1 });
+    maxDepth[r.gen] = Math.max(maxDepth[r.gen], -r.height);
+  }
+  assert.ok(maxDepth[1] > 0.99, `gen-1 floor ${maxDepth[1]}`);
+  assert.ok(maxDepth[2] <= 0.55 + 1e-9 && maxDepth[2] > 0.3, `gen-2 depth ${maxDepth[2]}`);
+  assert.ok(maxDepth[3] <= 0.55 ** 2 + 1e-9 && maxDepth[3] > 0.1, `gen-3 depth ${maxDepth[3]}`);
+  assert.equal(maxDepth[0], 0);
+});
+
+test('hierCracks T-junctions: younger fields are pinned to older borders and do not jump across them', () => {
+  // Walk along lines in small steps: the clamped gen-2 and gen-3 distances never jump, although their Voronoi is
+  // reseeded in every older cell (the jump sits on the older border, where the clamp pins them to 0).
+  const step = 2e-4;
+  let freeGen2 = 0;
+  for (let line = 0; line < 12; line++) {
+    const v = (line + 0.37) / 12;
+    let prev = M.hierCracks(0, v, { seed: 4 });
+    for (let u = step; u < 1; u += step) {
+      const r = M.hierCracks(u, v, { seed: 4 });
+      if (r.e[0] > 0.2 && r.e[1] < 0.01) freeGen2++;
+      for (let g = 1; g < 3; g++) assert.ok(Math.abs(r.e[g] - prev.e[g]) < 0.05, `jump in gen ${g + 1} at u=${u}`);
+      prev = r;
+    }
+  }
+  // younger cracks exist away from the older network (not only on top of it)
+  assert.ok(freeGen2 > 20, `gen-2 cracks away from gen 1: ${freeGen2}`);
+  for (let i = 0; i < 400; i++) {
+    const u = (i * 0.618) % 1, v = (i * 0.414) % 1;
+    const r = M.hierCracks(u, v, { seed: 4 });
+    assert.ok(r.e[1] <= r.e[0] + 1e-12 && r.e[2] <= r.e[1] + 1e-12, 'clamp order');
+    if (r.e[0] < 1e-3) assert.ok(r.e[1] < 1e-3 && r.e[2] < 1e-3);
+  }
+});

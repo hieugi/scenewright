@@ -19,6 +19,9 @@ ray), composited additively. Not for beams that must light the scene: those need
 - **Prism fringe:** evaluate the same distance at `d − δ` for red and `d + δ` for blue; the beam edge separates into
   colour without any extra geometry.
 - Compose in HDR, then tone map with a soft curve `c / (c + k)` so overlapping beams saturate instead of clipping.
+- **Spill on real surfaces:** a beam that passes near a floor or wall must light it. Place 3–6 point sources along the
+  beam with its colour and the power of the visible part, falloff `P / (d² + ε)` (ε keeps a contact hot spot finite),
+  added in the receiver's shader (idea from glsl-studies, Gökay Aydoğan, MIT, `vfx_palette/lib/01_arcane_slash_arc.glsl`).
 
 ## Minimal code
 ```glsl

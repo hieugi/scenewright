@@ -33,7 +33,7 @@ Contents
 | `?qset=key:val,...` | Override single fields of the quality tier (`scenewright-procedural` `references/perf-scale.md` §10) | If there are levels |
 | `?size=WxH` / `?aspect=9:16` | Output frame of an exact size or shape (`formats.md` §2) | Video, social formats |
 | `?safe=1` | Draw the vertical-video safe box over the frame (preview only) | 9:16 deliverables |
-| `?diag=<name>` | Diagnostic view (`key`: key light only, `coc`: depth-of-field radius...) | When a sibling defines one |
+| `?diag=<name>` | Diagnostic view (`key`: key light only, `coc`: depth-of-field radius, `gray`: strict neutral clay, `march`: ray-march counters...) | When a sibling defines one |
 | `?newgame`, `?save=1`, `?reel=<name>` | Game pages: wipe the save, allow saving under `?manual`, play a scripted run (`scenewright-gameplay`) | Playable scenes |
 
 ## 2. HUD
@@ -52,6 +52,8 @@ internal / display resolution, quality level and whether it is locked; draw call
   add `light: { regions, ratios, contacts, warnings }` with `?check=1`, defined in `scenewright-lighting` `references/verify.md` §4.
 - With `?check=1`, `__check().info.invariants = [{ name, ok }, ...]`: the acceptance checks of the brief, computed from the
   running page (counts, positions, projections), not constants. `loop.mjs gates` reads them.
+- Ray-marched solids with `?diag=march` add `__check().info.march = { view, nonFiniteDist, exhaustedNear, exhaustedHole,
+  overshoot, nonFiniteShade }` (pixel counts; `scenewright-procedural` `references/raymarch-sdf.md` §10).
 - `window.__setVariant(...)` for scenes with variants (`scenewright-procedural` `references/variants.md`).
 - `__check().info.render = { calls, triangles, programs }`, read from `renderer.info` **right after the scene pass, before
   post-processing** (`info.autoReset` clears it on every render call; reading after the post pass gave 1 call, 2 triangles

@@ -1,21 +1,58 @@
 // Measure flicker: render N consecutive frames (1/60 s step) with window.__renderAt(t, warm), compute the per-pixel
 // standard deviation of luma over time, count pixels above thresholds in the whole image and in the horizon band
 // (22–48% of the height from the top).
-// Usage: node flicker.mjs <file.html | http(s)://url> <t0> [N=16] [--size=480x270] [--warm=8]
+// Usage: node flicker.mjs <file.html | http(s)://url> <t0> [N=16] [--size=480x270] [--warm=8] [--query=a=1&b=2]
 // Pages loading local modules (import map to ./... files) must be opened over HTTP: pass a URL instead of a file path.
+//
+// --orbit=<deg> [--pivot=<distance>]: camera stability of thin features instead of time flicker. Time stays at t0; the
+// camera turns by <deg> per frame (2 is a good nudge) around a vertical axis through its orbit target (__ctx.controls
+// .target, else a point <distance> ahead, default 10). Prints mad1 (mean first difference: parallax plus shimmer) and
+// mad2 / pctD2 (second difference: what flips from frame to frame; compare base vs new, or feature on vs off). Needs
+// window.__ctx = { camera, THREE } and preferably __setCamera (references/conventions.md §9); --out=<dir> keeps the
+// frames as orbit-NN.png. Method adapted from glsl-studies (Gökay Aydoğan, MIT,
+// https://github.com/gokayfem/glsl-studies): fur/FUR_REPORT.md (2-degree nudge MAD), fibres/README.md (orbit strip).
 import { createRequire } from 'node:module';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { decodePNG } from './lib/png.mjs';
+import { orbitStability } from './lib/measure-core.mjs';
 const require = createRequire(process.env.TB_PLAYWRIGHT_DIR || import.meta.url);
 const { chromium } = require('playwright-core');
 const args = process.argv.slice(2), opt = (k, d) => (args.find(a => a.startsWith(`--${k}=`)) || `--${k}=${d}`).split('=')[1];
 const [file, t0s, Ns] = args.filter(a => !a.startsWith('--')); const t0 = +t0s, N = +(Ns || 16), warm = +opt('warm', 8);
-const [W, H] = opt('size', '480x270').split('x').map(Number);
+const [W, H] = opt('size', '480x270').split('x').map(Number), orbit = Number(opt('orbit', 0)), query = opt('query', '');
 const b = await chromium.launch({ executablePath: process.env.TB_CHROME || undefined, headless: true,
   args: ['--enable-unsafe-webgpu', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--enable-features=Vulkan', '--use-vulkan=swiftshader', '--ignore-gpu-blocklist'] });
 const p = await b.newPage({ viewport: { width: W, height: H } });
 const base = /^https?:\/\//.test(file) ? file : 'file://' + path.resolve(file);
-await p.goto(base + (base.includes('?') ? '&' : '?') + 'manual=1&scale=1');
+const errors = []; p.on('pageerror', (e) => errors.push(e.message));
+await p.goto(base + (base.includes('?') ? '&' : '?') + 'manual=1&scale=1' + (query ? '&' + query : ''));
 await p.waitForFunction(() => typeof window.__renderAt === 'function', null, { timeout: 180000 });
+if (orbit) {
+  const N2 = +(Ns || 7), pivot = Number(opt('pivot', 10)), out = opt('out', ''), shots = [];
+  const ok = await p.evaluate(() => !!(window.__ctx && window.__ctx.camera && (window.__ctx.THREE || window.THREE)));
+  if (!ok) { console.error('--orbit needs window.__ctx = { camera, THREE } (references/conventions.md §9)'); await b.close(); process.exit(2); }
+  await p.evaluate(([t, w]) => window.__renderAt(t, w), [t0, warm]);
+  await p.evaluate((pivot) => {   // remember the start pose and the pivot once
+    const { camera } = window.__ctx, THREE = window.__ctx.THREE || window.THREE, c = window.__ctx.controls;
+    const target = c && c.target ? c.target.clone() : new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion).multiplyScalar(pivot).add(camera.position);
+    window.__orbit0 = { pos: camera.position.clone(), target };
+  }, pivot);
+  for (let k = 0; k < N2; k++) {
+    await p.evaluate(([deg]) => {
+      const { camera } = window.__ctx, THREE = window.__ctx.THREE || window.THREE, { pos, target } = window.__orbit0;
+      const q = pos.clone().sub(target).applyAxisAngle(new THREE.Vector3(0, 1, 0), deg * Math.PI / 180).add(target);
+      if (window.__setCamera) window.__setCamera({ pos: q.toArray(), target: target.toArray() });
+      else { camera.position.copy(q); camera.lookAt(target); }
+    }, [k * orbit]);
+    await p.evaluate(([t, w]) => window.__renderAt(t, w), [t0, warm]);
+    shots.push(await p.screenshot());
+  }
+  if (out) { mkdirSync(out, { recursive: true }); shots.forEach((f, k) => writeFileSync(path.join(out, `orbit-${String(k).padStart(2, '0')}.png`), f)); }
+  const st = orbitStability(shots.map((f) => decodePNG(f)));
+  console.log(JSON.stringify({ file: path.basename(file), t0, size: `${W}x${H}`, orbitStepDeg: orbit, ...st, pageErrors: errors.length }));
+  await b.close(); process.exit(errors.length ? 3 : 0);
+}
 const frames = [];
 for (let k = 0; k < N; k++) {
   await p.evaluate(([t, w]) => window.__renderAt(t, w), [t0 + k / 60, warm]);

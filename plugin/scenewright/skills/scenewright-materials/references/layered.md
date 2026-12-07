@@ -45,6 +45,9 @@ oily food and waxed wood have a thinner, blurrier coat (0.5-0.8 and 0.1-0.25); i
 - The layer below keeps its own, usually much higher, roughness (tomato: flesh 0.4-0.5, coat 0.05-0.1). The coat's IOR
   is about 1.5 (F0 0.04); it is sharp and strong at grazing angles. A worn coat (`weathering.md` §5) lowers `clearcoat`
   through a mask.
+- **The coat has its own normal** (`clearcoatNormal`, from `clearcoatNormalMap`), separate from `normal`. Metallic
+  flake paint uses that: tilted flake normals go into `normal` only, so they glitter under a mirror-smooth coat; flakes
+  fade to the mean (and to extra base roughness) once a flake is under a pixel: `recipes/metallic-flake-paint.md`.
 
 ## 3. Sheen
 
@@ -97,6 +100,9 @@ only). Glass and liquids: `glass-liquid.md`.
 - `iridescence` 0..1, `iridescenceIOR` ~1.3, `iridescenceThicknessRange` [100, 400] nm, noise in
   `iridescenceThicknessMap` so colours swirl. Oil film, bubbles, insect wings, heat-tinted steel.
 - Cheap version: a cosine palette on `dot(N, V)` plus noise (`noise-patterns.md` §6, the ray).
+- **Not for opal or labradorite.** Their colour is Bragg reflection from ordered domains: each patch flashes one hue
+  only near its own mirror angle and most patches are dark at any view. A film over the whole stone looks like oil:
+  `recipes/opal-play-of-colour.md`.
 
 ## 8. Cost and choice by profile
 
@@ -130,4 +136,6 @@ State in NOTES which parts are approximations.
 
 Rainbow bands on liquid metal summed over wavelengths (a field built so bands stay parallel, self-refraction, Cauchy
 offsets): `recipes/liquid-metal-bands.md`. Stylized glass with per-channel refraction: `recipes/stylized-dispersion-glass.md`.
+Flakes under a clear coat: `recipes/metallic-flake-paint.md`. Bragg domains of opal: `recipes/opal-play-of-colour.md`.
+Structure at several depths inside a clear layer: `recipes/crackle-under-glaze.md`.
 

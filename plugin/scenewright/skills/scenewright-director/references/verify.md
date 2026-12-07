@@ -114,6 +114,18 @@ The approved look is the spec:
    runs it) on the PNGs `compare-look.mjs` saves. Below 0.995, find the frame region that moved before accepting the gain.
    *Why:* an isometric tower-defense case study cut shadow and blur work (draw calls 326 → 190, triangles 1.05 M → 0.41 M)
    and proved the look held with SSIM 0.996, so the speed-up could ship without another critic round.
+6. **Shaders that compute the same image another way** (a ray-marched or SDF shader, a rewritten noise): parity is
+   stricter than SSIM. `compare-look.mjs` writes `maxDiff`, PSNR and `pctGt3` (% of pixels off by more than 3 levels)
+   per frame: keep bit-exact (`maxDiff` 0) or rounding only (`pctGt3` ≤ 0.004 %, PSNR ≥ 65 dB); inspect every frame with
+   `maxDiff` > 10 side by side before keeping the change. Ray-marched solids also keep their march counters identical in
+   every view (`scenewright-procedural` `references/raymarch-sdf.md` §10).
+7. **Timing protocol** (on the real device, §4): one warm-up run, then the median of at least 3 timed runs at the
+   delivered resolution; one GPU job at a time (another tab, capture or benchmark running at once invalidates both);
+   time the parts separately when they can be (scene pass, post). **Revert a change that is neutral, noisy or slower**,
+   even when it reads cleaner or does fewer operations on paper.
+   *Why (6–7):* adapted from glsl-studies (Gökay Aydoğan, MIT, https://github.com/gokayfem/glsl-studies), `prompt.md`
+   §1, §3–4: on 39 raymarched studies, folding runner-up distances into an early exit looked like a pure speed-up and
+   produced `maxDiff` 219; rewrites of already-fast shading math were neutral or slower and drifted to PSNR 38–50 dB.
 
 *Why:* in the sky-flight demo a pass went from 12 to 50 fps and was judged "only better in fps, far worse in everything
 else". Optimisation ladder and depth cues that must survive: `scenewright-procedural` `references/raymarch.md` §7–8; mesh scenes:

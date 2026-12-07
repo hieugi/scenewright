@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Creekside Forge</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; height: 100%; background: #2f3a48; overflow: hidden; touch-action: none; }
+  #app { position: fixed; inset: 0; }
+  #app canvas { display: block; width: 100%; height: 100%; }
+  #hud { position: fixed; left: 8px; top: 8px; z-index: 5; pointer-events: none; white-space: pre; display: none;
+         font: 11px/1.35 ui-monospace, Menlo, Consolas, monospace; color: #e8e4dc; background: rgba(20, 24, 30, 0.7);
+         padding: 6px 8px; border-radius: 6px; }
+  #start { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; flex-direction: column;
+           gap: 14px; padding: 16px; text-align: center; transition: opacity 0.6s ease;
+           background: radial-gradient(ellipse at center, rgba(30, 36, 46, 0.35), rgba(20, 24, 30, 0.85));
+           font-family: system-ui, "Segoe UI", "Noto Sans", "Helvetica Neue", Arial, sans-serif; color: #ece6da; }
+  #start.gone { opacity: 0; pointer-events: none; }
+  #start h1 { margin: 0; font-weight: 600; font-size: clamp(28px, 5.5vw, 52px); letter-spacing: 0.02em; }
+  #start p { margin: 0; max-width: 34em; font-size: clamp(14px, 2.1vw, 17px); line-height: 1.5; color: #cfc8bb; }
+  #start .row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+  #start button { font: inherit; font-size: 17px; padding: 11px 26px; min-height: 44px; border-radius: 999px; cursor: pointer;
+                  border: 2px solid #ffb35c; background: #3a2a1e; color: #ffe2bf; }
+  #start button.quiet { border-color: #8a96a4; background: transparent; color: #cfd6de; }
+  #start button:hover, #start button:focus-visible { background: #ff7a2a; color: #1e1410; outline: none; }
+  #start button.quiet:hover, #start button.quiet:focus-visible { background: #8a96a4; color: #14181e; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="app"></div>
+<div id="hud"></div>
+<div id="start">
+  <h1>Creekside Forge</h1>
+  <p>A small blacksmith's shed on a forest creek at dusk, in light rain, the forge still glowing. Orbit, walk the bank, and click an object to look at it up close.</p>
+  <div class="row">
+    <button id="startBtn" type="button">Enter with sound</button>
+    <button id="quietBtn" class="quiet" type="button">Enter quietly</button>
+  </div>
+</div>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>

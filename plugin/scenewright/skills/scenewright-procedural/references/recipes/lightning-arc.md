@@ -18,6 +18,9 @@ this visible bolt with a brief light pulse; the bolt alone does not light anythi
 - **Strike rhythm:** gate the bolt on and off with a hashed step of `floor(t·rate)`, and re-seed the noise per strike
   so each flash has a new shape. Constant visibility looks like a static neon.
 - Branches: a second, thinner arc from a random `h` on the main arc toward a random point, alive only part of a strike.
+- **Light the floor:** 3–5 point sources at `h` = 0.1…0.9 on the arc, colour of the glow, power × the strike gate,
+  `P / (d² + ε)`, summed in the receiving surfaces' shader; real lights only for the one or two that matter
+  (idea from glsl-studies, Gökay Aydoğan, MIT, `vfx_palette/lib/01_arcane_slash_arc.glsl`, light spill along an effect).
 
 ## Minimal code
 ```glsl

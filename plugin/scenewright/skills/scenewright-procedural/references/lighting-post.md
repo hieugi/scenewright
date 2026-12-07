@@ -77,6 +77,8 @@ fn caus(uv: vec2f, t: f32) -> f32 {      // tiling caustic pattern, 5 trig itera
   second scale breaks repetition; blend to a constant at 35–100 m against flicker.
 - Only on sun-facing surfaces, × shadow.
 - The same projection gives **cloud shadows on the ground** in sky scenes.
+- Caustics that must follow the visible waves on a near floor (pool, shallow sea bed): splat refracted light packets
+  into a world-space map instead (`recipes/caustic-photon-splat.md`).
 
 ## 4. Static shadow baked once
 
@@ -91,7 +93,7 @@ Moved to `scenewright-lighting` `references/indirect.md` §6. Shaders here still
 
 Full-screen pass at **½ × ½ resolution**:
 1. Ray from camera to the depth point (capped at 120 m or the water surface).
-2. **N steps** (34 High, 12 Low), jittered by **interleaved gradient noise** `fract(52.98*fract(dot(px, (.0671, .00584))))`.
+2. **N steps** (34 High, 12 Low), jittered by **interleaved gradient noise** (Jimenez, SIGGRAPH 2014) `fract(52.98*fract(dot(px, (.0671, .00584))))`.
 3. Per step: shadow-map sun visibility × **large-scale caustic sample** (streaks) × volume fog density ×
    `exp(-σ*t + k*y/sun.y)`; phase `0.2 + 2*mu³`; linear distance in alpha.
 4. **Depth-weighted 3×3 blur** (`w = 1/(0.03 + |Δz|/z)`), then 4-tap bilinear **depth-weighted** upsample, so jitter goes

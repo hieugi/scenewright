@@ -75,6 +75,7 @@ meets one new thing at a time.
    *Why:* marsh is "flat and just above water": flattening is what makes it read as marsh before any colour.
 
 A site (§7) flattens the result with a fade ring; that is the only stage that is not a pure noise field.
+Dune seas and eroded badlands need shaped profiles, not more noise: `gaps.md` §4.
 
 ## 4. Roads on a lattice
 
