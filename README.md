@@ -48,6 +48,10 @@ run in the browser; a laptop with an integrated GPU is the target.
 <td><a href="https://hieugi.github.io/scenewright/14-lantern-hill/"><img src="demos/14-lantern-hill/screenshot.jpg" alt="A hill village at night with paper lanterns lit"></a><br><b>14 · Lantern Hill</b><br>A cat lights lanterns in a cut-out cartoon village. <a href="demos/14-lantern-hill/">notes</a></td>
 <td><a href="https://hieugi.github.io/scenewright/15-creekside-forge/"><img src="demos/15-creekside-forge/screenshot.jpg" alt="A blacksmith's shed by a creek at dusk in the rain, the forge glowing"></a><br><b>15 · Creekside Forge</b><br>A physically lit forge to inspect up close. <a href="demos/15-creekside-forge/">notes</a></td>
 </tr>
+<tr>
+<td><a href="https://hieugi.github.io/scenewright/16-spiral-plaza/"><img src="demos/16-spiral-plaza/screenshot.jpg" alt="A twisted brass-and-stone spire in a paved plaza at blue hour, lanterns lit along cypress avenues"></a><br><b>16 · Spiral Plaza</b><br>A ray-marched spire from golden hour to night. <a href="demos/16-spiral-plaza/">notes</a></td>
+<td></td>
+</tr>
 </table>
 
 [Demo 10, a painted cottage](demos/10-painted-house/), has no picture or live page: its model imitates a reference
