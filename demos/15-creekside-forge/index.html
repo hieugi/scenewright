@@ -25,6 +25,13 @@
   #start button.quiet { border-color: #8a96a4; background: transparent; color: #cfd6de; }
   #start button:hover, #start button:focus-visible { background: #ff7a2a; color: #1e1410; outline: none; }
   #start button.quiet:hover, #start button.quiet:focus-visible { background: #8a96a4; color: #14181e; }
+  #start button:disabled { opacity: 0.4; cursor: progress; background: transparent; color: #cfd6de; }
+  #load { width: min(320px, 80vw); display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+  #load .bar { height: 6px; border-radius: 3px; background: rgba(236, 230, 218, 0.16); overflow: hidden; }
+  #load .bar i { display: block; height: 100%; width: 2%; border-radius: 3px; background: #ffb35c; }
+  #load .txt { font-size: 13px; color: #b9b2a6; min-height: 1.3em; }
+  #load.done { visibility: hidden; }
+  #load.failed .txt { color: #ffb0a0; }
 </style>
 <script type="importmap">
 { "imports": {
@@ -39,11 +46,15 @@
 <div id="start">
   <h1>Creekside Forge</h1>
   <p>A small blacksmith's shed on a forest creek at dusk, in light rain, the forge still glowing. Orbit, walk the bank, and click an object to look at it up close.</p>
+  <div id="load" role="progressbar" aria-label="Loading the scene" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <div class="bar"><i></i></div>
+    <div class="txt" aria-live="polite">Loading…</div>
+  </div>
   <div class="row">
-    <button id="startBtn" type="button">Enter with sound</button>
-    <button id="quietBtn" class="quiet" type="button">Enter quietly</button>
+    <button id="startBtn" type="button" disabled>Enter with sound</button>
+    <button id="quietBtn" class="quiet" type="button" disabled>Enter quietly</button>
   </div>
 </div>
-<script type="module" src="./js/main.js"></script>
+<script type="module" src="./js/main.js" onerror="document.querySelector('#load .txt').textContent = 'Could not load the scene (network). Reload to try again.'"></script>
 </body>
 </html>

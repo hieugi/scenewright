@@ -539,12 +539,36 @@ export function create(ctx) {
     sceneTarget,
     render,
     get hazeUniform() { return FU.uHazeAmp.value; },
-    async warmup() {
+    // First-load shader compile without freezing the tab: one renderer.compile() plus the first frame of the whole
+    // scene held the main thread for seconds. The drawables are compiled in small groups (only that group visible; lights stay visible, so
+    // the program keys are the real ones) with compileAsync (KHR_parallel_shader_compile where the GPU has it), and the
+    // page paints between groups. onProgress(0..1) moves the loading bar.
+    async warmup(onProgress) {
       applyGray();
       ensureSize();
-      renderer.setRenderTarget(sceneTarget);
-      renderer.compile(scene, camera);
-      renderer.setRenderTarget(null);
+      const drawables = [];
+      scene.traverseVisible((o) => { if (o.isMesh || o.isPoints || o.isLine || o.isSprite) drawables.push(o); });
+      for (const o of drawables) o.visible = false;
+      const GROUP = 10;
+      try {
+        for (let i = 0; i < drawables.length; i += GROUP) {
+          const group = drawables.slice(i, i + GROUP);
+          for (const o of group) o.visible = true;
+          renderer.setRenderTarget(sceneTarget);   // program keys include the target's colour space: compile() reads it now
+          const pending = renderer.compileAsync(scene, camera);
+          renderer.setRenderTarget(null);
+          await pending;
+          // Without the parallel-compile extension the driver compiles and links only at the first draw, so one draw
+          // of this group (into the scene target, shadow maps included) takes that cost here, a group at a time.
+          renderer.setRenderTarget(sceneTarget);
+          renderer.render(scene, camera);
+          renderer.setRenderTarget(null);
+          for (const o of group) o.visible = false;
+          if (onProgress) await onProgress(Math.min(1, (i + GROUP) / drawables.length));
+        }
+      } finally {
+        for (const o of drawables) o.visible = true;
+      }
       for (const m of [brightM, downM, blurM, finalM, aeM]) { quad.material = m; renderer.compile(quadScene, quadCam); }
     },
   };

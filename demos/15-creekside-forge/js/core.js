@@ -125,7 +125,8 @@ export function createCore() {
 
   // ---- warm-up registry -----------------------------------------------------------------------------------------------
   const warmups = [];
-  const registerWarmup = (fn) => { if (typeof fn === 'function') warmups.push(fn); };
+  let loadingModule = '';
+  const registerWarmup = (fn) => { if (typeof fn === 'function') { fn.__module = loadingModule; warmups.push(fn); } };
 
   const ctx = {
     THREE, renderer, scene, camera, params, seed,
@@ -313,8 +314,18 @@ export function createCore() {
 
   // ---- module loading -------------------------------------------------------------------------------------------------
   const missing = [];
-  async function loadModules(order) {
-    for (const name of order) {
+  // boot timing per step (ms of main-thread time each create() / warm-up combination held), in __check().info.boot
+  const boot = { modules: {}, warmup: [], longTasks: [], parallelCompile: !!renderer.extensions.get('KHR_parallel_shader_compile') };
+  try {
+    new PerformanceObserver((l) => { for (const e of l.getEntries()) if (boot.longTasks.length < 200) boot.longTasks.push([Math.round(e.startTime), Math.round(e.duration)]); })
+      .observe({ type: 'longtask', buffered: true });
+  } catch { /* longtask not supported */ }
+  async function loadModules(order, onProgress) {
+    for (let i = 0; i < order.length; i++) {
+      const name = order[i];
+      if (onProgress) await onProgress(i, order.length, name);
+      const t0 = performance.now();
+      loadingModule = name;
       let mod;
       try { mod = await import(`./${name}.js`); } catch (e) {
         if (/Failed to fetch|Cannot find|404|Importing a module script failed/i.test(String(e && e.message))) { missing.push(name); console.warn(`module ${name} missing (./${name}.js)`); continue; }
@@ -326,32 +337,56 @@ export function createCore() {
         ctx.modules[name] = inst;
         live.push({ name, inst, fails: 0 });
       } catch (e) { logError(`create ${name}`, e); }
+      boot.modules[name] = [Math.round(t0), Math.round(performance.now() - t0)];
     }
   }
 
   // ---- warm-up: every env combination, compiled into the real render target and colour space -----------------------------
-  async function warmUp() {
+  async function warmUp(onProgress) {
     const keep = { rain: env.rain, forge: env.forge, dusk: env.dusk }, keepT = { ...env.target };
     const combos = [];
     for (const rain of [0, 1]) for (const forge of [0, 1]) combos.push({ rain, forge, dusk: keep.dusk });
     combos.push({ rain: keep.rain, forge: keep.forge, dusk: 1 }, { rain: keep.rain, forge: keep.forge, dusk: 0 });
-    for (const c of combos) {
+    for (let ci = 0; ci < combos.length; ci++) {
+      const c = combos[ci];
+      if (onProgress) await onProgress(ci, combos.length);
+      const t0 = performance.now();
       Object.assign(env, c); Object.assign(env.target, c);
-      for (const fn of warmups) { try { await fn({ ...c }); } catch (e) { logError('warmup fn', e); } }
+      const parts = {};
+      const progBefore = renderer.info.programs?.length ?? 0;
+      let tp = performance.now();
+      const mark = (k) => { const n = performance.now(); parts[k] = Math.round(n - tp); tp = n; };
+      for (const fn of warmups) {
+        const tf = performance.now();
+        try { await fn({ ...c }); } catch (e) { logError('warmup fn', e); }
+        const k = `fn:${fn.__module || '?'}`; parts[k] = (parts[k] || 0) + Math.round(performance.now() - tf);
+      }
+      tp = performance.now();
       step(0, 0);
+      mark('step');
       // hidden objects (state-only pieces) are skipped by compile(): show them for this call
       const hidden = [];
       scene.traverse((o) => { if (o.visible === false && !o.userData.noWarmup) { hidden.push(o); o.visible = true; } });
       try {
-        if (ctx.post && ctx.post.warmup) await ctx.post.warmup();
+        if (ctx.post && ctx.post.warmup) await ctx.post.warmup(onProgress ? (f) => onProgress(ci + f * 0.5, combos.length) : null);
         else {
           renderer.setRenderTarget(ctx.post?.sceneTarget || null);   // program keys include the target's colour space
           renderer.compile(scene, camera);
           renderer.setRenderTarget(null);
         }
       } catch (e) { logError('warm-up compile', e); }
+      mark('compile');
       for (const o of hidden) o.visible = false;
+      // The pass above ran with the hidden lights shown (inspect rig, spill...): the light count is part of every
+      // program key, so the real light state needs its own programs. Compile them in groups too, or the first real
+      // frame compiles every material again in one block (it froze the tab for seconds on first load).
+      if (ctx.post && ctx.post.warmup && hidden.length && (renderer.info.programs?.length ?? 0) > progBefore) {
+        try { await ctx.post.warmup(onProgress ? (f) => onProgress(ci + 0.5 + f * 0.5, combos.length) : null); } catch (e) { logError('warm-up compile (real lights)', e); }
+      }
       render();            // a real frame through the real path (shadow maps, post targets, tone mapping on screen)
+      mark('render');
+      parts.programs = renderer.info.programs?.length ?? 0;
+      boot.warmup.push({ ms: Math.round(performance.now() - t0), ...parts });
     }
     Object.assign(env, keep); Object.assign(env.target, keepT);
     for (const fn of warmups) { try { await fn({ ...keep }); } catch (e) { logError('warmup fn', e); } }
@@ -486,7 +521,7 @@ export function createCore() {
       framesRendered, frameCount, simT: +simT.toFixed(3), hitches, longestMs: +longest.toFixed(1), quality: quality.tier,
       missingModules: missing.slice(), contextRestores, reducedMotion: ctx.reducedMotion, paused: !rafId, view: ctx.view,
       env: { rain: +env.rain.toFixed(3), forge: +env.forge.toFixed(3), dusk: +env.dusk.toFixed(3) },
-      materials: matList.length, warmups: warmups.length, march: null, light: null,
+      materials: matList.length, warmups: warmups.length, march: null, light: null, boot,
     };
     const out = { errors: errors.slice(), overlaps: [], fuzz: [], info };
     let inv = [];

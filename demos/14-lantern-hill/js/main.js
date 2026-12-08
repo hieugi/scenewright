@@ -1,5 +1,6 @@
 // Lantern Hill: bootstrap, frame loop, HUD, check API and page lifecycle (scenewright-director conventions.md).
 // Modules follow the contract in SCENE-BRIEF.md §3b: create(ctx) -> { update(dt, t), check(), dispose() }.
+import { createLoading } from './loading.js';
 import * as THREE from 'three';
 import { buildLayout, hashSeed, mulberry32 } from './layout.js';
 import * as paint from './paint.js';
@@ -83,8 +84,10 @@ const FILES = { world: './world.js', lights: './lights.js', cat: './cat.js', gam
 const live = [];        // { name, inst, fails }
 const missing = [];
 
-async function loadModules() {
-  for (const name of ORDER) {
+async function loadModules(onProgress) {
+  for (let i = 0; i < ORDER.length; i++) {
+    const name = ORDER[i];
+    if (onProgress) await onProgress(i, ORDER.length);
     let mod;
     try { mod = await import(FILES[name]); } catch (e) {
       // a module that is not written yet is reported, not fatal (parallel builders)
@@ -254,12 +257,16 @@ function startGame() {
   ctx.events.emit('game:start');
 }
 document.getElementById('startBtn').addEventListener('click', startGame);
-window.__start = startGame;
+// the Start button stays disabled until the village is built (loading.js); __start (tools, keys) waits for it too
+const loading = createLoading(document.getElementById('load'), [document.getElementById('startBtn')]);
+window.__start = () => { if (ready) startGame(); };
 
 // ---- boot --------------------------------------------------------------------------------------
 (async () => {
+  await loading.step(0.03, 'Building the village');
   resize();
-  await loadModules();
+  await loadModules((i, n) => loading.step(0.03 + 0.82 * (i / n), 'Building the village'));
+  await loading.step(0.88, 'Preparing the paint');
   resize();
   // three r170 keys programs by output colour space: compiling against the screen warms variants that are never drawn
   // when a post module renders the scene into its own target (post.js warms its own path), so only compile without post
@@ -269,7 +276,8 @@ window.__start = startGame;
   programsAtReady = renderer.info.programs?.length ?? 0;
   ready = true;
   window.__ready = true;
+  loading.done();
   ctx.events.emit('ready');
   last = performance.now();
   requestAnimationFrame(frame);
-})();
+})().catch((e) => { logError('boot', e); loading.fail(e && e.message ? e.message : String(e)); });

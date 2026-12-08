@@ -6,6 +6,13 @@ layout and page, in a closed autopilot loop of five rounds (`scenewright-directo
 one stop for the user after round 1. A manual round on the user's notes followed. No skill has been changed by this
 demo yet: its lessons are listed under "Not yet in the skills".
 
+## After release — loading bar
+
+- **User (live page):** there is no loading bar; while the village builds, the page looks broken.
+- **Changes:** the start card shows a progress bar with the current step and a percentage. The Start button stays
+  disabled until the village is ready. If the page fails to load, the card says so. The bar is the same
+  `js/loading.js` as demo 15.
+
 ## Round 6 (manual) — cat motion, idle and sleep
 
 - **User:** the cat jitters: a jelly oscillation is called back to start another before it has finished. "Like a round

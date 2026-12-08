@@ -17,6 +17,23 @@ came second. Each round:
 
 No skill has been changed by this demo yet: its lessons are listed under "Not yet in the skills".
 
+## After release — loading bar, no frozen tab on first load
+
+- **User (live page):** the page is so heavy that the tab nearly freezes while it loads. With no loading bar it looks
+  broken, and only waiting gets you in.
+- **Changes:**
+  - **Start card:** it shows a progress bar with the current step and a percentage. The buttons stay disabled until
+    the scene is ready (Enter and Space wait too). If the page fails to load, the card says so.
+  - **Shader compile:** one `compile()` of the whole scene plus the first frame compiled and linked about 130 shader
+    programs in one block. They are now compiled a few objects at a time with `compileAsync` (in the background where
+    the GPU supports parallel compiling), with one draw per group to force the link, and the bar moves between
+    groups.
+  - **Lights:** the warm-up shows hidden lights so their variants exist. The light count is part of every program
+    key, so the real light state is now compiled in groups too, instead of all at once in the first frame.
+  - **Boot timing:** `__check().info.boot` reports the time of each module, each warm-up state and the long tasks.
+- **Review:** in the dev machine's software renderer, no group blocks for more than a few seconds of its own drawing;
+  the first full frame still costs a block there. Frame times on the reference laptop are for the user to check.
+
 ## Round 5 (manual, last of the five-round cap) — night stays night, forge spill, water, grass
 
 - **User:** keep the dusk as it is. The "black outside" effect is physical only from late dusk to night. Remove the eye
@@ -180,5 +197,9 @@ None yet. The lessons below are waiting to go into the skills.
   - Facet normals must be computed per pixel, not from screen derivatives of a height that is constant over 2×2
     pixels.
   - Damascus layers differ in roughness, not only in colour.
+- `scenewright-director` `runtime.md`: every page that takes more than a moment to build needs a loading bar on its
+  start card, and start buttons disabled until it is ready. Compile shaders in groups with `compileAsync` and a draw
+  per group, never in one block, and compile the real light state: a warm-up that shows hidden lights compiles the
+  wrong variants, and the first frame compiles them all again.
 - `scenewright-gameplay` / camera: report the real camera distance in checks, not the goal distance; a collision box on
   the camera path can silently pull the camera in.
