@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Spiral Plaza</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; height: 100%; background: #1c2230; overflow: hidden; touch-action: none; }
+  #app { position: fixed; inset: 0; }
+  #app canvas { display: block; width: 100%; height: 100%; }
+  #hud { position: fixed; left: 8px; top: 8px; z-index: 5; pointer-events: none; white-space: pre; display: none;
+         font: 11px/1.35 ui-monospace, Menlo, Consolas, monospace; color: #e8e4dc; background: rgba(20, 24, 30, 0.7);
+         padding: 6px 8px; border-radius: 6px; }
+  #start { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; flex-direction: column;
+           gap: 14px; padding: 16px; text-align: center; transition: opacity 0.8s ease;
+           background: radial-gradient(ellipse at center, #2a2f40, #151924);
+           font-family: system-ui, "Segoe UI", "Noto Sans", "Helvetica Neue", Arial, sans-serif; color: #ece6da; }
+  #start.gone { opacity: 0; pointer-events: none; }
+  #start h1 { margin: 0; font-weight: 600; font-size: clamp(28px, 5.5vw, 50px); letter-spacing: 0.02em; }
+  #start p { margin: 0; max-width: 32em; font-size: clamp(14px, 2.1vw, 17px); line-height: 1.5; color: #cfc8bb; }
+  #load { width: min(320px, 80vw); display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+  #load .bar { height: 6px; border-radius: 3px; background: rgba(236, 230, 218, 0.16); overflow: hidden; }
+  #load .bar i { display: block; height: 100%; width: 2%; border-radius: 3px; background: #f0b46a; }
+  #load .txt { font-size: 13px; color: #b9b2a6; min-height: 1.3em; }
+  #load.failed .txt { color: #ffb0a0; }
+  /* compact corner panel, folds to one button; ?hud=0 hides it with the hint */
+  #panel { position: fixed; right: max(10px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); z-index: 6;
+           display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 10px;
+           box-sizing: border-box; background: rgba(14, 17, 24, 0.55); color: #ece6da; backdrop-filter: blur(6px);
+           font: 12px/1.2 system-ui, "Segoe UI", "Noto Sans", Arial, sans-serif; }
+  #panel .row { display: flex; align-items: center; gap: 8px; }
+  #tod { width: 150px; accent-color: #f0b46a; height: 24px; margin: 0; }
+  #todLabel { min-width: 5.6em; color: #f6d7a8; }
+  #panel button { font: inherit; padding: 4px 10px; min-height: 28px; border-radius: 999px; cursor: pointer;
+                  border: 1px solid #8a96a4; background: transparent; color: #dde3ea; }
+  #panel button:hover, #panel button:focus-visible { background: #8a96a4; color: #14181e; outline: none; }
+  #foldBtn { min-width: 30px; padding: 4px 0 !important; }
+  #panel.folded .row.body { display: none; }
+  #hint { position: fixed; right: 10px; top: 8px; z-index: 5; pointer-events: none; color: rgba(236, 230, 218, 0.62);
+          font: 11px/1.3 system-ui, Arial, sans-serif; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }
+  body.noui #panel, body.noui #hint { display: none; }
+  @media (max-width: 520px) { #hint { display: none; } #tod { width: 120px; } }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="app"></div>
+<div id="hud"></div>
+<div id="hint">Drag to orbit · ← → time of day · Space: orbit · H: stats</div>
+<div id="panel">
+  <div class="row body">
+    <input id="tod" type="range" min="0" max="1" step="0.001" value="0.2" aria-label="Time of day, golden hour to night">
+    <span id="todLabel" aria-live="polite">golden hour</span>
+  </div>
+  <div class="row body"><button id="orbitBtn" type="button" aria-pressed="true">Orbit: on</button></div>
+  <div class="row"><button id="foldBtn" type="button" aria-expanded="true" aria-label="Hide the time-of-day panel">–</button></div>
+</div>
+<div id="start">
+  <h1>Spiral Plaza</h1>
+  <p>A sandstone plaza at dusk, a twisted brass-and-stone spire, and two cypress avenues running to the horizon. Slide from golden hour to night; the lanterns light after sunset.</p>
+  <div id="load" role="progressbar" aria-label="Loading the scene" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <div class="bar"><i></i></div>
+    <div class="txt" aria-live="polite">Loading…</div>
+  </div>
+</div>
+<script type="module" src="./js/main.js" onerror="document.querySelector('#load .txt').textContent = 'Could not load the scene (network). Reload to try again.'"></script>
+</body>
+</html>

@@ -11,7 +11,7 @@ import { decodePNG } from './lib/png.mjs';
 import { imageDiff } from './lib/measure-core.mjs';
 const require = createRequire(process.env.TB_PLAYWRIGHT_DIR || import.meta.url);
 const { chromium } = require('playwright-core');
-const args = process.argv.slice(2), opt = (k, d) => (args.find(a => a.startsWith(`--${k}=`)) || `--${k}=${d}`).split('=')[1];
+const args = process.argv.slice(2), opt = (k, d) => (args.find(a => a.startsWith(`--${k}=`)) || `--${k}=${d}`).split('=').slice(1).join('=');
 const [A, B, out, ...ts] = args.filter(a => !a.startsWith('--'));
 const [W, H] = opt('size', '640x360').split('x').map(Number), warm = +opt('warm', 3), times = ts.length ? ts.map(Number) : [30, 90, 150, 220];
 mkdirSync(out, { recursive: true });
@@ -22,7 +22,7 @@ async function grab(file, t) {
   p.on('pageerror', e => errs.push(e.message));
   const url = /^https?:\/\//.test(file) ? file : 'file://' + path.resolve(file), sep = url.includes('?') ? '&' : '?';
   await p.goto(url + sep + 'manual=1&scale=1');
-  const manual = await p.waitForFunction(() => window.__ready || typeof window.__renderAt === 'function', null, { timeout: 120000 }).then(() => p.evaluate(() => typeof window.__renderAt === 'function')).catch(() => false);
+  const manual = await p.waitForFunction(() => window.__ready === true || (window.__ready === undefined && typeof window.__renderAt === 'function'), null, { timeout: 120000 }).then(() => p.evaluate(() => typeof window.__renderAt === 'function')).catch(() => false);
   let mode = 'manual';
   if (manual) await p.evaluate(([t, w]) => window.__renderAt(t, w), [t, warm]);
   else { mode = 'realtime'; await p.goto(url + sep + `t=${t}`); await p.waitForTimeout(6000); }

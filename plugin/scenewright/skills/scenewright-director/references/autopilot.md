@@ -26,10 +26,10 @@ Ask once, in stage 1, after the purpose and profile (it counts toward the four q
 | Mode | What happens | Cost | Pick when |
 |---|---|---|---|
 | **Manual rounds** | One round, then the user looks and gives notes; the next round starts from those notes | One round at a time; the user's time between rounds | The user wants to steer taste closely, or the brief is vague |
-| **Autopilot** | Rounds run on their own until a stop rule fires; the user reviews at the end (optionally after round 1) | **High.** Each round is a build/fix subagent plus 3–4 critic agents; `loop.mjs estimate` gives tokens and time for the scene's size | The brief and the look target are clear, the user would rather review once |
+| **Autopilot** | Rounds run on their own until a stop rule fires; the user reviews at the end (optionally after round 1) | **High.** Builders plus 3–4 critics per round; `loop.mjs estimate` gives tokens and time | The brief and the look target are clear, the user would rather review once |
 
 **State the cost as tokens and time, then stop.** Run `node scripts/loop.mjs estimate --scene small|medium|large
---max-rounds N`, show its numbers in the user's language with the round cap and time budget, and **end your turn**.
+--max-rounds N --builders B --critics C` (judge included; also for `init`), show its numbers in the user's language with the round cap and time budget, and **end your turn**.
 - **A request for autopilot is not yet a yes**, nor is a budget you can see in the session. Nobody there to answer: manual.
 - `init` needs the user's yes to those numbers, quoted, in `--agreed`. Never write words there the user did not say.
 - **No money unless asked:** most people are on a subscription, and a price depends on the model. If asked, ask which

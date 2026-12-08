@@ -56,6 +56,20 @@ mirror pass, post passes) and added this full warm-up to remove them. `compileAs
   `renderer.info.programs.length`); `scenewright-director` `scripts/shot.mjs` writes it next to the images, so a review can see a
   jump in draws or programs without opening the code.
 
+**Before cutting detail, change one thing and read the answer** (shader-skills, Gökay Aydoğan, MIT,
+https://github.com/gokayfem/shader-skills, `frame-budgets.md`):
+
+| Symptom | Change only | Reading |
+|---|---|---|
+| Slow when looking into cloud, fog or shafts | Render size, same shot and steps | Time falls about as fast as pixel count: cost per pixel, so lower that pass's resolution, not the whole image (there: 2.78× pixels made clouds 2.7× slower, a wreck only 1.7×) |
+| Slow when turning toward dense plants, even at low resolution | Nothing; count draws, instances, triangles on the same turn | Many draws: batching. Many tiny triangles: LOD. Any dropped work makes the comparison void |
+| First visit hitches, repeat visits are smooth | Replay the same path cold | Streaming or upload, not drawing (§11–12); a shader change cannot fix it |
+| Hitch when an effect starts | Capture that frame | Allocation or program compile; warm it before a predictable burst (§9) |
+| GPU time fits, frames still late | CPU update and submission alone | Per-frame CPU work (`perf.md` §1, §14 here) or a `readPixels` the frame waits on |
+
+Record median and p95 frame time, actual render size and tier with each number; one still fps reading hides both
+view-dependent cost and hitches.
+
 *Why:* fps alone says "slow", not "which pass". Per-pass timers plus off flags name the pass to fix (shadows, AO,
 post...), and the fix then comes from §11–13 or `scenewright-lighting` `shadows.md` instead of a blind global cut.
 

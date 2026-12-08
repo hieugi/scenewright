@@ -30,7 +30,7 @@ pizza-studio demo: both versions "passable but not yet usable", the with-skill f
   blocks very close up.
 - **Shader detail layer** (`bake-and-shade.md` §4): small noise in **the object's real coordinates** (local position ×
   metres, not UV) added to normal and roughness, sometimes albedo (±3-5 %). No resolution limit.
-- **Switch on by pixel footprint, not distance:** `k = smoothstep(2.0, 0.5, fwidth(p_local) × frequency)`; octaves under
+- **Switch on by pixel footprint, not distance:** `k = 1 − smoothstep(0.5, 2.0, fwidth(p_local) × frequency)`; octaves under
   about half a pixel fade out, so there is no far flicker and no wasted work.
 - **Real scale** (`approach.md` §3): tomato skin pores ~0.1 mm, cheese bubbles 0.5-3 mm, knife marks 0.2-0.5 mm wide,
   linen threads 0.3 mm. Mesh displacement detail also rises near the camera (procedural `camera.md` §8).

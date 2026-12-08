@@ -72,6 +72,28 @@ returns NaN (glsl-studies `prompt.md` §H2). Choose `e` from the object scale or
 or proportional to `t`), not a fixed tiny constant: the error of `length` and `sin` (about 1e-4 relative under software
 rendering) must stay small against `e`.
 
+**Exact, bound or approximate: label every distance function** (shader-skills, Gökay Aydoğan, MIT,
+https://github.com/gokayfem/shader-skills, `AGENTS.md`). *Exact*: the true distance (sphere, box, round cone).
+*Bound*: never more than the true distance, so a step of `d` cannot pass the surface (union, intersection, smooth union,
+a deformation divided by its Lipschitz constant). *Approximate*: neither (displacement, an uncorrected twist or bend).
+The march must treat each kind differently, and a label written next to the function stops a later edit from marching
+an approximate field at full step. A deformation's constant is the largest stretch of its Jacobian: a twist of `k`
+radians per unit at radius `r` has `L = (kr + sqrt(k²r² + 4)) / 2` (not `sqrt(1 + k²r²)`, which is smaller); divide by
+`L` at the largest radius the object reaches and put a bounding cylinder around it, or the whole scene marches at
+`1/L` speed. **Check the property, not the picture:** `templates/sdf-props.glsl` runs with `scenewright-director`
+`scripts/glsl-check.mjs` and tests projection onto the surface for an exact SDF (`p − d·∇d` lands at `d ≈ 0`), signs
+for points built inside and outside a twisted box, `|d(a) − d(b)| ≤ |a − b|` for the corrected twist, and the band of
+a smooth union, each with a control that must fail (removing the `1/L` makes the Lipschitz group fail). Swap in your
+own block and keep the property. *Why:* an uncorrected twist looks right from most angles and leaves holes only at
+grazing views, which a review screenshot rarely hits; the property check fails at once.
+Combinators keep a bound only under conditions: `min` and `max` always do, but the rounded intersection
+`length(max(vec2(a, b), 0)) + min(max(a, b), 0) − r` is a bound only where the gradients of `a` and `b` are orthogonal.
+Next to a twist (or any field whose gradient tilts) it can grow up to √2 times faster than the distance: divide the
+outer `length` term by √2 or label it approximate. **Run the Lipschitz pair test on the whole field** (the `map` the
+march uses), again after every shape change, not only on each block. *Why:* in a twisted-spire demo the march counters
+(§10) stayed at 0 and every image looked right, while the whole-field test failed on 2.5 % of the pairs, all at the
+rounded edges of bands that followed the twist.
+
 **Steps and hits** (glsl-studies `prompt.md` §H3):
 - Hit when `d < ε·t` (or a fixed ε for a small studio object). If the step is clamped,
   `t += clamp(d·k, minStep, maxStep)`, keep **`minStep < 0.5 × hit epsilon`**: a larger minimum slices curved surfaces
@@ -89,6 +111,15 @@ start at `p + N·bias` (bias ~1–2 % of the object size), `tMin` about twice th
 `res = min(res, k·h/t)`. The "improved" variant that triangulates with the previous step's `h` bands into alternating
 zebra stripes on scaled or non-unit fields; use it only on a true distance, and check it on clay (`scenewright-lighting`
 `references/verify.md` §2).
+
+**A marched object inside a mesh scene lights itself with the scene's own terms**: the same hemisphere or environment
+irradiance the meshes get (three.js: `mix(ground, sky, 0.5 + 0.5·n.y)` times albedo/π), the same local-light function,
+the same fog, and no fill of its own keyed to anything else (lamps on, a dark zenith). Check it in clay: a shaded patch
+of the marched object against a shaded mesh of the same albedo in the same frame, at every stop of a time or weather
+slider; they should agree within about 20 % and change in the same order (`scenewright-lighting` `references/verify.md`
+§2). *Why:* a raymarched spire collected fixes over several review rounds (a night fill tied to the lamps, its own lamp
+formula, a darker foot) until its shaded wall was brighter at night than at sunset while the stone plinth beside it, a
+mesh, dimmed correctly; critics on stills never saw it, the user saw it at once on the slider.
 
 **NaN sources in GLSL ES** (glsl-studies `prompt.md` §H1): `pow(x, y)` is undefined for `x < 0`, even for `y = 2`;
 square by multiplication (`float d = e; d * d`) and write `pow(max(x, 1e-6), y)` for other exponents. `sqrt` and

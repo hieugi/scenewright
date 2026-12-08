@@ -26,6 +26,9 @@ node_modules/
 # Input files for eval cases (reference photos, user models): never committed
 plugin/scenewright/skills/*/evals/*/files/*
 !plugin/scenewright/skills/scenewright-procedural/evals/*/files/index.html
+# Reports written by `claude plugin eval` (regenerated on every run)
+plugin/scenewright/evals/results/
+plugin/scenewright/skills/*/evals/results/
 
 # Demo 08: the character model is not redistributable; each user downloads it (see demos/08-character-control/README.md)
 demos/08-character-control/assets/fox/

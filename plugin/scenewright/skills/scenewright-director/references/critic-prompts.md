@@ -57,7 +57,8 @@ JSON only: {"better": "A" | "B" | "same", "reason": "<one sentence>"}
 ```
 
 Sheet: `node scripts/ab-sheet.mjs old.png new.png --out ab/sheet_NN.png` (add `--crop ... --nearest` for detail).
-Decode with the key in `ab/keys/`, which the judge never sees.
+Decode with the key in `ab/keys/`, which the judge never sees. Read only the `better` field: the judge's prose can
+swap the labels even when its verdict is right (it happened on two of four sheets in one loop).
 
 ## 4. Lens critic: before/after against the target (not blind)
 
@@ -80,6 +81,11 @@ Budget: one focused pass, about 12 edits, at most 3 capture runs, about 30 minut
 Re-shoot only the affected shots, look at them, run scripts/measure.mjs. Revert every change that is not clearly better.
 Append to the round log: changed / reverted / numbers before -> after / still open. Reply in 5–10 lines.
 ```
+
+- **Give every measured defect a target range**, not a direction: "night luma P50 0.08–0.15", not "darker". *Why:* told
+  only that night was too bright (P50 0.43), a fixer brought it to 0.05 and the gate flagged it as crushed.
+- **Check a layout defect in the code before handing it over.** A critic sees one camera; two critics reported avenues
+  leaving a plaza's corner that were on the plaza's axes all along. The fix was the camera, not the layout.
 
 ## 6. Standing decisions block (paste into every critic and fixer prompt)
 

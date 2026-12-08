@@ -1,7 +1,7 @@
 // Round bookkeeping for the closed review loop (references/autopilot.md). Pure Node, no browser.
 // State lives in one JSON file next to the brief (default LOOP.json), so a loop survives a context reset or a new session.
 //
-//   node loop.mjs estimate --scene small|medium|large [--max-rounds 5]
+//   node loop.mjs estimate --scene small|medium|large [--max-rounds 5] [--builders 1] [--critics 4]
 //        what an autopilot loop will use, in tokens and time, to show the user before they agree
 //   node loop.mjs init --mode autopilot --scene small|medium|large --max-rounds 5 --minutes 180 --agreed "<the user's yes, quoted>"
 //   node loop.mjs init --mode manual
@@ -131,20 +131,50 @@ export function gatesProblems(gates) {
   return [];
 }
 
-/** What one autopilot round uses. Processed tokens count everything the agents read again from the cache; new tokens
- *  leave that out. Measured on one small scene (short rounds, few critics) and one large scene; medium is in between. */
+/** What an autopilot loop uses, per agent, in millions of new tokens (input not read from the cache, plus output) and
+ *  minutes. Processed tokens also count cache reads: about 12–25 times the new tokens (measured 21 times over a whole
+ *  four-round loop, the lead included).
+ *  Round 1 builds from nothing: one build per builder (in parallel), plus a foundation pass when several builders share
+ *  a page. Later rounds only fix a defect list: one fixer per owner touched. A lone builder fixes the whole list, so its
+ *  fix round costs about as much as its first build; with several owners each fixer gets a share of the list.
+ *  Every round adds the critics (focused, world-logic, regression judge: count each one) and the lead's own work.
+ *  Calibration, new tokens from the agents' own usage records:
+ *  - large, six builders and a foundation pass, round 1: each first build 0.28–0.37 M, 54–104 tool calls, about 90
+ *    minutes in parallel; fix rounds: 0.16–0.24 M per fixer; critics and judge about 0.075 M each;
+ *  - medium, one builder, three critics and a judge, four rounds: first build 0.38 M (23 min); fixes 0.26–0.51 M
+ *    (14–16 min); each critic or judge 0.05–0.07 M; the lead about 0.09 M a round; loop 2.76 M new tokens, 58 M
+ *    processed, 87 minutes.
+ *  Small figures are scaled from medium; treat every figure as a range, not a promise. */
 export const ESTIMATE = {
-  small: { newTokens: [0.05, 0.3], processed: [0.8, 3], minutes: [3, 15] },
-  medium: { newTokens: [0.2, 0.6], processed: [2, 8], minutes: [8, 25] },
-  large: { newTokens: [0.5, 1], processed: [5, 15], minutes: [15, 35] },
+  small: { build: [0.1, 0.25], foundation: [0.04, 0.08], fix: [0.08, 0.25], critic: [0.04, 0.06], lead: [0.03, 0.08],
+    buildMin: [10, 30], foundationMin: [5, 10], fixMin: [8, 20], verifyMin: [4, 10] },
+  medium: { build: [0.25, 0.45], foundation: [0.08, 0.15], fix: [0.2, 0.5], critic: [0.05, 0.07], lead: [0.05, 0.12],
+    buildMin: [20, 60], foundationMin: [8, 15], fixMin: [12, 30], verifyMin: [5, 15] },
+  large: { build: [0.25, 0.4], foundation: [0.12, 0.2], fix: [0.1, 0.25], critic: [0.05, 0.08], lead: [0.08, 0.2],
+    buildMin: [60, 100], foundationMin: [10, 20], fixMin: [25, 50], verifyMin: [15, 30] },
 };
-export function estimate(scene, rounds) {
+const PROCESSED = [12, 25];
+export function estimate(scene, rounds, { builders = 1, critics = 4 } = {}) {
   const e = ESTIMATE[scene];
   if (!e) throw new Error('scene must be small, medium or large');
   if (!Number.isInteger(rounds) || rounds < 1) throw new Error('max-rounds must be a whole number >= 1');
-  const f = ([a, b], d) => `${+(a * rounds).toFixed(d)}–${+(b * rounds).toFixed(d)}`;
-  return { scene, rounds, newTokensM: f(e.newTokens, 2), processedTokensM: f(e.processed, 1), minutes: f(e.minutes, 0),
-    text: `Autopilot on a ${scene} scene, up to ${rounds} round(s), rough estimate: ${f(e.newTokens, 2)} million new tokens (${f(e.processed, 1)} million processed, counting what is read again from the cache) and ${f(e.minutes, 0)} minutes. It counts toward the usage limits of your plan. Manual rounds use one round at a time and stop for your notes.` };
+  if (!Number.isInteger(builders) || builders < 1) throw new Error('builders must be a whole number >= 1');
+  if (!Number.isInteger(critics) || critics < 0) throw new Error('critics must be a whole number >= 0');
+  const add = (...rs) => rs.reduce((a, r) => [a[0] + r[0], a[1] + r[1]], [0, 0]);
+  const mul = (r, k) => [r[0] * k, r[1] * k];
+  const shared = add(mul(e.critic, critics), e.lead);
+  const first = add(mul(e.build, builders), builders > 1 ? e.foundation : [0, 0], shared);
+  const later = add(mul(e.fix, builders), shared);
+  const tokens = add(first, mul(later, rounds - 1));
+  const firstMin = add(e.buildMin, builders > 1 ? e.foundationMin : [0, 0], e.verifyMin);
+  const laterMin = add(e.fixMin, e.verifyMin);
+  const minutesR = add(firstMin, mul(laterMin, rounds - 1));
+  const r = ([a, b], d) => `${+a.toFixed(d)}–${+b.toFixed(d)}`;
+  const newTokensM = r(tokens, 1), processedTokensM = r([tokens[0] * PROCESSED[0], tokens[1] * PROCESSED[1]], 0);
+  const minutes = r(minutesR, 0);
+  const split = rounds > 1 ? ` Round 1 builds from nothing (${r(first, 1)} million, ${r(firstMin, 0)} min); each later round fixes (${r(later, 1)} million, ${r(laterMin, 0)} min).` : '';
+  return { scene, rounds, builders, critics, newTokensM, processedTokensM, minutes, firstRoundM: r(first, 1), laterRoundM: r(later, 1),
+    text: `Autopilot on a ${scene} scene with ${builders} builder(s) and ${critics} critic(s), up to ${rounds} round(s), rough estimate: ${newTokensM} million new tokens (${processedTokensM} million processed, counting what is read again from the cache) and ${minutes} minutes.${split} It counts toward the usage limits of your plan. Manual rounds use one round at a time and stop for your notes.` };
 }
 
 /** The round to deliver or revert to. A round the regression judge rated `worse` is never the best while another
@@ -235,14 +265,14 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
   const quote = (k) => (typeof f[k] === 'string' && f[k].trim().length > 1 ? f[k].trim() : null);
   try {
     if (cmd === 'estimate') {
-      console.log(estimate(f.scene, num('max-rounds', DEFAULTS.maxRounds)).text);
+      console.log(estimate(f.scene, num('max-rounds', DEFAULTS.maxRounds), { builders: num('builders', 1), critics: num('critics', 4) }).text);
       console.log('Show this to the user in their language, then end your turn and wait. A request for autopilot is not yet a yes to this.');
     } else if (cmd === 'init') {
       if (existsSync(file) && !f.force) throw new Error(`${file} exists (--force to reset)`);
       const s = initState({ mode: f.mode || 'manual', maxRounds: num('max-rounds', DEFAULTS.maxRounds), minutes: num('minutes', DEFAULTS.minutes), plateau: num('plateau', DEFAULTS.plateau), patience: num('patience', DEFAULTS.patience) });
       if (s.mode === 'autopilot') {
         if (f['max-rounds'] == null || f.minutes == null) throw new Error('autopilot needs --max-rounds and --minutes: the user agrees to both');
-        const e = estimate(f.scene, s.options.maxRounds), agreed = quote('agreed');
+        const e = estimate(f.scene, s.options.maxRounds, { builders: num('builders', 1), critics: num('critics', 4) }), agreed = quote('agreed');
         if (!agreed) throw new Error(`autopilot needs --agreed "<the user's own words>", said after they saw the estimate. Not agreed yet: show it and end your turn.\n  ${e.text}`);
         s.agreement = { user: agreed, shown: e.text, minutesCap: s.options.minutes };
       }

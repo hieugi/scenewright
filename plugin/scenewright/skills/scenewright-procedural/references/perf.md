@@ -45,6 +45,13 @@ throw before `requestAnimationFrame`, freezing the scene. Prevention:
   (half-density buffer, ×1.5 wider). Rocks detailed < 40 m, coarse to 150 m; pebbles < 30 m.
 - **Fade, never hard-cut:** small objects scale to 0 over `0.7*maxD .. maxD`; leaves shrink width to 0.
 - Every distance threshold × `det` (dynamic draw-distance factor), except terrain.
+- **Choose a level by the error it shows in pixels, not by metres:** `errorPx = worldError × focalPx / depth`, with
+  `focalPx = 0.5 × viewportHeight / tan(fovY / 2)` and `worldError` the size of the detail the coarser level drops
+  (about 2.4 % of a tree's height in the source study); switch when `errorPx` falls under ~1–2 px. *Why:* metre
+  thresholds are tuned for one FOV and one screen, and pop on a narrower lens or a 4K display; the pixel rule moves with
+  both. Apply **the same wind and bend** to both levels in the same canonical space, or crowns jump at the switch; review
+  with a slow forward move through the boundary (shader-skills, Gökay Aydoğan, MIT,
+  https://github.com/gokayfem/shader-skills, `forest-lod-temporal.md`).
 - Three.js instanced props with near/far levels: complementary dithered cross-fade and per-instance pools, `perf-scale.md` §13.
 
 ## 4. Dynamic resolution

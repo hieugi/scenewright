@@ -126,3 +126,43 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+---
+
+Parts of the `scenewright` skills (v0.43.0 and later) are derived from **shader-skills** by Gökay Aydoğan (gokayfem),
+https://github.com/gokayfem/shader-skills, used under the MIT License (licence text below). Code is newly written for
+scenewright; rules, check designs and the eval pattern are adapted. Material that shader-skills itself credits to other
+authors (papers, SmartImposter, three-mesh-bvh and others) is not used. Marked "shader-skills" where used:
+
+- `scenewright-director`: `scripts/glsl-lint.mjs` and `scripts/lib/glsl-lint-core.mjs` (rules from
+  `skills/shader-art-coding/scripts/glsl_tools.py`); `references/verify-gates.md` §8 (lint).
+- `scenewright-procedural`: `templates/sdf-props.glsl` and `references/raymarch-sdf.md` §11 (exactness labels and property
+  tests, from `AGENTS.md`); `perf-scale.md` §10 (diagnosis table, from `references/frame-budgets.md`); `perf.md` §3
+  (pixel-error LOD, from `references/forest-lod-temporal.md`); `templates/oklab.js` and `recipes/oklab-gradients.md`.
+- `scenewright-materials`: `recipes/hex-tiling.md` (from `references/material-sampling.md`; the method itself is
+  Mikkelsen, JCGT 2022).
+- `plugin/scenewright/evals/` and `tests/plugin-evals.test.mjs` (from `evals/README.md` and `tests/check_evals.py`).
+
+```
+MIT License
+
+Copyright (c) 2026 gokayfem
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

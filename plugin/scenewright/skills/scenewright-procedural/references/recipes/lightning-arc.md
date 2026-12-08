@@ -36,7 +36,7 @@ void main(){
   float d = abs(dot(ap, nrm) - jag * L * 0.06) + length(ap - ab * h - nrm * dot(ap, nrm)); // off-end distance
   float on = step(0.35, hash(strike + 3.0));
   float glow = 6.0 / (6.0 + d) * 0.4 + 2.0 / (2.0 + d * d);
-  glow *= on * smoothstep(400.0, 0.0, d);                  // cut the long tail off-screen
+  glow *= on * (1.0 - smoothstep(0.0, 400.0, d));         // cut the long tail off-screen
   o = vec4(vec3(0.55, 0.7, 1.0) * glow, 1.0);
 }
 ```

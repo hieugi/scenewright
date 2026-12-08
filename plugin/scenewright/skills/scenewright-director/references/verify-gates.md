@@ -26,6 +26,9 @@ density, local contrast, palette in CIELAB) and prints PASS/WARN with a fix hint
   0.10, local contrast 0.06 vs 0.09 (a sparse world without printed detail). The critics scored it 3/10 against 8/10.
 - **Regression:** `--target baseline.png` adds tolerance checks against the approved frame and lists palette colours that
   went missing. `--strict` exits 1 on any WARN (a loop gate, never proof).
+- **Every acceptance check needs a switch that must make it fail** (`?mix=rgb` for an Oklab ramp, `?diagbreak=step` for
+  march counters, a removed `1/L` for a twist bound). Run both; a check that passes both ways measures nothing. *Why:* a
+  first sky-ramp check passed with linear RGB as well, so it could not show what Oklab added.
 - **A PASS means "not obviously off".** Metrics see grading, light balance and lens; they do not see shapes, construction,
   density or composition, which decided every verdict in the papercraft source project (an early build passed 19 of 20
   gates while blind critics scored it 3.5 against 7.5–8).
@@ -48,6 +51,14 @@ density, local contrast, palette in CIELAB) and prints PASS/WARN with a fix hint
   every capture in that batch timed out on page load.
 - **Capture every mode in the first pass** (day and night, each area or biome): a night-only bug (an undefined `dt` in a
   night-only path) slipped past a day-only capture and broke every night frame in demo 09 round 5.
+- **Lint shaders before compiling:** `node scripts/glsl-lint.mjs <page dir>` reads `.glsl` files, GLSL template
+  literals in `.js`/`.html` and `glsl` fences in Markdown, without a browser. Errors: `smoothstep` with literal edges
+  not increasing (write `1.0 - smoothstep(lo, hi, x)`), `clamp` with literal bounds reversed, `pow` of a negative
+  literal; warning: `fract(sin(...) * 43758.5453)` hashes (use an integer hash). *Why:* the spec leaves these undefined
+  or GPU-dependent, so every compiler accepts them and software rendering usually draws the expected pixel; the lint
+  found reversed edges in three recipes the skills themselves shipped. CI runs it over the skills
+  (`tests/glsl-lint.test.mjs`). Rules adapted from shader-skills (Gökay Aydoğan, MIT,
+  https://github.com/gokayfem/shader-skills), `glsl_tools.py check`.
 - **Compile every hand-written shader before any capture.** `glslangValidator -S frag file.glsl` when it is installed
   (strict GLSL ES; exit 0 and no errors), otherwise `scripts/glsl-check.mjs --compile-only file.glsl` (the browser's
   WebGL2 compiler; prints the log with warnings, such as `pow` of a constant negative, exit 2 on errors). Join shared
@@ -129,6 +140,7 @@ each into a gated number:
 | Light volumes seen from the wrong side (a window shaft toward the camera lies over its own facade as a sourceless band) | frames from the viewer's actual positions | `beamsWithoutSource = 0` and no shaft drawn over the facade it leaves (`beamsCrossingFacade = 0`) |
 | Water inside a floating hull (the hull bottom sits below the water plane, so the river surface shows inside the boat) | frames looking into each boat with and without the water mesh; diff them | no pixel inside a hull changes; `waterInsideHulls = 0` read from the uniforms the shader uses (a count of inputs passed in stays green while the cut is off) |
 | Thin features that shimmer when the camera moves (wires, hair tips, grass, fine SDF detail) | `scripts/flicker.mjs <url> <t> 7 --orbit=2`: the camera steps 2° per frame at a fixed `t` | `mad2` (second difference: flips from frame to frame, unlike parallax, which slides) no higher than the baseline or than the scene with the feature off; `mad2` above `mad1` means aliasing, pixel snapping or unsettled temporal smoothing (raise `--warm`). For scale: at 1.5° steps a visibly shimmering wire read 22, stable studies 2–10 (method and numbers adapted from glsl-studies, Gökay Aydoğan, MIT, `fibres/README.md`, `fur/FUR_REPORT.md`) |
+| Light that changes in the wrong order across a slider (a shaded wall brighter at night than at sunset) | sweep the time or weather slider at a fixed camera; measure fixed shaded patches, in clay | each patch dims and brightens in the order its light does; a custom-shaded object tracks a mesh of the same albedo (`scenewright-lighting` `references/verify.md` §2) |
 | Text in the page's languages with missing glyphs (Vietnamese letters with two diacritics, such as o with circumflex and grave, in a font without them: the browser composed the marks from a fallback and they split off) | render on the target OS fonts, or list the font stack per language; split text by grapheme (`Intl.Segmenter`) after NFC | fonts with full coverage first in every stack used for that language; no glyph-by-glyph drawing of code points |
 
 *Why:* each of these looked fine on every frame the loop captured; each took one cheap check to catch once named. Add the

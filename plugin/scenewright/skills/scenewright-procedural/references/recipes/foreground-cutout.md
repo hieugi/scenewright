@@ -38,7 +38,7 @@ function paintMound(w, h, rnd) {
 ```
 ```glsl
 // fragment: feather the plane border; vertex: pos.x += uWind * sin(uTime * 1.3 + pos.x) * uv.y * uv.y;
-float edge = smoothstep(0.0, 0.06, vUv.x) * smoothstep(1.0, 0.94, vUv.x) * smoothstep(1.0, 0.9, vUv.y);
+float edge = smoothstep(0.0, 0.06, vUv.x) * (1.0 - smoothstep(0.94, 1.0, vUv.x)) * (1.0 - smoothstep(0.9, 1.0, vUv.y));
 vec4 t = texture(uMap, vUv); o = vec4(mix(t.rgb, uFog, uLayerFog), t.a * edge);
 ```
 

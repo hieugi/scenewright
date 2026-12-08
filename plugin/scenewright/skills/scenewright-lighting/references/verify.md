@@ -44,6 +44,11 @@ catches on the first pass.
 Hand-written scenes (WebGL2 / WebGPU, raymarched): add `uniform float uClay`; when on, `albedo = vec3(0.45)`, roughness
 0.7, lights, shadows, AO and fog unchanged.
 
+**A custom-shaded object among meshes** (raymarched, or a hand-written `ShaderMaterial`) computes its own light, so it
+can drift from the scene's. In clay, measure a shaded patch of it next to a shaded mesh in the same frame at every stop
+of the time or weather slider: within about 20 % and in the same order, or it is lit by terms the scene does not have
+(`scenewright-procedural` `references/raymarch-sdf.md` §11).
+
 **Strict grey, `?diag=gray`:** clay keeps coloured light, which is right for judging the light but hides form behind
 hue. The strict view also sets every light, the sky and fog to their luminance (`dot(c, vec3(0.2126, 0.7152, 0.0722))`)
 and **mutes large emissive and additive effects** (fire, plasma, bloom) to a dim grey, so silhouette, self-shadowing and

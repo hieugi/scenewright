@@ -5,7 +5,7 @@ license: MIT
 compatibility: Built and tested with Claude Code (Claude models); follows the Agent Skills format, so other clients can load it, untested there. Three.js / WebGL2 in a modern browser; the lookdev room is served over HTTP; templates tested with Node 20+.
 metadata:
   suite: "scenewright"
-  version: "0.42.0"
+  version: "0.43.1"
 ---
 
 # scenewright-materials: how surfaces look
@@ -195,6 +195,8 @@ real-object strength hold in every profile.
   fibre and paper-look numbers; credited in place, licence text in `THIRD_PARTY_NOTICES.md`.
 - glsl-studies (© 2026 Gökay Aydoğan, MIT): `hierCracks()` in `templates/matcore.js` and the recipes and sections
   marked "glsl-studies" adapt its designs and numbers; credited in place, licence text in `THIRD_PARTY_NOTICES.md`.
+- shader-skills (© 2026 Gökay Aydoğan, MIT): `recipes/hex-tiling.md` follows its sampling study (method from
+  Mikkelsen 2022); code newly written, credited in place, licence text in `THIRD_PARTY_NOTICES.md`.
 - Other `templates/` code is new and free to use; literature formulas (fast translucency, specular AA, Toksvig) are
   re-implemented and credited by name.
 - Physical values: the Physically Based database (CC0) and the papers in `physical-values.md`; numbers only.

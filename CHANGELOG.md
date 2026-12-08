@@ -4,6 +4,78 @@ What changed in each version of the `scenewright` skills, why, and which demo it
 plugin (`plugin/scenewright/.claude-plugin/plugin.json`). The review rounds of a demo are in its own `CHANGELOG.md`.
 "Laptop" means an integrated-GPU laptop. Skill files are cited as `file.md §N`.
 
+## v0.43.1
+
+Lessons from demo 16 (Spiral Plaza), the closed autopilot test of v0.43.0.
+
+### Added
+- **Combinators and the bound** (`scenewright-procedural` `raymarch-sdf.md` §11):
+  - the rounded intersection keeps the bound only where the two gradients are orthogonal; next to a twist it can grow
+    √2 times faster than the distance;
+  - run the Lipschitz pair test on the whole field, after every shape change.
+  - Found by the GPU property check while the march counters and every image looked right.
+- **A marched object inside a mesh scene lights itself with the scene's own terms** (`raymarch-sdf.md` §11;
+  `scenewright-lighting` `verify.md` §2):
+  - the same hemisphere irradiance and the same local-light function as the meshes, no fill of its own;
+  - checked in clay against a shaded mesh of the same albedo at every stop of the time slider.
+  - A spire lit by its own terms got brighter at night than at sunset; critics on stills missed it over four rounds.
+- **Every acceptance check needs a switch that must make it fail** (`scenewright-director` `verify-gates.md` §8).
+- **A new row in `verify-gates.md` §12:** light that changes in the wrong order across a slider.
+- **Fixer and judge** (`critic-prompts.md` §3, §5):
+  - the fixer gets target ranges, not directions;
+  - layout defects are checked in the code before a fixer gets them (one camera can fake them);
+  - the judge is decoded by its `better` field and the key only.
+
+### Fixed
+- `templates/sdf-props.glsl` says why its sampling shell starts beyond the corner radius: a shell sized from a face
+  reaches inside near the corners, where a correct SDF fails the `|∇d| = 1` test.
+
+## v0.43.0
+
+Lessons from [shader-skills](https://github.com/gokayfem/shader-skills) by Gökay Aydoğan (MIT), a GLSL skill built
+around a tested function library, a checker and an eval suite. Most of its rendering advice was already in the skills
+(the dynamic-resolution numbers came from the same underwater scene), so this release takes the parts that check work:
+code is newly written, rules and designs are credited in place and in `THIRD_PARTY_NOTICES.md`.
+
+### Added
+- `scripts/glsl-lint.mjs`: a static GLSL lint that needs no browser. It reads `.glsl` files, GLSL template literals in
+  JS and HTML, and `glsl` fences in Markdown, and flags what every compiler accepts but the spec leaves undefined or
+  GPU-dependent: `smoothstep` edges or `clamp` bounds out of order, `pow` of a negative literal, sine hashes. CI runs it
+  over the skills (`verify-gates.md` §8).
+- **Routing evals** in `plugin/scenewright/evals/`: one case per skill, including the audio/animation and
+  lighting/materials boundaries, and five near misses that must fire no skill (CSS gradient, matplotlib noise, a Unity
+  compute shader, ffmpeg loudness, Blender renders for a shop). `tests/plugin-evals.test.mjs` checks every eval case of
+  the plugin against the `claude plugin eval` format for free and runs each grader pattern on example inputs.
+- **Exact, bound or approximate** labels for distance functions and the Lipschitz constant of a twist
+  (`raymarch-sdf.md` §11), with `templates/sdf-props.glsl`: GPU property checks (projection onto the surface, signs,
+  Lipschitz, smooth-union band), each with a negative control.
+- A diagnosis table for slow scenes, "change one thing and read the answer" (`perf-scale.md` §10), and LOD chosen by
+  the error in pixels instead of metres (`perf.md` §3).
+- `templates/oklab.js` (tested) and the procedural recipe `oklab-gradients`: sky, fog and palette ramps mixed in Oklab
+  or OkLCh, with measured reasons (mixing sRGB numbers dips darker than both ends; linear RGB runs bright).
+- Materials recipe `hex-tiling`: one baked tile sampled on a random triangle lattice, without seams or repeat.
+
+### Fixed
+- The autopilot estimate (`loop.mjs estimate`) is recalibrated on a measured four-round loop (a medium scene, one
+  builder, three critics and a judge): 2.76 M new tokens, 58 M processed, 87 minutes. The old ranges gave 0.9–2.1 M.
+  A lone builder's fix round costs about as much as its first build, because it fixes the whole defect list; each
+  critic or judge costs 0.05–0.07 M; processed tokens are 12–25 times the new ones, not 8–15. The medium range for that
+  loop is now 1.9–3.6 M; `--critics` counts the judge too.
+- Three recipes and one reference taught `smoothstep` with reversed edges, which `raymarch-sdf.md` §11 already lists as
+  undefined: `lightning-arc`, `foreground-cutout`, `closeup.md` §2. The lint found the first two; the third was in prose.
+- `glsl-check.mjs` left its render target bound to texture unit 0, so a check that sampled any `sampler2D` read the
+  target itself: WebGL skipped the draw and every group failed with no error.
+
+## v0.42.1
+
+### Fixed
+- The autopilot estimate (`loop.mjs estimate`) was far too low for scenes built by several agents: it priced every round
+  like one builder. It now counts builders and critics, prices round 1 (a build from nothing, plus a foundation pass when
+  builders share a page) apart from later rounds that only fix, and adds the lead's own work. In a test run, round 1 of
+  a large scene with six builders used about as many tokens as the old estimate gave for five rounds.
+- `flicker.mjs` and `compare-look.mjs` cut `--query=a=1&b=2` after the first `=`, and could start measuring before the
+  page had built its content (`__ready`), so the frames came out black.
+
 ## v0.42.0
 
 Lessons from [glsl-studies](https://github.com/gokayfem/glsl-studies) by Gökay Aydoğan (MIT): a large set of

@@ -186,6 +186,24 @@ test('the estimate states tokens and time, no money, and tells the agent to wait
     assert.doesNotMatch(o, /\$|usd|dollar/i);
   }
   assert.equal(run('estimate').status, 2);
+  const num = (o) => o.match(/rough estimate: ([\d.]+)–([\d.]+) million new tokens/).slice(1).map(Number);
+  const one = num(run('estimate', '--scene', 'large', '--max-rounds', '5').stdout);
+  const six = run('estimate', '--scene', 'large', '--max-rounds', '5', '--builders', '6').stdout;
+  assert.ok(num(six)[0] > one[0] * 2, 'several builders cost more');
+  assert.match(six, /Round 1 builds from nothing.*each later round fixes/);
+  // Calibration: round 1 of a large scene with six builders and a foundation pass measured about 2.3 M new tokens
+  // before its critics; the first-round range must contain it.
+  const r1 = six.match(/Round 1 builds from nothing \(([\d.]+)–([\d.]+) million/).slice(1).map(Number);
+  assert.ok(r1[0] <= 2.3 && 2.6 <= r1[1], r1.join('–'));
+  // Calibration: a four-round loop on a medium scene with one builder, three critics and a judge measured 2.76 M new
+  // tokens, 58 M processed and 87 minutes in all; the ranges must contain each figure.
+  const med = run('estimate', '--scene', 'medium', '--max-rounds', '4', '--critics', '4').stdout;
+  const m = num(med), p = med.match(/\(([\d.]+)–([\d.]+) million processed/).slice(1).map(Number);
+  const t = med.match(/ and ([\d.]+)–([\d.]+) minutes/).slice(1).map(Number);
+  assert.ok(m[0] <= 2.76 && 2.76 <= m[1], m.join('–'));
+  assert.ok(p[0] <= 58 && 58 <= p[1], p.join('–'));
+  assert.ok(t[0] <= 87 && 87 <= t[1], t.join('–'));
+  for (const bad of [['--builders', '0'], ['--builders', '1.5'], ['--critics', '-1']]) assert.equal(run('estimate', '--scene', 'small', ...bad).status, 2, bad.join(' '));
 }));
 
 test('gates are read from the page report; errors, overlaps, budgets and every view count', () => sandbox(({ run, page, read, put }) => {

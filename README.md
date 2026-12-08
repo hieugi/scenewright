@@ -129,6 +129,8 @@ evals/          test cases in the `claude plugin eval` format
 ```
 
 `references/recipes/` holds one short file per object or effect, read only when that object is asked for.
+`plugin/scenewright/evals/` checks the step before: that each kind of request fires the right skill, and that near
+misses (a CSS gradient, a Unity shader) fire none (`plugin/scenewright/evals/README.md`).
 A new skill is made only when requests need it on its own; a new style or genre goes into an existing skill.
 Descriptions say when to use a skill and never list techniques. `tests/skills-structure.test.mjs` checks the limits.
 The suite is built and tested with Claude Code and Claude models.
@@ -148,7 +150,8 @@ node --test "tests/*.test.mjs"
 
 Parts of the skills are derived from [abyssal-garden](https://github.com/Noniv/abyssal-garden) by Maksymilian Dendura
 (Noniv) and from [papercraft](https://github.com/xikhar/papercraft) and [papertrails](https://github.com/xikhar/papertrails) by Shikhar, and from
-[glsl-studies](https://github.com/gokayfem/glsl-studies) by Gökay Aydoğan, MIT License. Full notices:
+[glsl-studies](https://github.com/gokayfem/glsl-studies) and [shader-skills](https://github.com/gokayfem/shader-skills) by Gökay
+Aydoğan, MIT License. Full notices:
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## License

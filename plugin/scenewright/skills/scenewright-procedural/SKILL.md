@@ -5,7 +5,7 @@ license: MIT
 compatibility: Built and tested with Claude Code (Claude models); follows the Agent Skills format, so other clients can load it, untested there. Output runs in a modern browser (Canvas 2D, WebGL2, WebGPU, Web Audio). Templates are plain ES modules, tested with Node 20+; ffmpeg optional for video.
 metadata:
   suite: "scenewright"
-  version: "0.42.0"
+  version: "0.43.1"
 ---
 
 # scenewright-procedural: content generated in code, minimal assets
@@ -199,8 +199,10 @@ image goes unnoticed; shimmer, sparkle or pulsing is seen at once.
 abyssal-garden is MIT: code taken from it keeps the copyright notice (repo `THIRD_PARTY_NOTICES.md`); techniques from the
 harbor FPS can be reused freely. `templates/wfc.js` is adapted from papertrails, and `follow-camera.js` follows papertrails' designs (MIT, notice in `THIRD_PARTY_NOTICES.md`);
 `wind-field.js` follows glsl-studies' `common/wind.glsl` (Gökay Aydoğan, MIT, notice in `THIRD_PARTY_NOTICES.md`), as do
-the rules and recipes marked "glsl-studies" (`raymarch-sdf.md`, water, terrain, VFX loops); the rest of `templates/` is
-newly written. Ready-made models, images and
+the rules and recipes marked "glsl-studies" (`raymarch-sdf.md`, water, terrain, VFX loops). The sections marked
+"shader-skills" (SDF exactness and `templates/sdf-props.glsl`, the diagnosis table in `perf-scale.md` §10, pixel-error LOD in
+`perf.md` §3, `recipes/oklab-gradients.md`) follow shader-skills (Gökay Aydoğan, MIT, notice in `THIRD_PARTY_NOTICES.md`);
+code is newly written, like the rest of `templates/`. Ready-made models, images and
 audio are outside this skill; their sources, licences and attribution belong to `scenewright-models`.
 
 ## Reference map
@@ -238,4 +240,6 @@ audio are outside this skill; their sources, licences and attribution belong to 
 | `templates/follow-camera.js` | Game follow camera (SmoothDamp, window, look-ahead, springs, sight assist); read with `game-camera.md` §10; tested |
 | `templates/pixel-font.js` | Bitmap font and icons as strings, cached whole-scale drawing, clipped-corner plates, HUD scale; read with `recipes/pixel-font-hud.md`; tested |
 | `templates/worldgen.js` | Seeded overworld fields: terrain with a home floor, lattice roads, climate and softmax biomes, prop rows, sites per block, finds, place names, stamping; read with `worldgen.md`; tested |
+| `templates/oklab.js` | Oklab / OkLCh mixing for gradients, sky and palette ramps, gamut clamp, baked lookup row, GLSL version; read with `recipes/oklab-gradients.md`; tested |
+| `templates/sdf-props.glsl` | GPU property checks for SDF blocks (exact projection, signs, Lipschitz of a twist, smooth-union band) with negative controls; run with `scenewright-director` `scripts/glsl-check.mjs`; read with `raymarch-sdf.md` §11 |
 | `templates/dungeon.js` | `generateDungeon(seed, w, h)`: rooms, Prim corridors and loops, entrance, boss and hoard by BFS, caves; read with `recipes/dungeon-rooms.md`; tested |

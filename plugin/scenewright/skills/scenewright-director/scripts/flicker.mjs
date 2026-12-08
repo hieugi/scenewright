@@ -18,7 +18,7 @@ import { decodePNG } from './lib/png.mjs';
 import { orbitStability } from './lib/measure-core.mjs';
 const require = createRequire(process.env.TB_PLAYWRIGHT_DIR || import.meta.url);
 const { chromium } = require('playwright-core');
-const args = process.argv.slice(2), opt = (k, d) => (args.find(a => a.startsWith(`--${k}=`)) || `--${k}=${d}`).split('=')[1];
+const args = process.argv.slice(2), opt = (k, d) => (args.find(a => a.startsWith(`--${k}=`)) || `--${k}=${d}`).split('=').slice(1).join('='); // keep every '=' after the first (--query=a=1&b=2)
 const [file, t0s, Ns] = args.filter(a => !a.startsWith('--')); const t0 = +t0s, N = +(Ns || 16), warm = +opt('warm', 8);
 const [W, H] = opt('size', '480x270').split('x').map(Number), orbit = Number(opt('orbit', 0)), query = opt('query', '');
 const b = await chromium.launch({ executablePath: process.env.TB_CHROME || undefined, headless: true,
@@ -27,7 +27,8 @@ const p = await b.newPage({ viewport: { width: W, height: H } });
 const base = /^https?:\/\//.test(file) ? file : 'file://' + path.resolve(file);
 const errors = []; p.on('pageerror', (e) => errors.push(e.message));
 await p.goto(base + (base.includes('?') ? '&' : '?') + 'manual=1&scale=1' + (query ? '&' + query : ''));
-await p.waitForFunction(() => typeof window.__renderAt === 'function', null, { timeout: 180000 });
+// __renderAt exists before the content is built: wait for __ready too (conventions.md), or the frames come out black
+await p.waitForFunction(() => typeof window.__renderAt === 'function' && window.__ready !== false, null, { timeout: 600000 });
 if (orbit) {
   const N2 = +(Ns || 7), pivot = Number(opt('pivot', 10)), out = opt('out', ''), shots = [];
   const ok = await p.evaluate(() => !!(window.__ctx && window.__ctx.camera && (window.__ctx.THREE || window.THREE)));

@@ -35,7 +35,7 @@ alb = mix(grey, light brown, mottling) → tint by bed → darken at layer gaps 
 alb *= 0.22 + 1.3*height                  // fake AO from the heightfield
 ```
 More recipes: `noise-patterns.md` §6. **Anti-tiling:** sample the `a` channel at a tiny scale (`xz*0.013`) for large
-colour patches.
+colour patches. A baked tile whose repeat still shows: `recipes/hex-tiling.md`.
 
 ## 2. Method B: material table + MRT bake
 
