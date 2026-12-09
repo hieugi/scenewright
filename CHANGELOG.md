@@ -4,6 +4,30 @@ What changed in each version of the `scenewright` skills, why, and which demo it
 plugin (`plugin/scenewright/.claude-plugin/plugin.json`). The review rounds of a demo are in its own `CHANGELOG.md`.
 "Laptop" means an integrated-GPU laptop. Skill files are cited as `file.md §N`.
 
+## v0.44.1
+
+The wait and the entrance of an embedded scene. From demo 17a, round 4: the published page showed an empty night sky
+while Three.js and the materials loaded, then the mobile popped in.
+
+### Added
+- **The wait and the entrance** (`scenewright-director` `conventions.md` §10, embedded checklist): a waiting state in
+  the scene's own language where the subject will be, not a bar or a spinner; shown only if the wait passes ~0.25 s
+  from navigation start, driven by the real load stages with a slow creep between them, never in recordings or over
+  the fallback; then an entrance that starts out of frame, ends exactly in the rest pose by a declared `t`, leaves the
+  measured motion alone and can be skipped.
+
+### Changed
+- **Live scene clock** (`conventions.md` §10, Time): live, the clock starts when the scene first runs, not at page
+  load, so a slow load does not skip the entrance. Recordings still start at `t = 0` with the CSS.
+- **Reading `motion.mjs jumps`** (`verify-live.md` §12): localise a flag before calling it a pop. A lone spike in one
+  region is a pop; a smooth ramp is fast motion, and seeked CSS text can snap a pixel row in a capture only.
+
+### Fixed (pitfalls written down)
+- An exponential approach to a target never arrives, so a "go to the next stage when reached" test never fires: treat
+  "within 0.5 %" as arrived.
+- A CSS `filter` on an SVG that is redrawn every frame repaints the whole layer each frame (the loader nearly stopped
+  on a software renderer).
+
 ## v0.44.0
 
 One scene for three uses (an embedded section of a page, a recorded video, light interaction), DOM and canvas captured

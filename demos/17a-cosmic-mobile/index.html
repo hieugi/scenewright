@@ -39,6 +39,24 @@
       linear-gradient(180deg, var(--sw-mobile-night-top), var(--sw-mobile-night-bottom));
     transition: opacity .6s ease;
   }
+  /* loader (js/loader.js): a felt crescent sewn with a running stitch where the mobile will hang; shown only if the
+     wait is longer than 0.25 s, lifted away when the scene is ready (the mobile is lowered behind it) */
+  .sw-mobile-loader {
+    position: absolute; z-index: 1; left: 46%; right: 2.5%; top: 2.5%; bottom: 3.5%; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .9rem;
+    opacity: 0; transition: opacity .2s ease, transform .6s cubic-bezier(.5, 0, .75, .2);
+  }
+  .sw-mobile-loader[hidden] { display: none; }
+  .sw-mobile-loader.is-on { opacity: 1; }
+  .sw-mobile-loader.is-done { opacity: 0; transform: translateY(-34px); transition: opacity .5s ease .05s, transform .6s cubic-bezier(.5, 0, .75, .2); }
+  .sw-mobile-loader-art { width: min(48vmin, 320px); height: auto; overflow: visible; }
+  .sw-mobile-loader-felt { opacity: .22; }
+  .sw-mobile-loader-face { opacity: 0; }
+  .sw-mobile-loader-guide { stroke: rgba(255, 248, 236, .42); stroke-width: 1.2; stroke-dasharray: 1 3.6; stroke-linecap: round; }
+  .sw-mobile-loader-path { stroke: #F3CD69; stroke-width: 2.6; stroke-dasharray: 4.6 3.4; stroke-linecap: round; }
+  .sw-mobile-loader-star { fill: #F3CD69; opacity: .35; animation: sw-mobile-twinkle 2.4s ease-in-out infinite; }
+  @keyframes sw-mobile-twinkle { 0%, 100% { opacity: .25; } 50% { opacity: .95; } }
+  .sw-mobile-loader-note { margin: 0; font-size: 1rem; font-weight: 700; letter-spacing: .04em; color: rgba(255, 248, 236, .8); }
   /* the mobile drawn as SVG (js/fallback.js) where the 3D scene would put it */
   .sw-mobile-fallback-art { position: absolute; left: 46%; right: 2.5%; top: 2.5%; bottom: 3.5%; width: 51.5%; height: 94%; overflow: visible; }
   .sw-mobile-canvas { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; display: block; pointer-events: none; opacity: 0; }
@@ -84,6 +102,8 @@
   @media (prefers-reduced-motion: reduce) {
     .sw-mobile-eyebrow, .sw-mobile-hero h1, .sw-mobile-sub, .sw-mobile-button { animation: none; opacity: 1; transform: none; }
     .sw-mobile-canvas, .sw-mobile-fallback { transition: none !important; }
+    .sw-mobile-loader-star { animation: none; opacity: .6; }
+    .sw-mobile-loader, .sw-mobile-loader.is-done { transition: opacity .3s linear; transform: none; }
   }
 
   /* tall heroes (phones, portrait tablets): the mobile above, the text below */
@@ -93,6 +113,8 @@
     .sw-mobile-sub { margin-left: auto; margin-right: auto; margin-bottom: 1.6rem; }
     .sw-mobile-eyebrow { margin-bottom: .7rem; font-size: .82rem; }
     .sw-mobile-fallback-art { left: 3%; right: 3%; top: calc(var(--sw-mobile-bar-h) + 4px); bottom: auto; width: 94%; height: calc(50% - var(--sw-mobile-bar-h)); }
+    .sw-mobile-loader { left: 3%; right: 3%; top: calc(var(--sw-mobile-bar-h) + 4px); bottom: auto; height: calc(50% - var(--sw-mobile-bar-h)); }
+    .sw-mobile-loader-art { width: min(40vmin, 210px); }
     .sw-mobile-bar { left: 0; right: 0; justify-content: space-between; padding: 0 22px; }
   }
   /* ?size= / ?aspect=: an exact frame for recording */
@@ -178,6 +200,31 @@
 <main>
   <section class="sw-mobile-hero" id="sw-mobile-hero" aria-labelledby="sw-mobile-title">
     <div class="sw-mobile-fallback" aria-hidden="true"></div>
+    <div class="sw-mobile-loader" aria-hidden="true" hidden>
+      <svg class="sw-mobile-loader-art" viewBox="-75 -60 150 122">
+        <defs>
+          <radialGradient id="sw-mobile-loader-g" cx="35%" cy="35%" r="75%"><stop offset="0" stop-color="#FBF4E4"/><stop offset=".7" stop-color="#F1E3C4"/><stop offset="1" stop-color="#DCC49A"/></radialGradient>
+          <radialGradient id="sw-mobile-loader-glow"><stop offset="0" stop-color="#FFE2B0" stop-opacity=".2"/><stop offset="1" stop-color="#FFE2B0" stop-opacity="0"/></radialGradient>
+          <mask id="sw-mobile-loader-m" maskUnits="userSpaceOnUse" x="-80" y="-80" width="160" height="160">
+            <path class="sw-mobile-loader-reveal" d="M14.52 -37.28A40 40 0 1 0 28.2 28.38A33.6 33.6 0 1 1 14.52 -37.28Z" pathLength="100" fill="none" stroke="#fff" stroke-width="10" stroke-dasharray="100 100" stroke-dashoffset="100"/>
+          </mask>
+        </defs>
+        <circle cx="-8" cy="0" r="56" fill="url(#sw-mobile-loader-glow)"/>
+        <path class="sw-mobile-loader-star" d="M0 -5L1.47 -2.02 4.76 -1.55 2.38 0.77 2.94 4.05 0 2.5 -2.94 4.05 -2.38 0.77 -4.76 -1.55 -1.47 -2.02Z" transform="translate(-58 -40) scale(1.0)" style="animation-delay:0s"/><path class="sw-mobile-loader-star" d="M0 -5L1.47 -2.02 4.76 -1.55 2.38 0.77 2.94 4.05 0 2.5 -2.94 4.05 -2.38 0.77 -4.76 -1.55 -1.47 -2.02Z" transform="translate(50 -46) scale(0.8)" style="animation-delay:0.7s"/><path class="sw-mobile-loader-star" d="M0 -5L1.47 -2.02 4.76 -1.55 2.38 0.77 2.94 4.05 0 2.5 -2.94 4.05 -2.38 0.77 -4.76 -1.55 -1.47 -2.02Z" transform="translate(58 18) scale(1.1)" style="animation-delay:1.3s"/><path class="sw-mobile-loader-star" d="M0 -5L1.47 -2.02 4.76 -1.55 2.38 0.77 2.94 4.05 0 2.5 -2.94 4.05 -2.38 0.77 -4.76 -1.55 -1.47 -2.02Z" transform="translate(-52 30) scale(0.7)" style="animation-delay:0.4s"/><path class="sw-mobile-loader-star" d="M0 -5L1.47 -2.02 4.76 -1.55 2.38 0.77 2.94 4.05 0 2.5 -2.94 4.05 -2.38 0.77 -4.76 -1.55 -1.47 -2.02Z" transform="translate(40 46) scale(0.6)" style="animation-delay:1.0s"/>
+        <path class="sw-mobile-loader-felt" d="M14.52 -37.28A40 40 0 1 0 28.2 28.38A33.6 33.6 0 1 1 14.52 -37.28Z" fill="url(#sw-mobile-loader-g)"/>
+        <g class="sw-mobile-loader-face"><circle cx="-31" cy="4" r="2.6" fill="#F2A7A0" opacity=".55"/><path d="M-28 -5q3 2.4 6.5 -.4M-28.5 9.5q3.6 2.6 7.6 .4" fill="none" stroke="#7C5F7E" stroke-width="1.7" stroke-linecap="round"/><path d="M-26.4 -3.6l-.9 1.6M-24.6 -3.1l-.3 1.7" stroke="#7C5F7E" stroke-width="1" stroke-linecap="round"/></g>
+        <g transform="translate(-12 -1) scale(.86) translate(12 1)">
+          <path class="sw-mobile-loader-guide" d="M14.52 -37.28A40 40 0 1 0 28.2 28.38A33.6 33.6 0 1 1 14.52 -37.28Z" fill="none"/>
+          <path class="sw-mobile-loader-path" d="M14.52 -37.28A40 40 0 1 0 28.2 28.38A33.6 33.6 0 1 1 14.52 -37.28Z" fill="none" mask="url(#sw-mobile-loader-m)"/>
+          <g class="sw-mobile-loader-needle">
+            <path d="M-6 0C-13 3 -18 -3 -27 1.5" fill="none" stroke="#F6C88F" stroke-width="1.3" stroke-linecap="round"/>
+            <path d="M-9 -1.1L5 -.45 7.5 0 5 .45 -9 1.1Z" fill="#E7EAF3"/>
+            <ellipse cx="-6.4" cy="0" rx="1.7" ry=".42" fill="#4A4380"/>
+          </g>
+        </g>
+      </svg>
+      <p class="sw-mobile-loader-note">Sewing the night sky…</p>
+    </div>
     <nav class="sw-mobile-bar" aria-label="Lullabet">
       <a class="sw-mobile-brand" href="#sw-mobile-hero"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M21.5 4.5a12 12 0 1 0 6 18.2A10 10 0 0 1 21.5 4.5z" fill="#F4E6C6"/><path d="M21.5 4.5a12 12 0 1 0 6 18.2A10 10 0 0 1 21.5 4.5z" fill="none" stroke="#D8BE92" stroke-width="1.3" stroke-dasharray="2.2 1.8" transform="translate(16 16) scale(.8) translate(-16 -16)"/><path d="M9.5 16.5q2 1.6 4 0" fill="none" stroke="#7C5F7E" stroke-width="1.4" stroke-linecap="round"/></svg>Lullabet</a>
       <a class="sw-mobile-navlink" href="#parents">For parents</a>

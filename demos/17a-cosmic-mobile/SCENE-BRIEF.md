@@ -102,6 +102,31 @@ Each check: name, threshold, why. Reported by the page in `__check().info.invari
 - [ ] No page errors (`pageErrors = 0`) in every captured mode. Why: a hero that throws breaks the page under it.
 - [ ] Speed target met on the user's laptop (the user measures with `?hud=1`).
 
+### 5b. Loading and entrance (added 2026-12-09 after publication, the user's request; declared before the code)
+
+The published page showed the empty night sky while Three.js and the materials loaded, then the mobile popped in.
+The user asked for a loading effect in the page's own style (no progress bar), then an entrance of the mobile.
+Design: while loading, a felt crescent is sewn with a running stitch in the place the mobile will hang (the stitch
+grows with real load stages); when the scene is ready the loader lifts away and the mobile is lowered from the ceiling
+on its top string, its pieces wound up short; once it arrives each piece drops on its own string, one after another,
+and bounces on the stretch of the cotton. Scene time of the entrance starts when the scene is ready (live) and at
+t = 0 when recorded (`?manual=1`), so a recording starts with the drop. `?intro=0` skips it.
+
+- [ ] `introSettles`: at the intro's start every piece and bar projects above the hero's top edge (nothing pops in);
+  from t = 3.5 s the pose equals the pose without intro within 0.5 mm for every piece centre and bar end. Why: the
+  entrance must start out of frame and end in exactly the mobile whose physics is measured above.
+- [ ] `introKeepsPhysics`: `swingMatchesLength`, `longerIsSlower` and `barDecayMatchesZeta` still pass with the intro on
+  (the drop changes string length along the swing direction only, not the angles). Why: the entrance must not be paid
+  for with the measured motion.
+- [ ] `introNoJumps` (tool): `frames.mjs --dense=1.2:2.4` (1/120 s across the pieces' landings), then `motion.mjs
+  jumps`: no flagged step. Why: a falling piece is fast; a teleport or a one-frame snap at the catch must still show.
+- [ ] `loaderShows` (tool, Three.js held back 3 s by a route delay, live page): 0.6 s after load the loader is visible
+  (opacity > 0.9) inside the mobile's region and clear of the headline; within 1.0 s of `__ready` it is gone
+  (`hidden` or opacity 0); no loader in `?manual=1` captures or under `?nogl=1`. Why: the wait must be readable in the
+  page's own language, and must never sit in a recording or over the fallback drawing.
+- [ ] `loaderNoFlash` (tool, cached load): when the scene is ready within 0.25 s of load, the loader never reaches
+  opacity > 0.1. Why: a loader that flashes for one frame on a fast load reads as a glitch.
+
 ## 6. Praised (kept across rounds)
 
 - (none yet)
@@ -134,3 +159,8 @@ VETOED:
   more ghost shadow bands, blue-violet top with a local lamp pool, brand bar, full-width parents grid, felt motifs,
   dotted thread across the steps, sheen and wrapped diffuse on felt. New defect: stars, bars, strings and moon drifted
   to one beige. Loop stopped at the round cap; the script names round 2 best by wow, the judge prefers round 3.
+- **Round 4** (manual, after publication, v0.44.1): the user's request, a loader in the page's style and an entrance.
+  §5b declared first. A felt moon sewn by load stages; the mobile lowered from the ceiling, pieces dropping on their
+  strings. 24 checks, all pass but `introNoJumps` (one step flagged: seeked headline text snapping a pixel row, also
+  in the `?intro=0` control, on the fastest frame of a falling planet; the mobile's region is a smooth ramp). RTX 3070:
+  ready at 0.81 s first load, 0.32 s cached with no loader, 60 fps.

@@ -13,7 +13,10 @@ import { normalizeProps, makeReelGust, newGustStates, stepGust, PIECES, BARS, RE
 const DPR_CAP = 1.5, FOV = 24;
 
 export function mount(el, props = {}, opts = {}) {
-  const { autoplay = true, reel = null, startT = 0, cssStartMs = 0, onFail = null } = opts;
+  // intro: the entrance of motion.js (lowered from the ceiling, pieces dropping on their strings) from scene t = 0.
+  // Live, the scene clock starts when the scene first runs, so the entrance plays when it is ready, however long the
+  // load took; recorded (`autoplay: false`), t = 0 is the first frame of the video.
+  const { autoplay = true, reel = null, startT = 0, intro = true, onFail = null } = opts;
   let P = normalizeProps(props);
   const errors = [];
 
@@ -166,7 +169,7 @@ export function mount(el, props = {}, opts = {}) {
   // ---------------------------------------------------------------------------------------------------------
   const copyEl = el.querySelector('.sw-mobile-copy'), barEl = el.querySelector('.sw-mobile-bar');
   const size = { w: 1, h: 1 };
-  let region = null;
+  let region = null, introLiftM = 2;
   function computeRegion() {
     const hr = el.getBoundingClientRect(), cr = copyEl ? copyEl.getBoundingClientRect() : null, W = hr.width, H = hr.height;
     const wide = W >= 700 && W / H >= 20 / 21; // same rule as the CSS media query of the tall layout
@@ -207,6 +210,8 @@ export function mount(el, props = {}, opts = {}) {
     b = bboxPx(pts);
     const ox = b.x0 - (region.x0 + (rw - b.w) / 2), oy = b.y0 - (region.y0 + (rh - b.h) * (region.wide ? 0.4 : 0.35));
     camera.setViewOffset(size.w, size.h, ox, oy, size.w, size.h); camera.updateMatrixWorld();
+    // entrance start height: a whole view height (at the mobile's distance) and a fifth more, so all of it starts above
+    introLiftM = 2 * camera.position.distanceTo(new THREE.Vector3(0, yc, 0)) * Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * 1.2;
     // warm night-light glow up and to the left of the mobile (it motivates the key light), stars in pixels
     ndc.set(-0.3, yTop - 0.1, 0).project(camera);
     skyMat.uniforms.uGlowPos.value.set((ndc.x + 1) / 2, (ndc.y + 1) / 2); skyMat.uniforms.uAspect.value = size.w / size.h;
@@ -257,9 +262,10 @@ export function mount(el, props = {}, opts = {}) {
     for (const b of BARS) { const m = mobile.barWorld[b.id]; seg(sw.set(-b.half, 0, 0).applyMatrix4(m).clone(), sw.set(b.half, 0, 0).applyMatrix4(m).clone(), 0.006, 0.4); }
     while (n < N_SEG) { U.uSegB.value[n].set(0, 1, 0, 0); n++; }
   }
+  const introAt = () => ({ on: intro, lift: introLiftM });
   function draw(time) {
     if (lost || shaderFailed) return false;
-    mobile.pose(time, P, gustAt(time), P.pieces);
+    mobile.pose(time, P, gustAt(time), P.pieces, introAt());
     updateShadow();
     starMat.uniforms.uTime.value = time;
     renderer.render(scene, camera);
@@ -298,7 +304,7 @@ export function mount(el, props = {}, opts = {}) {
     if (reduced && autoplay) t = REDUCED_T;
     const run = autoplay && !lost && !shaderFailed && onScreen && !document.hidden && !reduced;
     if (run && !rafId) {
-      if (!started) { started = true; t = Math.max(startT, (performance.now() - cssStartMs) / 1000); } // CSS t = 0 is scene t = 0
+      if (!started) { started = true; t = startT; } // live: the scene clock (and the entrance) starts when it first runs
       last = performance.now(); rafId = requestAnimationFrame(frame);
     }
     if (!run && rafId) { cancelAnimationFrame(rafId); rafId = 0; }
@@ -373,7 +379,8 @@ export function mount(el, props = {}, opts = {}) {
       get props() { return { ...P }; }, get t() { return t; }, get frames() { return frames; }, get running() { return !!rafId; },
       get onScreen() { return onScreen; }, get lost() { return lost; }, get shaderFailed() { return shaderFailed; },
       get render() { return { ...lastRender }; }, get region() { return region; }, get reduced() { return reducedMq.matches; }, autoplay,
-      pose: (time, gust = null) => mobile.pose(time, P, gust, P.pieces),
+      pose: (time, gust = null, withIntro = true) => mobile.pose(time, P, gust, P.pieces, withIntro ? introAt() : null),
+      get intro() { return { on: intro, liftM: Math.round(introLiftM * 1000) / 1000 }; },
       restore: () => draw(t),
     },
   };

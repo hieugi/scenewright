@@ -5,7 +5,7 @@ license: MIT
 compatibility: Built and tested with Claude Code (Claude models); follows the Agent Skills format, so other clients can load it, untested there. Output runs in a modern browser (Canvas 2D, WebGL2, WebGPU, Web Audio). Templates are plain ES modules, tested with Node 20+; ffmpeg optional for video.
 metadata:
   suite: "scenewright"
-  version: "0.44.0"
+  version: "0.44.1"
 ---
 
 # scenewright-procedural: content generated in code, minimal assets

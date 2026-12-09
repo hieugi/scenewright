@@ -143,7 +143,8 @@ rewritten for the next. Ask which uses apply in stage 1 and record them in the b
 no `performance.now()` or `Date` inside drawing code, only in the loop that advances `t`. Free motion uses closed forms
 where it can (`scenewright-procedural` `templates/physical-timing.js` `dampedFree`); driven motion (pointer wind)
 steps a spring with `dt`. CSS animations of the section start at scene time 0 (or declare their offset), so the capture
-tools can set them to the canvas's `t` (`scripts/frames.mjs`).
+tools can set them to the canvas's `t` (`scripts/frames.mjs`). Live, start the scene clock when the scene first runs,
+not at the page's load: an entrance timed from load is half over, or gone, after a slow load (demo 17a).
 
 **Embedded: the DOM comes first.** The page's HTML decides size and position with ordinary CSS; the canvas follows
 its element (`ResizeObserver` on the element, `getBoundingClientRect` for one shared canvas behind several sections,
@@ -154,6 +155,14 @@ its element (`ResizeObserver` on the element, `getBoundingClientRect` for one sh
   the same subject in the same place, chosen in the brief; never a blank box or an error in the layout. A gradient
   with one token shape where the subject was reads as broken (demo 17: a lone CSS crescent, severity 5); an inline SVG
   drawn from the scene's own layout data keeps the composition without loading anything.
+- **The wait and the entrance.** While the engine and the generated textures load, show a waiting state in the
+  scene's own language where the subject will be (demo 17a: a felt moon sewn with a running stitch), not a bar or a
+  spinner: shown only if the wait passes ~0.25 s counted from navigation start (`performance.now()`), so a cached load
+  never flashes it; driven by the real load stages with a slow creep between them (approach a target, but treat
+  "within 0.5 %" as arrived, or an exponential approach never moves on); no CSS `filter` on an SVG redrawn every frame
+  (it repaints the whole layer). Never in recordings or over the fallback. Hand over to an **entrance** (the subject
+  lowered, assembled, poured in) that starts out of frame, ends exactly in the rest pose by a declared `t`, changes
+  nothing the measured motion reads, and can be skipped (`?intro=0`).
 - **Paused off screen and in hidden tabs**, one still frame kept; **reduced motion** freezes a chosen good `t`
   (`runtime.md` "Page lifecycle"). Device pixel ratio capped (1.5–2); the page scrolls smoothly while the scene runs.
 - **Props** with a default and a range, documented, set as attributes or an options object; each prop **proven to

@@ -24,6 +24,43 @@ the cost in advance: one builder, then one fixer per round. Each round:
 | 3 | 4 | better, 4 of 5 views | 0 of 19 | 20.4 |
 | colour pass | — | — | 0 of 19 | about 12 |
 
+## Round 4: the wait and the entrance (v0.44.1, manual, after publication)
+
+- **Why:** on the published page the user saw an empty night sky while Three.js and the materials loaded, then the
+  mobile popped in. They asked for a loading effect in the page's own style (no progress bar), then an entrance of
+  the mobile, for example dropping on its strings.
+- **Changes:**
+  - Five acceptance checks declared first (`SCENE-BRIEF.md` §5b), before any code.
+  - The wait (`js/loader.js`): a felt crescent is sewn with a running stitch where the mobile will hang. The stitch
+    follows the real load stages (module, Three.js, materials) and creeps slowly between them; a needle dips in and
+    out at its end; the felt fills in; a sleepy face appears near the end. It shows only if the wait passes 0.25 s
+    from navigation start, and lifts away as the mobile comes down. Never in `?manual=1` or under the fallback.
+  - The entrance (`motion.js` `introLift`, `introLength`, `introYaw`): the frame is lowered from above the hero on the
+    top string, the pieces wound up short; once it arrives, each piece drops in free fall down its own string, one
+    every 0.12 s, bounces on the cotton and unwinds. Lengths and turns change, never the swing angles. At rest by
+    3.5 s. `?intro=0` skips it; `mount(..., { intro })` in the embed API.
+  - The live scene clock now starts when the scene is first drawn, not at page load, so a slow load no longer skips
+    the start of the motion.
+  - `__check().info` reports the loader's timing and when the page became ready.
+- **Gates:** 24 checks; all pass but `introNoJumps`. Its one flagged step (1.258 → 1.267 s) is the headline's CSS
+  text snapping a pixel row under the capture's seek. The same step is in the `?intro=0` control. It lands on the
+  fastest frame of a falling planet. On an 8 × 8 grid the jump is only in the headline's tiles, and the mobile's own
+  region is a smooth ramp. The check is reported as failing, not loosened.
+- **On an RTX 3070 laptop:** first load ready at 0.81 s with the loader shown from 0.25 s; cached reloads ready at
+  0.32 s with no loader at all; 60 fps after the entrance.
+- **Found while building:**
+  - the stitch stalled because an exponential approach never reaches its target;
+  - a CSS `filter` on the redrawn SVG nearly stopped the loader on software rendering.
+- **Skill updates (v0.44.1):**
+  - `scenewright-director` `conventions.md` §10: the wait and the entrance in the embedded checklist; the live clock
+    starts when the scene first runs;
+  - `verify-live.md` §12: how to read a `jumps` flag (lone spike vs ramp, seeked CSS text, localise by tiles or
+    `--crop` in the frames' pixel size).
+- **Not yet in the skills:** a capture-side fix for seeked text snapping to whole pixels (for example compositing the
+  text layer during the seek); a tool that tiles a `jumps` flag automatically.
+
+## Rounds 1–3 and the colour pass
+
 The loop stopped at its round cap. The script named round 2 the best: it ranks rounds by the critics' median wow,
 and round 3 lost one point on one critic. The blind judge preferred round 3 in 4 of 5 views, and round 3 had fixed
 round 2's worst defect, which all three critics had named. The user chose round 3 plus one colour pass outside the cap.

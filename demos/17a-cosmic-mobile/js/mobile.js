@@ -6,7 +6,7 @@
 // piece's real placement and recover its swing angle.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { BARS, PIECES, CEILING_Y, BAR_R, BEAD_R, barPivots, pieceSwing, pieceYaw, barTwist } from './motion.js';
+import { BARS, PIECES, CEILING_Y, BAR_R, BEAD_R, barPivots, pieceSwing, pieceYaw, barTwist, introLift, introLength, introYaw } from './motion.js';
 import { rng } from './materials.js';
 
 // Hand stitching: fewer, thicker stitches than a printed dash, lengths jittered about 15 %, off-white cotton whose
@@ -343,8 +343,9 @@ export function buildMobile(mats) {
   const v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), down = new THREE.Vector3();
 
   /**
-   * Pose at scene time t. `gust` = per-piece extra sideways angle (rad) or null. Writes every matrix and the strings.
-   * Returns per-piece { side, depth } actually applied.
+   * Pose at scene time t. `gust` = per-piece extra sideways angle (rad) or null. `intro` = { on, lift }: the entrance
+   * of motion.js (lowered from `lift` m above, pieces dropping on their strings), or null for the rest motion only.
+   * Writes every matrix and the strings. Returns per-piece { side, depth } actually applied.
    */
   const S1 = new THREE.Matrix4(), KQ = new THREE.Quaternion(), KS = new THREE.Vector3(), KP = new THREE.Vector3();
   let nKnot = 0, nWrap = 0;
@@ -356,11 +357,12 @@ export function buildMobile(mats) {
   /** Bead on a string at point `p` (r in m). */
   const knotAt = (p, r) => { knots.setMatrixAt(nKnot++, M1.compose(p, KQ, KS.set(r, r * 0.85, r))); };
 
-  function pose(t, props, gust = null, count = PIECES.length) {
-    const piv = barPivots(count).pivot;
+  function pose(t, props, gust = null, count = PIECES.length, intro = null) {
+    const piv = barPivots(count).pivot, tau = intro && intro.on ? t : Infinity;
+    const lift = introLift(tau, intro ? intro.lift : 0);
     for (const b of BARS) {
       const tw = barTwist(b, t, props);
-      if (!b.parent) { barWorld[b.id].makeRotationY(tw); barYaw[b.id] = tw; } else {
+      if (!b.parent) { barWorld[b.id].makeTranslation(0, lift, 0).multiply(M2.makeRotationY(tw)); barYaw[b.id] = tw; } else {
         barWorld[b.id].copy(barWorld[b.parent]).multiply(M1.makeTranslation(b.at, -b.hang, 0)).multiply(M2.makeRotationY(tw));
         barYaw[b.id] = barYaw[b.parent] + tw;
       }
@@ -368,7 +370,7 @@ export function buildMobile(mats) {
       barMesh[b.id].matrix.copy(barWorld[b.id]);
     }
     let s = 0; nKnot = 0; nWrap = 0;
-    writeString(s++, v0.set(0, CEILING_Y, 0), v1.set(piv.top, BAR_R, 0).applyMatrix4(barWorld.top));
+    writeString(s++, v0.set(0, Math.max(CEILING_Y, lift + 1), 0), v1.set(piv.top, BAR_R, 0).applyMatrix4(barWorld.top));
     wrapAt('top', piv.top);
     for (const b of BARS) if (b.parent) {
       v0.set(b.at, -BAR_R, 0).applyMatrix4(barWorld[b.parent]); v1.set(piv[b.id], BAR_R, 0).applyMatrix4(barWorld[b.id]);
@@ -384,9 +386,10 @@ export function buildMobile(mats) {
       applied.push({ side, depth });
       o.attach.set(p.at, -BAR_R * 1.1, 0).applyMatrix4(barWorld[p.bar]);
       Q.setFromEuler(E.set(depth, 0, side, 'ZXY'));
-      down.set(0, -p.L, 0).applyQuaternion(Q); o.centre.copy(o.attach).add(down);
-      down.set(0, -(p.L - o.attachUp), 0).applyQuaternion(Q); o.top.copy(o.attach).add(down);
-      M1.makeRotationFromQuaternion(Q).multiply(M2.makeRotationY(barYaw[p.bar] + pieceYaw(p, t, props)));
+      const len = introLength(p, tau); // the string's length changes during the entrance, never its angle
+      down.set(0, -len, 0).applyQuaternion(Q); o.centre.copy(o.attach).add(down);
+      down.set(0, -(len - o.attachUp), 0).applyQuaternion(Q); o.top.copy(o.attach).add(down);
+      M1.makeRotationFromQuaternion(Q).multiply(M2.makeRotationY(barYaw[p.bar] + pieceYaw(p, t, props) + introYaw(p, tau)));
       M1.setPosition(o.centre); g.matrix.copy(M1);
       if (on) {
         writeString(s++, o.attach, o.top);
@@ -394,7 +397,7 @@ export function buildMobile(mats) {
         knotAt(KP.copy(o.top).lerp(o.attach, 0.007 / Math.max(0.01, o.top.distanceTo(o.attach))), p.kind === 'star' ? 0.0042 : 0.0048);
       } else writeString(s++, o.attach, o.attach);
     }
-    knotAt(KP.set(0, 0.05, 0), 0.0055); // on the top string, a hand above the bar
+    knotAt(KP.set(0, 0.05 + lift, 0), 0.0055); // on the top string, a hand above the bar
     knots.count = nKnot; wraps.count = nWrap;
     knots.instanceMatrix.needsUpdate = true; wraps.instanceMatrix.needsUpdate = true;
     sGeo.attributes.position.needsUpdate = true; sGeo.attributes.normal.needsUpdate = true;

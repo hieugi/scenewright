@@ -2,7 +2,7 @@
 // from the running page: the scene graph's real placements, projections, the DOM and the lifecycle counters.
 // Each mode reports only what it can evaluate (manual page, `?nogl=1`, live page, live page under reduced motion).
 import { measureOscillation, hangingBallHz, dampedHz } from './physical-timing.js';
-import { BARS, barDrift } from './motion.js';
+import { BARS, barDrift, INTRO } from './motion.js';
 
 const SAMPLE_HZ = 120, SAMPLE_S = 12;
 const r3 = (x) => Math.round(x * 1000) / 1000;
@@ -60,7 +60,8 @@ export function runChecks(I, mode, pageErrors) {
     return out;
   }
   if (mode.manual) {
-    out.push(...motionChecks(I), headlineIsDom(), ...frameChecks(I));
+    const motion = motionChecks(I); // sampled with the entrance on (SCENE-BRIEF.md §5b)
+    out.push(...motion, headlineIsDom(), ...frameChecks(I), ...introChecks(I, motion));
     return out;
   }
   // live page
@@ -115,6 +116,33 @@ function motionChecks(I) {
     { name: 'swingMatchesLength', ok: swingOk, tolerancePct: 5, sampled: `${SAMPLE_S} s at ${SAMPLE_HZ} Hz from the scene graph`, pieces: per },
     { name: 'longerIsSlower', ok: strict, order: sorted.map((x) => `${x.piece} L=${x.L} ${x.measuredHz} Hz`) },
     { name: 'barDecayMatchesZeta', ok: bars.every((x) => x.ok), detrend: 'declared drift term removed (yaw0 + spin drift)', window: '0-12 s', bars },
+  ];
+}
+
+/** The entrance (§5b): starts above the hero's top edge, ends exactly in the rest pose, keeps the measured physics. */
+function introChecks(I, motion) {
+  if (!I.intro.on) return [{ name: 'introSettles', ok: false, reason: 'entrance switched off (?intro=0)' }];
+  const d = dom(), hr = d.hero.getBoundingClientRect(), cr = I.canvas.getBoundingClientRect(), { THREE } = I;
+  const objs = I.mobile.pieceObj.filter((o) => o.p.index < I.props.pieces);
+  const items = [...objs.map((o) => ({ name: o.p.name, obj: o.g })), ...Object.values(I.mobile.barMesh).map((m) => ({ name: m.name, obj: m }))];
+  I.pose(0, null, true);
+  let lowest = -Infinity, lowestName = '';
+  for (const it of items) { const r = screenRect(I, it.obj, cr), below = r.bottom - hr.top; if (below > lowest) { lowest = below; lowestName = it.name; } }
+  // the pose with and without the entrance, from INTRO.end to 12 s every 0.25 s: piece centres and bar ends
+  const snap = () => [...objs.map((o) => o.centre.clone()),
+    ...BARS.flatMap((b) => [-b.half, b.half].map((x) => new THREE.Vector3(x, 0, 0).applyMatrix4(I.mobile.barWorld[b.id])))];
+  let maxMm = 0, worstT = null;
+  for (let t = INTRO.end; t <= 12 + 1e-9; t += 0.25) {
+    I.pose(t, null, true); const a = snap();
+    I.pose(t, null, false); const b = snap();
+    a.forEach((v, k) => { const mm = v.distanceTo(b[k]) * 1000; if (mm > maxMm) { maxMm = mm; worstT = t; } });
+  }
+  I.restore();
+  const keep = motion.filter((m) => ['swingMatchesLength', 'longerIsSlower', 'barDecayMatchesZeta'].includes(m.name));
+  return [
+    { name: 'introSettles', ok: lowest < 0 && maxMm <= 0.5, startLowestPxBelowTop: Math.round(lowest), lowestAtStart: lowestName,
+      settledFromS: INTRO.end, maxDiffMm: r3(maxMm), worstT, liftM: I.intro.liftM },
+    { name: 'introKeepsPhysics', ok: keep.length === 3 && keep.every((m) => m.ok), checks: keep.map((m) => `${m.name}: ${m.ok ? 'pass' : 'FAIL'}`) },
   ];
 }
 

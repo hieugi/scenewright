@@ -4,6 +4,7 @@
 import { normalizeProps, PROP_SPEC, REDUCED_T } from './motion.js';
 import { runChecks, overlaps } from './checks.js';
 import { mobileSvg } from './fallback.js';
+import { startLoader } from './loader.js';
 
 // Hooks are defined below before the scene is built (an await on the dynamic import in between): tools must wait for
 // `true`, not take the page as ready after 3 s (scenewright-director conventions.md §3).
@@ -11,7 +12,7 @@ window.__ready = false;
 
 const q = new URLSearchParams(location.search);
 const flag = (k) => q.has(k) && q.get(k) !== '0';
-const MODE = { manual: flag('manual'), check: flag('check'), hud: flag('hud'), nogl: flag('nogl'), reel: q.get('reel'), reducedT: REDUCED_T };
+const MODE = { manual: flag('manual'), check: flag('check'), hud: flag('hud'), nogl: flag('nogl'), reel: q.get('reel'), intro: q.get('intro') !== '0', reducedT: REDUCED_T };
 const hero = document.getElementById('sw-mobile-hero');
 const urlProps = normalizeProps(Object.fromEntries(Object.keys(PROP_SPEC).map((k) => [k, q.get(k)])));
 let pageErrors = 0;
@@ -31,30 +32,32 @@ for (const id of ['sw-mobile-start', 'lb-start-again']) document.getElementById(
   document.getElementById('how').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 });
 
-/** Scene time 0 = the moment the hero's CSS entrance starts (document timeline, same clock as performance.now). */
-async function cssStart() {
-  const a = document.getAnimations().find((x) => x.animationName === 'sw-mobile-rise');
-  if (!a) return performance.now();
-  try { await a.ready; } catch { /* cancelled */ }
-  return typeof a.startTime === 'number' ? a.startTime : performance.now();
-}
+// The wait for Three.js and the materials (js/loader.js); never in a recording or over the fallback drawing.
+const loader = MODE.manual || MODE.nogl ? null : startLoader(hero);
+if (!loader) hero.querySelector('.sw-mobile-loader')?.setAttribute('hidden', '');
 
 function showFallback(reason) {
+  loader?.cancel();
   const fb = hero.querySelector('.sw-mobile-fallback');
   if (fb && !fb.querySelector('svg')) { try { fb.insertAdjacentHTML('beforeend', mobileSvg(urlProps)); } catch (e) { console.warn('sw-mobile: fallback drawing failed', e.message); } }
   hero.classList.add('sw-mobile--nogl'); hero.classList.remove('sw-mobile--gl');
   hero.dataset.swMobileFallback = reason;
 }
 
-let inst = null;
+let inst = null, readyAt = null;
+const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
 async function start() {
-  const startMs = await cssStart();
   if (MODE.nogl) { showFallback('forced by ?nogl=1'); return finishFallback(); }
   try {
-    const { mount } = await import('./component.js');
+    loader?.stage(0.08, 0.6);
+    const { mount } = await import('./component.js'); // Three.js from the CDN: the long part of the wait
+    loader?.stage(0.6, 1);
+    await frame(); // let the stitch show the new stage before the materials are baked on this thread
     let failed = null;
     const fail = (why) => { failed = why; if (inst) { inst.dispose(); inst = null; } showFallback(why); };
-    inst = mount(hero, urlProps, { autoplay: !MODE.manual, reel: MODE.reel, startT: Number(q.get('t')) || 0, cssStartMs: startMs, onFail: fail });
+    // recorded (?manual=1): scene t = 0 is the CSS entrance's t = 0 (the capture tools seek both); live: the scene
+    // clock starts when the scene first runs, so the mobile's entrance plays however long the load took
+    inst = mount(hero, urlProps, { autoplay: !MODE.manual, reel: MODE.reel, startT: Number(q.get('t')) || 0, intro: MODE.intro, onFail: fail });
     if (failed) { inst.dispose(); inst = null; showFallback(failed); }
   } catch (e) {
     console.warn('sw-mobile: WebGL or Three.js unavailable, showing the CSS hero (scenewright-director conventions.md §10):', e.message);
@@ -67,7 +70,9 @@ async function start() {
   window.__ctx = { scene: I.scene, camera: I.camera, THREE: I.THREE, renderer: I.renderer };
   window.__mount = inst;
   if (MODE.manual) inst.renderAt(Number(q.get('t')) || 0);
-  await new Promise((r) => requestAnimationFrame(() => r()));
+  await frame();
+  loader?.done();
+  readyAt = Math.round(performance.now());
   window.__ready = true;
 }
 
@@ -88,7 +93,7 @@ window.__setProps = (o) => (inst ? inst.update(o) : normalizeProps(o, urlProps))
 window.__check = () => {
   const I = inst && inst.internals;
   const info = {
-    mode: { ...MODE, fallback: !inst }, props: I ? I.props : urlProps,
+    mode: { ...MODE, fallback: !inst }, props: I ? I.props : urlProps, intro: I ? I.intro : null, loader: loader ? loader.trace() : null, readyAtMs: readyAt,
     render: I ? I.render : null, lifecycle: I ? {
       running: I.running, autoplay: I.autoplay, onScreen: I.onScreen, hidden: document.hidden, reducedMotion: I.reduced, contextLost: I.lost,
       poseT: Math.round(I.t * 1000) / 1000, framesDrawn: I.frames, loopFrames: I.life.loopFrames, wasOffscreen: I.life.wasOffscreen,

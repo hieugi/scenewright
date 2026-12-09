@@ -198,4 +198,56 @@ export function makeReelGust() {
   };
 }
 
+// ---------------------------------------------------------------------------------------------------------------
+// Entrance (SCENE-BRIEF.md §5b): the mobile is lowered from the ceiling on its top string with its pieces wound up
+// short; once it arrives, each piece drops on its own string and bounces on the stretch of the cotton. Pure functions
+// of the intro time tau (= scene t; live, the scene clock starts when the scene is ready). Everything returns exactly
+// to the rest pose by INTRO.end, and only lengths change (never the swing angles), so the measured physics holds.
+// ---------------------------------------------------------------------------------------------------------------
+
+export const INTRO = {
+  lower: 1.35, ease: 0.8,           // seconds to lower the frame; 0.8 = how much of the speed is gone on arrival
+  catchHz: 1.4, catchZeta: 0.32,    // the whole mobile bobbing on the top string once the hand stops
+  wound: 0.02,                      // string left between bar and piece while wound up (m)
+  dropAt: 0.95, stagger: 0.12,      // first piece lets go before the frame has quite arrived; then one every 0.12 s
+  stringHz: 3.2, stringZeta: 0.2,   // vertical bounce of a piece on its stretched cotton string
+  catchSpeed: 0.7,                  // m/s: the string takes the fall's speed down to this (the bounce stays small)
+  unwind: 1.6,                      // rad: twist of a wound string, released as the piece drops
+  end: 3.5,                         // from here the pose is the rest pose exactly
+};
+const fadeOut = (tau) => 1 - smooth((tau - (INTRO.end - 0.6)) / 0.6);
+
+/** Height (m) the whole mobile is raised at intro time tau; `lift` = start height (out of frame). */
+export function introLift(tau, lift) {
+  if (!(tau < INTRO.end)) return 0;
+  if (tau <= 0) return lift;
+  const { lower, ease } = INTRO, u = tau / lower;
+  if (u < 1) return lift * (1 - u) * (1 - ease * u);           // decelerating, still moving down on arrival
+  const vEnd = lift * (1 - ease) / lower;                        // m/s downward at arrival
+  return dampedFree(tau - lower, INTRO.catchHz, INTRO.catchZeta, 0, -vEnd) * fadeOut(tau);
+}
+
+/** Order in which the pieces let go (left to right as they hang at rest is not stable under the twist; use index). */
+const dropStart = (p) => INTRO.dropAt + INTRO.stagger * p.index;
+
+/** Effective length (pivot to centre, m) of piece p at intro time tau; p.L at rest. */
+export function introLength(p, tau) {
+  if (!(tau < INTRO.end)) return p.L;
+  const l0 = Math.min(p.L, p.r + INTRO.wound), ts = dropStart(p);
+  if (tau <= ts) return l0;
+  const fall = p.L - l0, tf = Math.sqrt((2 * fall) / G_INTRO), s = tau - ts;
+  if (s < tf) return l0 + 0.5 * G_INTRO * s * s;                 // free fall down its own string
+  const v = Math.min(G_INTRO * tf, INTRO.catchSpeed);
+  return p.L + dampedFree(s - tf, INTRO.stringHz, INTRO.stringZeta, 0, v) * fadeOut(tau);
+}
+
+/** Extra turn (rad) of piece p about its string: the wound twist, released as it drops, settling to 0. */
+export function introYaw(p, tau) {
+  if (!(tau < INTRO.end)) return 0;
+  const k = INTRO.unwind * (p.index % 2 ? -1 : 1), ts = dropStart(p);
+  if (tau <= ts) return k;
+  return dampedFree(tau - ts, 0.9, 0.35, k) * fadeOut(tau);
+}
+const G_INTRO = 9.81;
+
 function fract(x) { return x - Math.floor(x); }
