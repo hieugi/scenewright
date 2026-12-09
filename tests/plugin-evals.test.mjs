@@ -151,6 +151,29 @@ test('route cases: the right-skill pattern matches only its own skill, with or w
   }
 });
 
+// Use-case cases (job-*): a whole job as a user would phrase it (web section, video, kids app). They name the skill or
+// skills that may answer it; the pattern must accept those and reject every other scenewright skill.
+const JOB_SKILLS = {
+  'job-hero-section': ['director'],
+  'job-scene-video': ['director'],
+  'job-kids-word-game': ['director', 'gameplay'],
+};
+
+test('use-case cases: each names its accepted skills, and only those match', () => {
+  const jobs = routing.filter((c) => c.name.startsWith('job-'));
+  assert.deepEqual(jobs.map((c) => c.name).sort(), Object.keys(JOB_SKILLS).sort());
+  for (const c of jobs) {
+    assert.ok((c.prompt.tags ?? []).includes('use-case'), `${c.name}: tag use-case`);
+    const g = c.graders['right-skill'];
+    assert.ok(g && g.type === 'tool_used' && g.tool === 'Skill' && g.min >= 1, `${c.name}: right-skill grader`);
+    assert.ok(c.graders['on-topic']?.type === 'llm', `${c.name}: on-topic judge`);
+    const rx = new RegExp(g.input_match);
+    const ok = JOB_SKILLS[c.name].map((s) => `scenewright-${s}`);
+    for (const s of SKILLS) assert.equal(rx.test(skillInput(`scenewright:${s}`)), ok.includes(s), `${c.name}: ${s}`);
+    for (const s of ok) assert.ok(rx.test(skillInput(s)), `${c.name}: misses unprefixed ${s}`);
+  }
+});
+
 // Example outputs a correct agent would write; each negative's file graders must accept them.
 const GOOD = {
   'hero.css': '.hero { background: linear-gradient(120deg, #7b3fe4, #ff7f6a, #2bb5a8); animation: drift 20s ease infinite; }\n@keyframes drift { 50% { background-position: 100% 50%; } }',

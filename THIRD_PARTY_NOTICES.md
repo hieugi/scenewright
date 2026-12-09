@@ -166,3 +166,72 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+---
+
+Parts of the `scenewright` skills (v0.44.0 and later) are derived from **video-to-css** by Gökay Aydoğan (gokayfem),
+https://github.com/gokayfem/video-to-css, used under the MIT License (licence text below). Code is newly written for
+scenewright pages (canvas and DOM together); the capture method and the check rules are adapted. Its example clips,
+gallery and anything it credits to other authors are not used. Marked "video-to-css" where used:
+
+- `scenewright-director`: `scripts/lib/css-seek.mjs` (pausing and seeking every CSS animation, warm-up; from
+  `scripts/lib/capture.mjs`), used by `scripts/frames.mjs`, `scripts/compare-look.mjs` and `scripts/attribute.mjs`;
+  `scripts/lib/motion-core.mjs` and `scripts/motion.mjs` (jump rule, 1/120 s runs, line profiles) and
+  `scripts/attribute.mjs` (hide one layer at a time), from `scripts/lib/diagnose.mjs`; `references/verify-live.md` §12.
+
+```
+MIT License
+
+Copyright (c) 2026 gokayfem
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+---
+
+Parts of the `scenewright` skills (v0.44.0 and later) are derived from **threejs-skills** by CloudAI-X,
+https://github.com/CloudAI-X/threejs-skills, used under the MIT License (licence text below). The list of outdated or
+misused Three.js APIs is adapted from its "Common Mistakes" sections; the lint code is newly written for scenewright,
+and release numbers were checked against the three.js changelog. Marked "threejs-skills" where used:
+
+- `scenewright-director`: `scripts/three-lint.mjs` and `scripts/lib/three-lint-core.mjs`; `references/verify-gates.md` §8.
+
+```
+MIT License
+
+Copyright (c) 2026 CloudAI-X
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

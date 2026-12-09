@@ -53,7 +53,9 @@ def apply_mods(o):
         bpy.ops.object.modifier_apply(modifier=m.name)
 
 def material(name, rough=0.8, metal=0.0, use_vc=True, image=None):
-    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree
+    m = bpy.data.materials.new(name)
+    if m.node_tree is None: m.use_nodes = True  # Blender 6.0 drops use_nodes
+    nt = m.node_tree
     b = nt.nodes["Principled BSDF"]; b.inputs["Roughness"].default_value = rough; b.inputs["Metallic"].default_value = metal
     if image is not None:
         t = nt.nodes.new("ShaderNodeTexImage"); t.image = image; t.extension = "EXTEND"; nt.links.new(t.outputs["Color"], b.inputs["Base Color"])

@@ -35,6 +35,12 @@ fn sway(p: vec2f, h: f32, t: f32) -> vec2f {
 Use the same `sway` for everything attached to the plant (sparkles, particles on leaves) so they move together.
 Sines sway at one strength forever; for gusts that lag, overshoot and recoil, still stateless, see `vegetation.md` §9.
 
+**Timing from size** (anything that swings, bobs or sways): pick each frequency from the object's size, not one
+number for all. Pendulum period 2π√(L/g) (11 cm string ≈ 1.5 Hz, 1 m ≈ 0.5 Hz), deep-water wave ω² = gk, similar
+trees sway ∝ 1/height. *Why:* things of different sizes swinging in step read as fake or as the wrong scale. Free
+swings use the closed-form damped motion so `t` alone sets the pose; check the running scene by sampling one value
+and measuring frequency and damping (`templates/physical-timing.js`: `pendulumHz`, `dampedFree`, `measureOscillation`).
+
 **Fish school** (one instance per fish): centre on a Lissajous-like orbit `P = c + (R cos θ, 2.2 sin(3θ + φ), 0.6R sin θ)`, `θ = t*speed + offset`; heading = normalised orbit derivative, frame `S = normalize(cross(up, T))`, `Up = cross(T, S)`; each fish offset by hash (± a few metres) with its own slow wobble; tail `l.z += sin(t*9 + seed*50 + l.x*5) * 0.22 * (0.25*size - l.x)`.
 
 **Manta ray / flapping wings:** phase lag along the span `fp = t*1.25 + seed*5 - |u|*1.2`, amplitude `0.36*|u|^1.6` (wave runs body → tip); rotate the normal by the wave's analytic slope so lighting follows; bank into turns.

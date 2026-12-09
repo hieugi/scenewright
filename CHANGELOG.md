@@ -4,6 +4,71 @@ What changed in each version of the `scenewright` skills, why, and which demo it
 plugin (`plugin/scenewright/.claude-plugin/plugin.json`). The review rounds of a demo are in its own `CHANGELOG.md`.
 "Laptop" means an integrated-GPU laptop. Skill files are cited as `file.md §N`.
 
+## v0.44.0
+
+One scene for three uses (an embedded section of a page, a recorded video, light interaction), DOM and canvas captured
+at the same time, timing from size, gates declared before the data, and a Three.js API lint. Built and tested with demo
+17a (Cosmic Mobile), a closed autopilot loop of three rounds.
+
+### Added
+- **One scene, three uses** (`scenewright-director` `conventions.md` §10):
+  - the time contract;
+  - an embedded checklist, DOM first: real HTML text, a fallback, paused off screen, reduced motion, props proven to
+    change the image, two instances on one page;
+  - `mount(element, props)` → `{ update, renderAt, dispose }` and the `sw-` prefix;
+  - the recorded and interactive uses.
+  - The director asks "how is it used" at stage 1, and `scene-brief.md` has a Uses block.
+  - Checks in `verify-live.md` §11–12 (new file, split from `verify-gates.md`).
+- **DOM and canvas at the same t** (`scripts/lib/css-seek.mjs`):
+  - every CSS animation and transition is paused and set to the scene time, after a warm-up seek;
+  - `frames.mjs` and `compare-look.mjs` use it by default (`--css=off`, `--css-offset`, `--css-only`);
+  - `frames.mjs --dense=from:to[:step]` captures every 1/120 s across a state change.
+- **`motion.mjs`:**
+  - `jumps` flags a one-frame pop: a step above 3× the median, a floor, and 2× a reference run;
+  - `profile` measures a line across a seam or halo.
+- **`attribute.mjs`:** names the scene object that owns a pixel, with a control render (exit 4 when the page is not
+  deterministic).
+- **`three-lint.mjs`:**
+  - a static Three.js API lint judged against the release the page pins;
+  - an API removed by then is an error, a deprecated one a warning, one that changes in a later release a note;
+  - `--target` shows what breaks before an upgrade;
+  - page rules for GLSL or EffectComposer under WebGPU, pass order and renderer counters.
+- **Physical timing** (`scenewright-procedural` `templates/physical-timing.js`, tested):
+  - frequencies from size: pendulums, a hanging ball, a rod, deep and shallow water waves, a cantilever;
+  - closed-form damped motion, a sub-stepped spring, `measureOscillation` (zero crossings and log decrement);
+  - rules in `animation-video.md` §2, `vegetation.md`, `gaps.md` §6 and `scenewright-animation` `secondary.md` §5.
+- **Gates declared before the data** (`loop.mjs`):
+  - autopilot needs `--brief` and hashes its acceptance section;
+  - a changed check or a looser budget is refused without `--gates-changed "<the user's words>"`;
+  - `verify-gates.md` §8, `autopilot.md` §2.
+- **Critics tag findings** `[obs]` (pointed at in an image) or `[hyp]` (a guess); the fixer acts on `[obs]`.
+- **Renderer choice** (`threejs.md` §11): WebGL with GLSL or WebGPU with TSL, and the official llms.txt docs, keeping
+  the pinned release.
+- **Use-case eval cases** (`evals/job-*`): a hero section, a scene video, a kids' word game.
+
+### Changed
+- `autopilot.md` §7–8 moved to the new `autopilot-mechanics.md`. §8 is now "Mechanics and agent rules":
+  - a wait is at most 10 minutes;
+  - another agent's message is never the user's approval.
+- `loop.mjs gates`:
+  - a mode with no GPU renderer (a no-WebGL fallback) reports `info.render: null` and is skipped by `--max`; a missing
+    value is still an error;
+  - a budget first given in a later round becomes its baseline.
+- A fallback draws the same subject in the same place, for example an inline SVG from the scene's layout data
+  (`conventions.md` §10). From demo 17a.
+- A long page gets one judge sheet per section (`critic-prompts.md` §3). From demo 17a: a whole page shrank to a 578 px
+  strip and the judge read it the wrong way.
+
+### Fixed
+- **`compare-look.mjs` and `flicker.mjs` captured too early.**
+  - Both accepted a page as soon as `__renderAt` existed. A page that builds its scene after an `await` was captured at
+    its first frame for every variant, so working props read "changes nothing".
+  - They now wait for `__ready === true` (`scripts/lib/ready.mjs`, tested). A page without it is accepted 3 s after
+    load, with a warning.
+  - `conventions.md` §3: set `window.__ready = false` first.
+- Blender templates set `use_nodes` only when a material has no node tree (`render_sheet.py`, `prepare_model.py`,
+  `build_codefox.py`).
+
 ## v0.43.1
 
 Lessons from demo 16 (Spiral Plaza), the closed autopilot test of v0.43.0.

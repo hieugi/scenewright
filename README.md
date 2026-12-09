@@ -50,7 +50,7 @@ run in the browser; a laptop with an integrated GPU is the target.
 </tr>
 <tr>
 <td><a href="https://hieugi.github.io/scenewright/16-spiral-plaza/"><img src="demos/16-spiral-plaza/screenshot.jpg" alt="A twisted brass-and-stone spire in a paved plaza at blue hour, lanterns lit along cypress avenues"></a><br><b>16 · Spiral Plaza</b><br>A ray-marched spire from golden hour to night. <a href="demos/16-spiral-plaza/">notes</a></td>
-<td></td>
+<td><a href="https://hieugi.github.io/scenewright/17a-cosmic-mobile/"><img src="demos/17a-cosmic-mobile/screenshot.jpg" alt="A felt-and-wood baby mobile of planets, a crescent moon and stars hanging beside a landing-page headline at night"></a><br><b>17a · Cosmic Mobile</b><br>A landing-page hero: a felt mobile that swings by its string lengths. <a href="demos/17a-cosmic-mobile/">notes</a></td>
 </tr>
 </table>
 

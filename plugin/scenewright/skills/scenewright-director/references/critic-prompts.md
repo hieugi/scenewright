@@ -57,6 +57,9 @@ JSON only: {"better": "A" | "B" | "same", "reason": "<one sentence>"}
 ```
 
 Sheet: `node scripts/ab-sheet.mjs old.png new.png --out ab/sheet_NN.png` (add `--crop ... --nearest` for detail).
+A whole scrolled page shrinks to a strip on one sheet (a 900 × 4000 page came out 578 px tall, and the judge preferred
+the older version from it while the critics, on full-size images, did the opposite): give a long page one sheet per
+section, each cropped or captured at the viewport's height.
 Decode with the key in `ab/keys/`, which the judge never sees. Read only the `better` field: the judge's prose can
 swap the labels even when its verdict is right (it happened on two of four sheets in one loop).
 
@@ -67,15 +70,22 @@ Judge a <piece> against its target. Target: <T>. Before: <files>. After: <files>
 You may crop and zoom. At most 25 tool calls. Edit nothing. Focus on: <FOCUS AREA>.
 Standing decisions that override you: <STANDING DECISIONS>.
 JSON only: {"scores": {"closeness": 0-10, "<axis>": 0-10}, "betterThanBefore": true | false (false if about equal),
-"defects": [{"what": "", "where": "<image + region>", "severity": 1-10, "fix": "<cheap, concrete>"}]}
-At most 6 defects. Same scale as last round (<previous scores>); do not inflate.
+"defects": [{"what": "[obs] or [hyp] ...", "where": "<image + region>", "severity": 1-10, "fix": "<cheap, concrete>"}]}
+Start each "what" with [obs] if you can point at it in an image, or [hyp] if it is a guess (a cause, something
+not visible). At most 6 defects. Same scale as last round (<previous scores>); do not inflate.
 ```
+
+- **`[obs]` and `[hyp]` keep seeing apart from guessing.** A fixer acts on `[obs]` defects; a `[hyp]` is confirmed
+  first by a measurement or a capture that would show it, then fixed or dropped. Ask the same of the blind critic's
+  `tells` and `fixes`. *Why:* critics state guesses about causes ("the shadow bias is too high") in the same voice as
+  what they saw, and a fixer that changes the guessed cause spends the round on the wrong file (rule from
+  video-to-physics, Gökay Aydoğan, MIT).
 
 ## 5. Fixer (one per pass, or one per owner on disjoint files)
 
 ```
 You own only: <FILES>. Do not edit other files; write a request in the round log instead. Do not commit.
-Fix, most severe first: <DEFECTS + measure.mjs WARNs>.
+Fix, most severe first: <DEFECTS + measure.mjs WARNs>. Act on [obs]; check a [hyp] with a capture or number first.
 Skip anything that contradicts the standing decisions; they override critics: <STANDING DECISIONS>.
 Budget: one focused pass, about 12 edits, at most 3 capture runs, about 30 minutes.
 Re-shoot only the affected shots, look at them, run scripts/measure.mjs. Revert every change that is not clearly better.

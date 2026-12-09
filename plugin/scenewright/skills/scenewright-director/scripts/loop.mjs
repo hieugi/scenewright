@@ -4,12 +4,16 @@
 //   node loop.mjs estimate --scene small|medium|large [--max-rounds 5] [--builders 1] [--critics 4]
 //        what an autopilot loop will use, in tokens and time, to show the user before they agree
 //   node loop.mjs init --mode autopilot --scene small|medium|large --max-rounds 5 --minutes 180 --agreed "<the user's yes, quoted>"
-//   node loop.mjs init --mode manual
+//        [--brief SCENE-BRIEF.md]   autopilot needs the brief's acceptance section (heading "Acceptance ..."), written
+//        before round 1: the script keeps its hash and notices when a gate is changed after the data came in
+//   node loop.mjs init --mode manual [--brief SCENE-BRIEF.md]   (tracked when the file exists)
 //   node loop.mjs gates --check r2/check.json [--check r2-night/check.json ...] [--max calls=200,triangles=400000]
 //        [--also measureWarn=0,flicker=0] [--marginal triangles] --out gates.json
 //        hard gates read from what the page reported (check.json and the console.log next to it); numbers of other tools
 //        given with --also are typed by the agent and marked so in `record` and `show`: name them in the hand-over
 //   node loop.mjs record --round 2 --gates gates.json --critics critics.json [--judge better|same|worse] [--note "..."]
+//        [--gates-changed "<the user's yes, quoted>"]   only when the acceptance section or a --max budget changed
+//        since init and the user agreed to the change (autopilot refuses the round without it; manual warns)
 //   node loop.mjs decide      prints CONTINUE / STOP / ASK_USER with the reason; exit 0, 10, 20
 //   node loop.mjs resume --answer "<what the user said>" [--drop <check>]   after ASK_USER, once the user has answered;
 //        --drop only for a check the user said is wrong
@@ -19,6 +23,9 @@
 // In autopilot the script, not the agent, holds what the user relies on: it does not start without the quoted agreement,
 // reads the gates again from their source files, refuses a round that drops a check of an earlier round, times the
 // rounds itself, takes no round after STOP or before the answer to ASK_USER, and notices a LOOP.json edited by hand.
+// Gates are declared before the data and not lowered after it (references/verify-gates.md §8): the acceptance section
+// of the brief is hashed at init and the first round's --max budgets are kept; a later change to either is refused in
+// autopilot unless the user agreed, and every change is listed by `show`.
 //
 // gates.json (written by `gates`): { "hard": { "pageErrors": 0, "invariants": [ {"name": "...", "ok": true} ], ... },
 //                 "marginal": ["triangles"], "source": { how it was read, with file hashes } }
@@ -92,10 +99,28 @@ export function inputProblems({ round, gates, critics, judge = null, minutes = 0
 
 const sha = (data) => createHash('sha256').update(data).digest('hex');
 
+/** The brief's acceptance section: from a "## Acceptance..." heading (numbered or not) to the next heading of the same
+ *  or a higher level. Ticked boxes and trailing spaces are normalised, so ticking a check off is not a change. */
+export function acceptanceSection(text) {
+  const lines = text.split(/\r?\n/);
+  const i = lines.findIndex((l) => /^#{2,3}\s+(?:\d+[a-z]?\.?\s+)?Acceptance\b/i.test(l));
+  if (i < 0) return null;
+  const level = lines[i].match(/^#+/)[0].length;
+  let j = i + 1;
+  while (j < lines.length && !(/^#+\s/.test(lines[j]) && lines[j].match(/^#+/)[0].length <= level)) j++;
+  const body = lines.slice(i, j).map((l) => l.replace(/\[[xX]\]/g, '[ ]').trimEnd()).join('\n').trim();
+  return body.split('\n').length > 1 ? body : null;
+}
+
+/** Budgets raised since the first round (a lowered gate): [{ name, from, to }]. */
+export function loosenedLimits(first = {}, now = {}) {
+  return Object.entries(first).filter(([k, v]) => finite(now[k]) && now[k] > v).map(([name, from]) => ({ name, from, to: now[name] }));
+}
+
 /** Hard gates from check.json files (one per captured view or mode). A gate passes only if it passes in every file. */
 export function buildGates({ checks, max = {}, also = {}, marginal = [] }) {
   if (!checks?.length) throw new Error('gates: give at least one --check <dir>/check.json');
-  const hard = { pageErrors: 0, overlaps: 0, fuzz: 0 }, inv = new Map(), files = [];
+  const hard = { pageErrors: 0, overlaps: 0, fuzz: 0 }, inv = new Map(), files = [], noRender = [];
   for (const file of checks) {
     const log = path.join(path.dirname(file), 'console.log'), text = readFileSync(file, 'utf8'), con = readFileSync(log, 'utf8');
     files.push({ file: path.resolve(file), sha256: sha(text) }, { file: path.resolve(log), sha256: sha(con) });
@@ -109,15 +134,18 @@ export function buildGates({ checks, max = {}, also = {}, marginal = [] }) {
       if (!isObj(it) || typeof it.name !== 'string' || typeof it.ok !== 'boolean') throw new Error(`gates: ${file}: every invariant needs a name and ok: true|false`);
       inv.set(it.name, (inv.get(it.name) ?? true) && it.ok);
     }
+    // a mode that draws nothing with the GPU (a no-WebGL fallback) says so with info.render: null; a missing field is an error
+    if (c.info?.render === null) { if (Object.keys(max).length) noRender.push(path.resolve(file)); continue; }
     for (const [k, limit] of Object.entries(max)) {
       const v = c.info?.render?.[k];
       if (!finite(v) || !finite(limit)) throw new Error(`gates: ${file}: no number for info.render.${k}`);
       hard[k] = Math.max(hard[k] ?? 0, v > limit ? v - limit : 0);
     }
   }
+  if (Object.keys(max).length && noRender.length === checks.length) throw new Error('gates: every --check reports info.render: null, so no budget was measured');
   for (const [k, v] of Object.entries(also)) { if (!finite(v)) throw new Error(`gates: --also ${k} must be a number`); hard[k] = v; }
   hard.invariants = [...inv].map(([name, ok]) => ({ name, ok }));
-  return { hard, marginal, source: { files, checks: checks.map((c) => path.resolve(c)), max, also } };
+  return { hard, marginal, source: { files, checks: checks.map((c) => path.resolve(c)), max, also, ...(noRender.length ? { noRender } : {}) } };
 }
 
 /** Autopilot only: the gates must be exactly what their source files say now. */
@@ -276,7 +304,13 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
         if (!agreed) throw new Error(`autopilot needs --agreed "<the user's own words>", said after they saw the estimate. Not agreed yet: show it and end your turn.\n  ${e.text}`);
         s.agreement = { user: agreed, shown: e.text, minutesCap: s.options.minutes };
       }
-      save({ ...s, clock: now, status: 'running' }); console.log(`${file}: ${s.mode} loop initialised${s.agreement ? `; the user agreed: "${s.agreement.user}"` : ''}`);
+      const briefFile = typeof f.brief === 'string' ? f.brief : 'SCENE-BRIEF.md';
+      if (existsSync(briefFile)) {
+        const sec = acceptanceSection(readFileSync(briefFile, 'utf8'));
+        if (!sec && s.mode === 'autopilot') throw new Error(`${briefFile} has no acceptance section ("## 5. Acceptance criteria" with its checks): write the checks, each with why, before round 1`);
+        if (sec) s.brief = { file: path.resolve(briefFile), sha256: sha(sec), text: sec };
+      } else if (s.mode === 'autopilot') throw new Error(`autopilot needs the brief (${briefFile}, or --brief <file>) with its acceptance checks written before round 1`);
+      save({ ...s, clock: now, status: 'running' }); console.log(`${file}: ${s.mode} loop initialised${s.agreement ? `; the user agreed: "${s.agreement.user}"` : ''}${s.brief ? `; acceptance checks of ${path.basename(s.brief.file)} recorded` : ''}`);
     } else if (cmd === 'gates') {
       const g = buildGates({ checks: list('check'), max: pairs('max'), also: pairs('also'), marginal: list('marginal') });
       writeFileSync(f.out || 'gates.json', JSON.stringify(g, null, 2) + '\n');
@@ -289,6 +323,23 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
       if (f.minutes != null && f.minutes !== true) throw new Error('--minutes is not taken from the command line: the script times the rounds');
       const bad = auto && isObj(gates) ? gatesProblems(gates) : [];
       if (bad.length) throw new Error(`round not recorded:\n  - ${bad.join('\n  - ')}`);
+      // gates declared before the data: the acceptance section and the first round's budgets
+      const changes = [];
+      if (s.brief) {
+        const sec = existsSync(s.brief.file) ? acceptanceSection(readFileSync(s.brief.file, 'utf8')) : null;
+        if (!sec || sha(sec) !== s.brief.sha256) changes.push({ what: 'acceptance section', before: s.brief.text, after: sec ?? '(missing)' });
+      }
+      const limits = isObj(gates?.source?.max) ? gates.source.max : {};
+      for (const l of loosenedLimits(s.limits, limits)) changes.push({ what: `budget ${l.name}`, before: l.from, after: l.to });
+      const okd = quote('gates-changed');
+      if (changes.length && auto && !okd) throw new Error(`round not recorded: gates changed after the data came in (${changes.map((c) => c.what + (typeof c.before === 'number' ? ` ${c.before} → ${c.after}` : '')).join('; ')}). A gate is not lowered to pass: fix the scene, or ask the user, show the change and why, end your turn, and record with --gates-changed "<their words>"`);
+      if (changes.length) {
+        s.gateChanges = [...(s.gateChanges || []), ...changes.map((c) => ({ round: n, ...c, user: okd ?? null }))];
+        if (s.brief) { const sec = existsSync(s.brief.file) ? acceptanceSection(readFileSync(s.brief.file, 'utf8')) : null; if (sec) s.brief = { ...s.brief, sha256: sha(sec), text: sec }; }
+        if (!okd) console.log(`WARNING: gates changed since they were declared (${changes.map((c) => c.what).join('; ')}): show the change and its reason to the user in this round`);
+      }
+      // a budget seen for the first time becomes its baseline; an agreed change moves the baseline
+      s.limits = changes.length ? { ...(s.limits || {}), ...limits } : { ...limits, ...(s.limits || {}) };
       recordRound(s, { round: n, gates, critics: rd('critics'), judge: f.judge ?? null, minutes: Math.round((now - s.clock) / 6000) / 10, note: f.note || '' });
       s.clock = now; s.status = 'recorded';
       save(s); const r = s.rounds.at(-1); r.typed = Object.keys(gates.source?.also ?? {}); save(s);
@@ -306,6 +357,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
       s.status = 'running'; s.clock = now; save(s); console.log('resumed');
     } else if (cmd === 'show') {
       const s = load(); console.log(`mode ${s.mode}, cap ${s.options.maxRounds} rounds / ${s.options.minutes} min${s.agreement ? `, agreed: "${s.agreement.user}"` : ''}`);
+      for (const c of s.gateChanges || []) console.log(`gate change before round ${c.round}: ${c.what}${typeof c.before === 'number' ? ` ${c.before} → ${c.after}` : ''}; user: ${c.user ? `"${c.user}"` : 'not asked (manual round)'}`);
       for (const r of s.rounds) console.log(`round ${r.round}\twow ${r.wow ?? '-'}\tjudge ${r.judge ?? '-'}\tchecks ${r.checks.length}\tfailing ${r.failing.length}\t${r.minutes} min\t${r.note}${r.typed?.length ? `\t(typed by hand: ${r.typed.join(', ')})` : ''}`);
     } else throw new Error('usage: node loop.mjs estimate|init|gates|record|decide|resume|show [options]');
   } catch (e) { console.error(`loop.mjs: ${e.message}`); process.exitCode = 2; }

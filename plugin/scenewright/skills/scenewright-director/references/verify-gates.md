@@ -1,15 +1,13 @@
-# Verification: measured gates, targets, lifecycle checks
+# Verification: measured gates and targets
 
-Read this when: you turn a criterion into a measured gate, run a gaps pass, choose which target to judge against, check the page's lifecycle before handing over, or check what a still frame cannot show (motion, interaction, sound, time).
+Read this when: you turn a criterion into a measured gate, run a gaps pass, or choose which target to judge against.
 
-Split from `verify.md` (same section numbers; the other sections are there).
+Split from `verify.md` (same section numbers): §1–7 are there, §11–12 in `verify-live.md`.
 
 Contents
 8. Measured gates: a gate, not proof
 9. Gaps pass against a target
 10. Which target to judge against
-11. Lifecycle checks before handing over
-12. Checks a still frame cannot make
 
 ## 8. Measured gates: a gate, not proof
 
@@ -26,9 +24,20 @@ density, local contrast, palette in CIELAB) and prints PASS/WARN with a fix hint
   0.10, local contrast 0.06 vs 0.09 (a sparse world without printed detail). The critics scored it 3/10 against 8/10.
 - **Regression:** `--target baseline.png` adds tolerance checks against the approved frame and lists palette colours that
   went missing. `--strict` exits 1 on any WARN (a loop gate, never proof).
+- **Declare every gate before the data, with its reason, and never lower it to pass.** Write each acceptance check in
+  the brief (§5) before round 1: name, threshold, and one line of why ("calls ≤ 200: integrated-GPU laptops").
+  `loop.mjs init` keeps a hash of that section and the first round's `--max` budgets; a later change is refused in
+  autopilot until the user agrees (`record --gates-changed "<their words>"`) and every change is listed by `show`.
+  A gate that fails is a finding: fix the scene, or ask the user whether the gate was wrong, and say which. *Why:* a
+  threshold moved after seeing the numbers always moves toward a pass, so the gate stops measuring anything; the
+  physics and sculpt pipelines this rule comes from (video-to-physics, image-to-sculpt, Gökay Aydoğan, MIT) write
+  every acceptance line before the first run for that reason.
 - **Every acceptance check needs a switch that must make it fail** (`?mix=rgb` for an Oklab ramp, `?diagbreak=step` for
   march counters, a removed `1/L` for a twist bound). Run both; a check that passes both ways measures nothing. *Why:* a
   first sky-ramp check passed with linear RGB as well, so it could not show what Oklab added.
+  Where one switch is not enough, run **n broken variants and one known-good control**, and report "caught k of n,
+  good control passes" in the round log: a check that catches 2 of 6 breaks is a partial check and is named so, and a
+  check whose good control fails is broken itself, not the scene.
 - **A PASS means "not obviously off".** Metrics see grading, light balance and lens; they do not see shapes, construction,
   density or composition, which decided every verdict in the papercraft source project (an early build passed 19 of 20
   gates while blind critics scored it 3.5 against 7.5–8).
@@ -59,6 +68,15 @@ density, local contrast, palette in CIELAB) and prints PASS/WARN with a fix hint
   found reversed edges in three recipes the skills themselves shipped. CI runs it over the skills
   (`tests/glsl-lint.test.mjs`). Rules adapted from shader-skills (Gökay Aydoğan, MIT,
   https://github.com/gokayfem/shader-skills), `glsl_tools.py check`.
+- **Lint Three.js code against the release it pins:** `node scripts/three-lint.mjs <page dir>` reads the page and its
+  modules without a browser and reports APIs removed, renamed or misused, each with the release where it changed:
+  the encoding API and `physicallyCorrectLights` (gone), `three/examples/jsm` paths (do not resolve under the import
+  map), GLSL materials or `EffectComposer` under `WebGPURenderer` (do not run), FXAA before `OutputPass`, a half-size
+  bloom that the composer resizes, `renderer.info` read after the post passes, and more. The pinned release comes from
+  the page (import map, CDN URL, `package.json`); changes after it are notes, and `--target=<release>` lists what an
+  upgrade breaks. *Why:* code written from memory mixes releases; each of these runs without an error message or with
+  one warning and looks almost right. CI runs it over the demos and the skills (`tests/three-lint.test.mjs`). Rule list
+  adapted from threejs-skills (CloudAI-X, MIT, https://github.com/CloudAI-X/threejs-skills), "Common Mistakes".
 - **Compile every hand-written shader before any capture.** `glslangValidator -S frag file.glsl` when it is installed
   (strict GLSL ES; exit 0 and no errors), otherwise `scripts/glsl-check.mjs --compile-only file.glsl` (the browser's
   WebGL2 compiler; prints the log with warnings, such as `pow` of a constant negative, exit 2 on errors). Join shared
@@ -105,44 +123,3 @@ for `measure.mjs --palette`, numbers from the brief).
   reflection.
 - **Spec self-audit** before building: "would I write this exact spec for any similar prompt?" If yes, push it toward this
   subject (its own landmarks, materials, motion).
-
-## 11. Lifecycle checks before handing over
-
-Bugs in this list don't show in stills, and a software-rendering build machine hides most of them. Run each once per
-deliverable and note the result in NOTES (rules: `runtime.md` "Page lifecycle").
-
-| Check | How | Pass |
-|---|---|---|
-| Resize | Drag the window narrow and wide; rotate a phone | No stretch, no blur after resize, buffer matches CSS size × capped DPR |
-| High DPI | DPR 2 device or emulation | Patterns keep their size; uniforms in buffer pixels (`gl_FragCoord` is in buffer pixels, not CSS pixels) |
-| Coarse pointer | Touch emulation | Hover-only effects have a tap or idle fallback; targets ≥ 44 CSS px |
-| Reduced motion | Emulate `prefers-reduced-motion: reduce` | The chosen policy applies (frozen good frame, stiffer springs, or effect dropped) |
-| Hidden tab | Switch tab for 30 s, come back | Loop paused while hidden (`__check()` frame count stops), resumes, no time jump |
-| Off screen | Scroll the component out of view | Loop stops; one still frame remains |
-| Context loss | `gl.getExtension('WEBGL_lose_context').loseContext()`, then `restoreContext()` | Page survives and redraws, or shows a clear message |
-| Teardown | Mount and unmount 10 times (or reload the view) | GPU memory and listener count back to the start (`renderer.info.memory`, DevTools) |
-| 120 Hz | A 120 Hz screen, or step the update twice per frame with half `dt` | Motion speed identical to 60 Hz |
-
-## 12. Checks a still frame cannot make
-
-Critics judge stills and contact sheets; some defects only exist when the camera moves, the pointer hovers, the view
-changes or the page runs on another machine. In demo 11 the user found seven defects after five autopilot rounds had passed
-every gate, and none of them could be seen on a still. Run these for every scene with a movable camera or a UI, and turn
-each into a gated number:
-
-| Defect | Run | Gate |
-|---|---|---|
-| Content glued to the screen (a layer parented to the camera) | `scripts/screen-lock.mjs <url>` | `screenLockedObjects = 0` (undeclared objects keep their screen place while the camera turns 15°) |
-| A place, sign or event in the brief the camera can never see (the far bank sat behind a ±35° orbit) | open every view, read `__check()` | `<thing>InView = true` in at least one view for each named thing |
-| A UI state that only appears on hover or press (a hover that drew running bands across a "metal" button) | capture frames with the pointer on the element (a short Playwright move) and after a click | a critic sees the hover and press frames, not only the idle one |
-| Close-up materials never seen close (moss, silk weave at 1–3 m) | place the camera at the minimum orbit distance (`__setCamera`) next to each close-up material | `minOrbitDistance` small enough for the closest material the brief names; a frame of each |
-| Painted details that glow at night (decals with unlit materials) | `__check()` count | `selfLitDecals = 0`: only real light sources (lamps, windows, screens, signs) may be unlit or emissive |
-| Light volumes seen from the wrong side (a window shaft toward the camera lies over its own facade as a sourceless band) | frames from the viewer's actual positions | `beamsWithoutSource = 0` and no shaft drawn over the facade it leaves (`beamsCrossingFacade = 0`) |
-| Water inside a floating hull (the hull bottom sits below the water plane, so the river surface shows inside the boat) | frames looking into each boat with and without the water mesh; diff them | no pixel inside a hull changes; `waterInsideHulls = 0` read from the uniforms the shader uses (a count of inputs passed in stays green while the cut is off) |
-| Thin features that shimmer when the camera moves (wires, hair tips, grass, fine SDF detail) | `scripts/flicker.mjs <url> <t> 7 --orbit=2`: the camera steps 2° per frame at a fixed `t` | `mad2` (second difference: flips from frame to frame, unlike parallax, which slides) no higher than the baseline or than the scene with the feature off; `mad2` above `mad1` means aliasing, pixel snapping or unsettled temporal smoothing (raise `--warm`). For scale: at 1.5° steps a visibly shimmering wire read 22, stable studies 2–10 (method and numbers adapted from glsl-studies, Gökay Aydoğan, MIT, `fibres/README.md`, `fur/FUR_REPORT.md`) |
-| Light that changes in the wrong order across a slider (a shaded wall brighter at night than at sunset) | sweep the time or weather slider at a fixed camera; measure fixed shaded patches, in clay | each patch dims and brightens in the order its light does; a custom-shaded object tracks a mesh of the same albedo (`scenewright-lighting` `references/verify.md` §2) |
-| Text in the page's languages with missing glyphs (Vietnamese letters with two diacritics, such as o with circumflex and grave, in a font without them: the browser composed the marks from a fallback and they split off) | render on the target OS fonts, or list the font stack per language; split text by grapheme (`Intl.Segmenter`) after NFC | fonts with full coverage first in every stack used for that language; no glyph-by-glyph drawing of code points |
-
-*Why:* each of these looked fine on every frame the loop captured; each took one cheap check to catch once named. Add the
-row's gate to the brief's acceptance checks as soon as the scene has the feature (a movable camera, a hover, a named
-place, a non-Latin language), not after the user finds it.

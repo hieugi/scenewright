@@ -5,7 +5,7 @@ license: MIT
 compatibility: Built and tested with Claude Code (Claude models); follows the Agent Skills format, so other clients can load it, untested there. Pages run in a modern browser (WebGL2/WebGPU). Test scripts need Node 20+; capture tools need playwright-core and a Chromium (env TB_PLAYWRIGHT_DIR, TB_CHROME).
 metadata:
   suite: "scenewright"
-  version: "0.43.1"
+  version: "0.44.0"
 ---
 
 # scenewright-director: coordinating the `scenewright` skills
@@ -63,6 +63,11 @@ scale: no `SCENE-BRIEF.md` is needed, but ask briefly, verify per `references/ve
   `light` / `showcase` / `video` (`references/profiles.md`). If unclear, default to **light**: an integrated-GPU laptop at
   ≥ 30 fps, 1080p. Strong machines get a higher quality level; they are never the baseline.
   *Why:* a test scene written "for a desktop GPU" ran at 12 fps on the viewer's actual laptop.
+- **How is it used:** as a section of a web page (embedded among other content), recorded to video, interactive, or
+  several of these? Every scene follows the three-use contract (`references/conventions.md` §10) whatever the answer;
+  the answer picks the checks (fallback, props, pause off screen for a section; exact frames and safe areas for video;
+  input replay for interaction). *Why:* a hero section becomes a promo video and a video becomes a page; written for
+  one use only, the scene is rewritten for the next.
 
 After that, ask only what **changes the result**; pick profile defaults for the rest and say what you picked instead of
 stopping to ask. Bundle it into **one round of at most 4 questions**:
@@ -139,10 +144,12 @@ After each layer, re-capture the same fixed poses to compare (`references/verify
 |---|---|---|
 | Page errors, freezes | Long run of 60–120 s, read `__check().errors` and the console | `scripts/shot.sh`, `grade.mjs` |
 | Hand-written shaders | Lint (undefined ranges, sine hashes), then compile and known-answer checks before any capture | `glsl-lint.mjs`, `glsl-check.mjs`, `references/verify-gates.md` §8 |
+| Three.js API from memory | Lint against the pinned release: removed and renamed APIs, GLSL under WebGPU, pass order, render counters | `three-lint.mjs`, `references/verify-gates.md` §8 |
 | Light and shadows | Clay render from 3–4 angles; `__check().light` | `shot.sh --query=clay=1` |
 | Materials | Close-ups at 3–4 zoom levels; the `scenewright-materials` lookdev room | `shot.sh`, `sheet.mjs` |
 | Motion, flicker | Consecutive frames; per-pixel variation | `flicker.mjs`, `sheet.mjs` |
-| Screen-locked content | Two camera poses; nothing but declared camera followers keeps its screen place | `screen-lock.mjs`, `references/verify-gates.md` §12 |
+| Screen-locked content | Two camera poses; nothing but declared camera followers keeps its screen place | `screen-lock.mjs`, `references/verify-live.md` §12 |
+| DOM over the canvas, pops at a change, seams and halos | CSS set to the canvas's `t`; 1/120 s runs and a jump rule; line profiles; hide one group at a time to find the owner | `frames.mjs`, `motion.mjs`, `attribute.mjs`, `references/verify-live.md` §12 |
 | Look kept after optimising or fixing | Same `t`, same pose as the baseline | `compare-look.mjs` |
 | Overlaps, camera | `?check=1`, `?fuzz=1` | `__check()` |
 | Audio | Record per button; peak, length, loop seams | `record-sfx.mjs` |
@@ -199,10 +206,12 @@ Tool usage: `scripts/README.md`.
 | `references/runtime.md` | Choosing the renderer (hand-written WebGPU, Three.js, hand-written WebGL2, Canvas 2D) and when to let the user choose; page lifecycle (pause when hidden, reduced motion, context loss, teardown, dt-based time) |
 | `references/styles.md` | The user asks for a stylized look: how to ask for a style line, table of common lines (look, cost, technique: painted, cel, toon, pixel lines, ink wash, ballpoint and pencil on paper...), default, traps |
 | `references/verify.md` | Verifying anything: stills and frame runs, the image-only critic, lean rounds with budgets and stopping rules, fps on the real device, optimising without losing the look, keeping what was praised |
-| `references/verify-gates.md` | Measured gates, gaps pass, which target to judge against, lifecycle checks before handing over, checks a still frame cannot make (§8–12) |
-| `references/autopilot.md` | Offering manual rounds or the closed autopilot loop (with its cost), what a round contains, when to continue, stop or ask, state on disk, hand-over |
+| `references/verify-gates.md` | Measured gates, declaring gates before the data, negative controls, gaps pass, which target to judge against (§8–10) |
+| `references/verify-live.md` | Lifecycle checks before handing over, checks a still frame cannot make: motion, interaction, CSS and canvas together, jumps, which layer owns a pixel (§11–12) |
+| `references/autopilot.md` | Offering manual rounds or the closed autopilot loop (with its cost), what a round contains, when to continue, stop or ask, state on disk, hand-over (§1–6) |
+| `references/autopilot-mechanics.md` | What the loop cannot judge; running agents, captures and waits; rules for agents (§7–8) |
 | `references/critic-prompts.md` | Spawning a critic, regression judge or fixer: copy-and-fill prompts, focus areas, standing-decisions block, world-logic critic |
 | `references/formats.md` | A platform, screen or size is named (Reels, Shorts, 4K, phone), any non-16:9 frame, exporting video |
-| `references/conventions.md` | Building any page: URL parameters, HUD, check API, robust frame loop, deliverable folder, NOTES, LAN viewing, A/B |
+| `references/conventions.md` | Building any page: URL parameters, HUD, check API, robust frame loop, deliverable folder, NOTES, LAN viewing, A/B; one scene used three ways: embedded section, recorded video, interaction (§10) |
 | `templates/scene-brief.md` | Stage 2 |
 | `scripts/` | Running the test toolkit (`scripts/README.md`) |

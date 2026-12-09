@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Lullabet: little words, big dreams</title>
+<meta name="description" content="Lullabet (an invented app): gentle five-minute English lessons for children aged 4 to 7. A scenewright demo.">
+<style>
+  :root {
+    --sw-mobile-night-top: #363170; --sw-mobile-night-bottom: #4A4380; --sw-mobile-cream: #FFF8EC;
+    --sw-mobile-butter: #F7D774; --sw-mobile-ink: #2B2F5E; --sw-mobile-bar-h: 64px;
+    --lb-coral: #F2A7A0; --lb-mint: #9FD3C7; --lb-apricot: #F6C88F; --lb-lilac: #B9A6E0; --lb-moon: #F4ECD8; --lb-oak: #D9B98C;
+    --lb-font: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; font-family: var(--lb-font); background: var(--sw-mobile-cream); color: var(--sw-mobile-ink); line-height: 1.5; }
+
+  /* ---------------- hero (the embedded component, prefix sw-mobile-) ---------------- */
+  .sw-mobile-hero {
+    position: relative; isolation: isolate; overflow: hidden; min-height: 100svh;
+    display: grid; grid-template-columns: minmax(0, 44%) 1fr; align-items: center;
+    background: linear-gradient(180deg, var(--sw-mobile-night-top), var(--sw-mobile-night-bottom));
+    color: var(--sw-mobile-cream); touch-action: pan-y;
+  }
+  .sw-mobile-fallback {
+    position: absolute; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(circle at 62% 14%, rgba(255,244,214,.9) 0 1.5px, transparent 3px),
+      radial-gradient(circle at 81% 9%, rgba(255,244,214,.8) 0 1px, transparent 2.5px),
+      radial-gradient(circle at 92% 31%, rgba(255,244,214,.75) 0 1.5px, transparent 3px),
+      radial-gradient(circle at 70% 52%, rgba(255,244,214,.6) 0 1px, transparent 2.5px),
+      radial-gradient(circle at 12% 12%, rgba(255,244,214,.7) 0 1px, transparent 2.5px),
+      radial-gradient(circle at 34% 20%, rgba(255,244,214,.55) 0 1px, transparent 2.5px),
+      radial-gradient(circle at 54% 78%, rgba(255,244,214,.5) 0 1px, transparent 2.5px),
+      radial-gradient(ellipse at 52% 8%, rgba(255,196,138,.2), transparent 42%),
+      radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(20,18,50,.28) 100%),
+      linear-gradient(180deg, var(--sw-mobile-night-top), var(--sw-mobile-night-bottom));
+    transition: opacity .6s ease;
+  }
+  /* the mobile drawn as SVG (js/fallback.js) where the 3D scene would put it */
+  .sw-mobile-fallback-art { position: absolute; left: 46%; right: 2.5%; top: 2.5%; bottom: 3.5%; width: 51.5%; height: 94%; overflow: visible; }
+  .sw-mobile-canvas { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; display: block; pointer-events: none; opacity: 0; }
+  .sw-mobile--gl .sw-mobile-canvas { opacity: 1; }
+  .sw-mobile--gl .sw-mobile-fallback { opacity: 0; }
+  .sw-mobile--live .sw-mobile-canvas { transition: opacity .5s ease; }
+  .sw-mobile--nogl .sw-mobile-canvas { display: none; }
+
+  .sw-mobile-copy { position: relative; z-index: 2; padding: 0 0 0 clamp(24px, 6.5vw, 108px); max-width: 36rem; }
+  .sw-mobile-eyebrow { margin: 0 0 1rem; font-size: .95rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--lb-apricot); }
+  .sw-mobile-hero h1 {
+    margin: 0 0 1.1rem; font-size: clamp(2.4rem, 1.3rem + 3.1vw, 4.2rem); line-height: 1.04; font-weight: 800; letter-spacing: -.01em;
+    color: var(--sw-mobile-cream); text-shadow: 0 2px 24px rgba(30, 28, 70, .45); text-wrap: balance;
+  }
+  .sw-mobile-sub { margin: 0 0 2rem; font-size: clamp(1.125rem, 1rem + .4vw, 1.32rem); color: rgba(255, 248, 236, .93); max-width: 30rem; text-wrap: balance; }
+  .sw-mobile-button {
+    font: inherit; font-size: 1.08rem; font-weight: 800; color: var(--sw-mobile-ink); background: var(--sw-mobile-butter);
+    border: 0; border-radius: 999px; padding: .95rem 1.7rem; cursor: pointer; box-shadow: 0 5px 0 #D6B24C, 0 12px 28px rgba(20, 18, 60, .35);
+  }
+  .sw-mobile-button:hover { filter: brightness(1.04); }
+  .sw-mobile-button:active { transform: translateY(3px); box-shadow: 0 2px 0 #D6B24C, 0 6px 16px rgba(20, 18, 60, .35); }
+  .sw-mobile-button:focus-visible { outline: 3px solid var(--sw-mobile-cream); outline-offset: 4px; }
+
+  /* slim brand bar over the hero: wordmark and a felt moon on the left, clear of the mobile (component.js keeps the
+     mobile below it on tall heroes; on wide ones the mobile lives right of the copy column) */
+  .sw-mobile-bar {
+    position: absolute; z-index: 3; left: 0; top: 0; height: var(--sw-mobile-bar-h); display: flex; align-items: center; gap: 1.6rem;
+    padding: 0 0 0 clamp(24px, 6.5vw, 108px); pointer-events: none;
+  }
+  .sw-mobile-brand, .sw-mobile-bar a { pointer-events: auto; }
+  .sw-mobile-brand { display: inline-flex; align-items: center; gap: .55rem; color: var(--sw-mobile-cream); text-decoration: none; font-weight: 800; font-size: 1.32rem; letter-spacing: .01em; }
+  .sw-mobile-brand svg { width: 28px; height: 28px; flex: none; }
+  .sw-mobile-bar .sw-mobile-navlink { color: rgba(255, 248, 236, .82); text-decoration: none; font-weight: 700; font-size: .98rem; border-bottom: 2px dashed rgba(255, 248, 236, .35); padding-bottom: 1px; }
+  .sw-mobile-bar .sw-mobile-navlink:hover { color: var(--sw-mobile-cream); border-bottom-color: rgba(255, 248, 236, .7); }
+  .sw-mobile-bar a:focus-visible { outline: 3px solid var(--sw-mobile-cream); outline-offset: 4px; border-radius: 6px; }
+
+  /* entrance: starts at load = scene time 0 (the capture tools seek it to the canvas's t) */
+  @keyframes sw-mobile-rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+  .sw-mobile-eyebrow { animation: sw-mobile-rise 1.2s cubic-bezier(.2, .7, .2, 1) 0s both; }
+  .sw-mobile-hero h1 { animation: sw-mobile-rise 1.6s cubic-bezier(.2, .7, .2, 1) .25s both; }
+  .sw-mobile-sub { animation: sw-mobile-rise 1.4s cubic-bezier(.2, .7, .2, 1) .9s both; }
+  .sw-mobile-button { animation: sw-mobile-rise 1.2s cubic-bezier(.2, .7, .2, 1) 1.5s both; }
+  @media (prefers-reduced-motion: reduce) {
+    .sw-mobile-eyebrow, .sw-mobile-hero h1, .sw-mobile-sub, .sw-mobile-button { animation: none; opacity: 1; transform: none; }
+    .sw-mobile-canvas, .sw-mobile-fallback { transition: none !important; }
+  }
+
+  /* tall heroes (phones, portrait tablets): the mobile above, the text below */
+  @media (max-width: 699px), (max-aspect-ratio: 20/21) {
+    .sw-mobile-hero { grid-template-columns: 1fr; align-items: end; }
+    .sw-mobile-copy { padding: 0 22px 52px; max-width: none; text-align: center; }
+    .sw-mobile-sub { margin-left: auto; margin-right: auto; margin-bottom: 1.6rem; }
+    .sw-mobile-eyebrow { margin-bottom: .7rem; font-size: .82rem; }
+    .sw-mobile-fallback-art { left: 3%; right: 3%; top: calc(var(--sw-mobile-bar-h) + 4px); bottom: auto; width: 94%; height: calc(50% - var(--sw-mobile-bar-h)); }
+    .sw-mobile-bar { left: 0; right: 0; justify-content: space-between; padding: 0 22px; }
+  }
+  /* ?size= / ?aspect=: an exact frame for recording */
+  .sw-mobile-frame body { overflow: hidden; }
+  .sw-mobile-frame .sw-mobile-hero { width: var(--sw-mobile-frame-w); height: var(--sw-mobile-frame-h); min-height: 0; }
+  .sw-mobile-frame .lb-page { display: none; }
+
+  .sw-mobile-hud {
+    position: fixed; left: 8px; top: 8px; z-index: 50; pointer-events: none; font: 12px/1.3 ui-monospace, monospace;
+    color: #fff; background: rgba(20, 18, 50, .72); padding: 4px 8px; border-radius: 6px;
+  }
+
+  /* ---------------- the rest of the page (prefix lb-): the felt and stitch language of the mobile ---------------- */
+  .lb-section { position: relative; padding: clamp(56px, 9vw, 112px) clamp(22px, 6.5vw, 108px); }
+  .lb-section h2 { margin: 0 0 .6rem; font-size: clamp(1.8rem, 1.2rem + 1.8vw, 2.6rem); line-height: 1.1; font-weight: 800; }
+  .lb-lead { margin: 0 0 2.4rem; max-width: 38rem; font-size: 1.18rem; color: #3b3d6c; }
+  /* scalloped hems between sections, in the colour of the section below (muted, so the mobile keeps the brightest values) */
+  .lb-scallop::before {
+    content: ""; position: absolute; left: 0; right: 0; top: -20px; height: 20px; pointer-events: none;
+    background: radial-gradient(circle at 20px 22px, var(--lb-bg) 19px, transparent 20px) repeat-x; background-size: 40px 22px;
+  }
+  .lb-learn { --lb-bg: #EEE5EC; background: var(--lb-bg); }
+  .lb-how { --lb-bg: #F7EFE3; background: var(--lb-bg); }
+  .lb-parents { --lb-bg: #F8DCC6; background: var(--lb-bg); } /* apricot felt, a clear step from the cream above so the scallop reads */
+  .lb-cta { --lb-bg: #3A3A70; background: linear-gradient(180deg, #3A3A70, var(--sw-mobile-night-top)); color: var(--sw-mobile-cream); text-align: center; }
+  /* felt pieces: pastel fill, a running stitch inset, a soft pressed edge */
+  .lb-felt {
+    position: relative; background: var(--lb-c, var(--lb-mint)); border-radius: 26px;
+    box-shadow: inset 0 -3px 0 rgba(43, 47, 94, .08), inset 0 2px 0 rgba(255, 255, 255, .35), 0 10px 24px rgba(43, 47, 94, .1);
+    outline: 2px dashed rgba(255, 250, 240, .9); outline-offset: -10px;
+  }
+  .lb-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1.4rem; margin: 0; padding: 0; list-style: none; }
+  .lb-card { padding: 1.7rem 1.6rem 1.6rem; }
+  .lb-card h3 { margin: 0 0 .45rem; font-size: 1.28rem; display: flex; align-items: center; gap: .55rem; }
+  .lb-card h3 svg { width: 30px; height: 30px; flex: none; }
+  .lb-card p { margin: 0; font-size: 1.06rem; color: #2f3262; }
+  .lb-steps { counter-reset: step; position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1.6rem; margin: 0; padding: 0; list-style: none; }
+  .lb-steps li { counter-increment: step; position: relative; padding-top: 3.9rem; }
+  .lb-steps li::before { /* a felt circle with a stitched ring */
+    content: counter(step); position: absolute; left: 0; top: 0; width: 3rem; height: 3rem; border-radius: 50%;
+    display: grid; place-items: center; font-weight: 800; font-size: 1.2rem; color: var(--sw-mobile-ink);
+    background: radial-gradient(circle at 35% 30%, #FBE59C, var(--sw-mobile-butter) 60%, #E8C55F);
+    outline: 2px dashed rgba(43, 47, 94, .32); outline-offset: -6px; box-shadow: 0 3px 0 #D6B24C, 0 8px 16px rgba(43, 47, 94, .12);
+  }
+  .lb-steps li::before { z-index: 1; }
+  .lb-steps h3 { margin: 0 0 .3rem; font-size: 1.24rem; }
+  .lb-steps p { margin: 0; font-size: 1.06rem; color: #3b3d6c; }
+  /* the four coins hang on one dotted cotton string (one row), or on a dotted thread going down (one column) */
+  @media (min-width: 1140px) {
+    .lb-steps::before { content: ""; position: absolute; left: 1.5rem; right: calc(25% - 1.2rem - 1.5rem); top: 1.5rem; border-top: 3px dotted rgba(122, 96, 70, .45); }
+  }
+  @media (max-width: 520px) {
+    .lb-steps li:not(:last-child)::after { content: ""; position: absolute; left: calc(1.5rem - 1.5px); top: 3.2rem; bottom: -1.5rem; border-left: 3px dotted rgba(122, 96, 70, .45); }
+  }
+  .lb-parents ul { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1rem 1.4rem; }
+  .lb-parents li { --lb-c: #FBF6EC; color: #2f3262; position: relative; padding: 1.15rem 1.4rem 1.15rem 3.4rem; font-size: 1.08rem; border-radius: 20px; outline-offset: -8px; outline-color: rgba(214, 146, 104, .8); } /* cream card: an apricot running stitch */
+  .lb-parents li::before {
+    content: ""; position: absolute; left: 1.2rem; top: 1.35rem; width: 1.2rem; height: 1.2rem; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #BFE6DB, var(--lb-mint)); outline: 1.5px dashed rgba(255, 250, 240, .95); outline-offset: -4px;
+  }
+  @media (max-width: 640px) { .lb-parents ul { grid-template-columns: 1fr; } }
+  .lb-cta h2 { color: var(--sw-mobile-cream); }
+  .lb-cta .lb-lead { margin: 0 auto 2rem; color: rgba(255, 248, 236, .86); }
+  .lb-button {
+    font: inherit; font-size: 1.08rem; font-weight: 800; color: var(--sw-mobile-ink); background: var(--sw-mobile-butter);
+    border: 0; border-radius: 999px; padding: .95rem 1.7rem; cursor: pointer; box-shadow: 0 5px 0 #D6B24C, 0 12px 28px rgba(20, 18, 60, .35);
+  }
+  .lb-button:hover { filter: brightness(1.04); }
+  .lb-button:active { transform: translateY(3px); box-shadow: 0 2px 0 #D6B24C, 0 6px 16px rgba(20, 18, 60, .35); }
+  .lb-button:focus-visible { outline: 3px solid var(--sw-mobile-cream); outline-offset: 4px; }
+  .lb-footer { background: var(--sw-mobile-night-top); color: rgba(255, 248, 236, .82); padding: 2.4rem clamp(22px, 6.5vw, 108px); font-size: .95rem; }
+  .lb-footer p { margin: .2rem 0; max-width: 52rem; }
+  .lb-footer strong { color: var(--sw-mobile-cream); }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<main>
+  <section class="sw-mobile-hero" id="sw-mobile-hero" aria-labelledby="sw-mobile-title">
+    <div class="sw-mobile-fallback" aria-hidden="true"></div>
+    <nav class="sw-mobile-bar" aria-label="Lullabet">
+      <a class="sw-mobile-brand" href="#sw-mobile-hero"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M21.5 4.5a12 12 0 1 0 6 18.2A10 10 0 0 1 21.5 4.5z" fill="#F4E6C6"/><path d="M21.5 4.5a12 12 0 1 0 6 18.2A10 10 0 0 1 21.5 4.5z" fill="none" stroke="#D8BE92" stroke-width="1.3" stroke-dasharray="2.2 1.8" transform="translate(16 16) scale(.8) translate(-16 -16)"/><path d="M9.5 16.5q2 1.6 4 0" fill="none" stroke="#7C5F7E" stroke-width="1.4" stroke-linecap="round"/></svg>Lullabet</a>
+      <a class="sw-mobile-navlink" href="#parents">For parents</a>
+    </nav>
+    <div class="sw-mobile-copy">
+      <p class="sw-mobile-eyebrow">Lullabet · English for ages 4 to 7</p>
+      <h1 id="sw-mobile-title">Little words, big dreams.</h1>
+      <p class="sw-mobile-sub" id="sw-mobile-sub">Gentle five-minute English lessons with songs, picture stories and games, made for little ones before bedtime.</p>
+      <button class="sw-mobile-button" id="sw-mobile-start" type="button">Start the first lesson</button>
+    </div>
+  </section>
+
+  <div class="lb-page">
+    <section class="lb-section lb-learn lb-scallop" id="learn" aria-labelledby="learn-title">
+      <h2 id="learn-title">What children learn</h2>
+      <p class="lb-lead">Real words for real days: the breakfast table, the bath, the walk to the park.</p>
+      <ul class="lb-cards">
+        <li class="lb-card lb-felt" style="--lb-c: #F8D6CF"><h3><svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="12" fill="#E98E85"/><path d="M4 13.5q11 4 22 0" fill="none" stroke="#FFF8EC" stroke-width="1.5" stroke-dasharray="2.4 2" stroke-linecap="round"/></svg>Everyday words</h3><p>About 600 words children can use at home, chosen with early-years teachers.</p></li>
+        <li class="lb-card lb-felt" style="--lb-c: #CFEAE2"><h3><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M15 3l3.4 7.6 8.2.8-6.2 5.5 1.8 8.1L15 20.8 7.8 25l1.8-8.1-6.2-5.5 8.2-.8z" fill="#F6DC8A" stroke="#D9B98C" stroke-width="1.2" stroke-linejoin="round"/></svg>Sounds and letters</h3><p>Short phonics songs link each sound to its letter, one sound at a time.</p></li>
+        <li class="lb-card lb-felt" style="--lb-c: #E1D8F2"><h3><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M19.5 3.5a11.5 11.5 0 1 0 7 17.5A9.5 9.5 0 0 1 19.5 3.5z" fill="#F4E6C6" stroke="#D8BE92" stroke-width="1.2" stroke-dasharray="2.2 1.8"/></svg>First sentences</h3><p>Little patterns they can repeat and play with: "I can see a…", "Where is the…?"</p></li>
+      </ul>
+    </section>
+
+    <section class="lb-section lb-how lb-scallop" id="how" aria-labelledby="how-title">
+      <h2 id="how-title">How a lesson works</h2>
+      <p class="lb-lead">Five minutes, four steps, in the evening or whenever suits your family.</p>
+      <ol class="lb-steps">
+        <li><h3>Sing</h3><p>A short song brings in three new words.</p></li>
+        <li><h3>Look</h3><p>A picture story shows the words in a scene.</p></li>
+        <li><h3>Play</h3><p>A matching game asks your child to find, tap and say them.</p></li>
+        <li><h3>Goodnight</h3><p>The words wave goodnight; tomorrow's lesson starts with them.</p></li>
+      </ol>
+    </section>
+
+    <section class="lb-section lb-parents lb-scallop" id="parents" aria-labelledby="parents-title">
+      <h2 id="parents-title">For parents</h2>
+      <p class="lb-lead">Made to be calm, short and safe.</p>
+      <ul>
+        <li class="lb-felt">No ads and nothing to buy inside a lesson.</li>
+        <li class="lb-felt">Works offline once a lesson is downloaded.</li>
+        <li class="lb-felt">A weekly note tells you which words your child has met.</li>
+        <li class="lb-felt">One lesson, then the app suggests a break: screen time stays short.</li>
+      </ul>
+    </section>
+
+    <section class="lb-section lb-cta lb-scallop" id="start" aria-labelledby="start-title">
+      <h2 id="start-title">Ready for tonight's lesson?</h2>
+      <p class="lb-lead">Five calm minutes, three new words, one sleepy goodnight.</p>
+      <button class="lb-button" id="lb-start-again" type="button">Start the first lesson</button>
+    </section>
+
+    <footer class="lb-footer">
+      <p><strong>Lullabet</strong> is an invented app: this page is a demo of the scenewright skills.</p>
+      <p>The mobile is drawn in code with Three.js: no images, models or font files.</p>
+    </footer>
+  </div>
+</main>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>

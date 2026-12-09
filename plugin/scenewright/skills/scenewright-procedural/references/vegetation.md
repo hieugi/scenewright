@@ -165,7 +165,8 @@ rolls across a field. Without lag and recoil a gust reads as the whole field bei
   per harmonic), so their sum is the spring's motion: lag, overshoot and recoil from `t` alone. Frames render in any
   order, scrub and loop (`animation-video.md` §1). Natural frequency (default 3.35 × the gust rate) and damping (0.24)
   set the character: a ratio of 10 or more = stiff trunk that follows the load; 2–4 = flexible stems that overshoot
-  and ring.
+  and ring. The ratio is relative to the gust rate, so scale it with size: a tree twice as tall (and thick) sways at
+  half the frequency (`templates/physical-timing.js` `cantileverHz`, `scaleHz`).
 - **Travelling fronts:** sample the gust at each instance's **rest anchor in world space** with phase
   `t/period − dot(anchor, windDir)/frontSpacing`; the front moves at spacing / period (12 m every 5 s = 2.4 m/s).
   Every vertex of one plant uses that one sample, so a plant never shears against itself.

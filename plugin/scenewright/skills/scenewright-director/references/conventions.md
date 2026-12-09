@@ -1,6 +1,6 @@
 # Shared contract: page conventions, check API, NOTES, LAN viewing
 
-Read this when: you build any page of the suite: URL parameters, HUD, check API, robust frame loop, deliverable folder, NOTES, LAN viewing, A/B and measured gates.
+Read this when: you build any page of the suite: URL parameters, HUD, check API, robust frame loop, deliverable folder, NOTES, LAN viewing, A/B and measured gates; a scene that is embedded in a web page, recorded to video or interactive (§10).
 
 Every page the `scenewright` suite builds follows these conventions, whichever skill builds which part, so the `scripts/` tools work
 on any scene and the user always knows how to view and measure it.
@@ -15,6 +15,7 @@ Contents
 7. Viewing over the LAN
 8. Comparing and grading
 9. Hooks for the test tools
+10. One scene, three uses: embedded section, recorded video, interaction
 
 ## 1. URL parameters
 
@@ -43,7 +44,10 @@ internal / display resolution, quality level and whether it is locked; draw call
 
 ## 3. Check API on `window`
 
-- `window.__ready`: `true` once content is built and the first frame is drawn.
+- `window.__ready`: `true` once content is built and the first frame is drawn. A page that defines its hooks before the
+  content is built (an `await` in between: a dynamic import, a model) sets `window.__ready = false` first: tools accept
+  a page without `__ready` 3 s after load (`scripts/lib/ready.mjs`), and until then `__renderAt` draws nothing or a
+  scene that is reset a moment later, so every variant captures the same first frame.
 - `window.__renderAt(t, warm = 3)`: draw exactly the frame at `t`, after `warm` frames to settle temporal smoothing; resolves
   when done. Used for reproducible shots, frame runs and A/B (`scripts/compare-look.mjs`, `flicker.mjs`).
 - `window.__setView(name)` or `window.__setCamera({pos, target, fov})`: place the camera.
@@ -71,7 +75,7 @@ first `dt`); each subsystem (audio, creatures, HUD) in its own
 `try/catch`, errors logged to `__check().errors`, a subsystem that keeps failing is disabled alone; block NaN before it
 reaches Web Audio. Details: `scenewright-procedural` `references/perf.md` §1.
 Pausing off screen and in hidden tabs, reduced motion, WebGL context loss, time from `dt` and teardown: `runtime.md`
-"Page lifecycle"; checked by `verify-gates.md` §11.
+"Page lifecycle"; checked by `verify-live.md` §11.
 
 ## 5. Deliverable folder
 
@@ -119,7 +123,7 @@ When the build machine has no GPU or isn't the target device, the user views and
 Some checks inspect the live scene instead of a picture; they need the page to expose it:
 - `window.__ctx = { scene, camera, THREE }` (the renderer and other context may sit there too) and
   `window.__setCamera({ pos, target })` that places the camera within its bounds, so a tool can turn the view and see what
-  moves (`scripts/screen-lock.mjs`, `verify-gates.md` §12).
+  moves (`scripts/screen-lock.mjs`, `verify-live.md` §12).
 - **Anything that follows the camera on purpose** (sky dome, rain or snow volume, lens drops, a HUD drawn in 3D) sets
   `userData.followsCamera = true` on itself or a parent. Everything else must stay put in the world. *Why:* in demo 11 the
   foreground leaf cut-outs were parented to the orbiting camera and stayed glued to the screen corners through five
@@ -127,3 +131,47 @@ Some checks inspect the live scene instead of a picture; they need the page to e
   intended.
 - Every place, sign or event the brief names reports whether it is in view: `__check().<thing>InView` (true when its
   position projects inside the frame in the current view), so a tool can prove each one is reachable.
+
+## 10. One scene, three uses: embedded section, recorded video, interaction
+
+Write every scene so the same code can be **embedded as a section of a normal web page**, **recorded to video frame by
+frame** and **driven by input**, whichever the user asked for first. Most requests become another of the three later
+(a hero section becomes a promo video, a video becomes an interactive page); a scene written for one use only is
+rewritten for the next. Ask which uses apply in stage 1 and record them in the brief (§1).
+
+**Time.** Everything visible is a function of the scene time `t`, the props and the input state, never of wall time:
+no `performance.now()` or `Date` inside drawing code, only in the loop that advances `t`. Free motion uses closed forms
+where it can (`scenewright-procedural` `templates/physical-timing.js` `dampedFree`); driven motion (pointer wind)
+steps a spring with `dt`. CSS animations of the section start at scene time 0 (or declare their offset), so the capture
+tools can set them to the canvas's `t` (`scripts/frames.mjs`).
+
+**Embedded: the DOM comes first.** The page's HTML decides size and position with ordinary CSS; the canvas follows
+its element (`ResizeObserver` on the element, `getBoundingClientRect` for one shared canvas behind several sections,
+`runtime.md` "WebGL context"). Checklist, each item checked by `verify-live.md` §11:
+- Headline, text and buttons are **real HTML**, readable and clickable before the scene is ready, without WebGL and
+  after a lost context; the canvas is `aria-hidden="true"` and takes no pointer events it does not use.
+- A **fallback** for no WebGL or a failed shader: a still image made by the scene itself, or an SVG/CSS drawing of
+  the same subject in the same place, chosen in the brief; never a blank box or an error in the layout. A gradient
+  with one token shape where the subject was reads as broken (demo 17: a lone CSS crescent, severity 5); an inline SVG
+  drawn from the scene's own layout data keeps the composition without loading anything.
+- **Paused off screen and in hidden tabs**, one still frame kept; **reduced motion** freezes a chosen good `t`
+  (`runtime.md` "Page lifecycle"). Device pixel ratio capped (1.5–2); the page scrolls smoothly while the scene runs.
+- **Props** with a default and a range, documented, set as attributes or an options object; each prop **proven to
+  change the image** by a variants capture (`scripts/variants.mjs`). A prop that changes nothing is removed.
+- **Several instances on one page:** CSS classes, ids, custom properties and events carry one prefix per component
+  (`sw-mobile-`), and no global state is shared except the one WebGL context.
+- `mount(element, props)` returns `{ update(props), renderAt(t), dispose() }`; `dispose` frees everything
+  (`runtime.md` teardown). The demo page around it may also expose `__renderAt` and `__check` as in §3.
+
+**Recorded.** `?manual=1` + `__renderAt(t)` draws any frame in any order; `?size=` / `?aspect=` set the frame
+(`formats.md`); the DOM layers (captions, titles) are captured at the same `t` by `frames.mjs`. A loop or a reel is a
+range of `t`, not a recording of the screen.
+
+**Interactive.** Input changes state only through functions of `t` and the input so far (a pointer position feeding a
+spring, a click starting a tween at `t0`), so a scripted input (`?reel=<name>`, `scenewright-gameplay`) can be replayed
+for capture. Touch has a tap or idle fallback for every hover effect.
+
+*Why:* the three uses share one contract, so a scene built for one is ready for the others at no extra cost, and the
+same checks run on all of them. The DOM-first layout, the fallbacks and the context-loss handling follow curtains.js
+(Martin Laxenaire, MIT); prefixed instances, props that must change the image and a reduced-motion pose follow
+video-to-css (Gökay Aydoğan, MIT).

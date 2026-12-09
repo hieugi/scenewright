@@ -6,7 +6,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symli
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { failingGates, decide, initState, recordRound, bestRound, inputProblems } from '../plugin/scenewright/skills/scenewright-director/scripts/loop.mjs';
+import { failingGates, decide, initState, recordRound, bestRound, inputProblems, acceptanceSection, loosenedLimits } from '../plugin/scenewright/skills/scenewright-director/scripts/loop.mjs';
 
 const gatesOk = { hard: { pageErrors: 0, cardIntersections: 0, invariants: [{ name: 'no-sheep-at-night', ok: true }] }, warn: 1 };
 const gatesBad = { hard: { pageErrors: 0, invariants: [{ name: 'lamps-on-verge', ok: false }] } };
@@ -153,9 +153,11 @@ function sandbox(fn) {
     const put = (n, v) => { mkdirSync(path.dirname(path.join(dir, n)), { recursive: true }); writeFileSync(path.join(dir, n), typeof v === 'string' ? v : JSON.stringify(v)); };
     const page = (n, inv, extra = {}, log = '') => { put(`${n}/check.json`, { errors: [], overlaps: [], fuzz: [], info: { invariants: Object.entries(inv).map(([name, ok]) => ({ name, ok })), render: { calls: 100, triangles: 5000 } }, ...extra }); put(`${n}/console.log`, log); };
     const read = (n) => JSON.parse(readFileSync(path.join(dir, n), 'utf8'));
+    put('SCENE-BRIEF.md', BRIEF);
     fn({ run, put, page, read, dir });
   } finally { rmSync(root, { recursive: true, force: true }); }
 }
+const BRIEF = '# Scene brief\n\n## 4. Content\n\nx\n\n## 5. Acceptance criteria\n\n- [ ] `lampsOffRoad = 0` (why: lamps stand on verges)\n- [ ] calls ≤ 200 (why: integrated GPU)\n\n## 6. Praised\n\n- y\n';
 const START = ['init', '--mode', 'autopilot', '--scene', 'small', '--max-rounds', '3', '--minutes', '60', '--agreed', 'yes, go ahead'];
 const REC = ['record', '--gates', 'g.json', '--critics', 'c.json'];
 
@@ -278,4 +280,63 @@ test('a check leaves the list only when the user, asked, says so', () => sandbox
 test('numbers typed with --also are marked as typed', () => sandbox(({ run, put, page }) => {
   run(...START); put('c.json', crit(5, 1)); page('r', { a: true }); run('gates', '--check', 'r/check.json', '--also', 'flicker=0', '--out', 'g.json');
   assert.match(run(...REC).stdout, /typed by hand.*flicker/); assert.match(run('show').stdout, /typed by hand: flicker/);
+}));
+
+test('acceptance section: found by heading, ticks and trailing spaces ignored, ends at the next section', () => {
+  const sec = acceptanceSection(BRIEF);
+  assert.match(sec, /^## 5\. Acceptance criteria\n/); assert.doesNotMatch(sec, /Praised/);
+  assert.equal(acceptanceSection(BRIEF.replace('- [ ] `lamps', '- [x] `lamps').replace('verges)', 'verges)   ')), sec);
+  assert.equal(acceptanceSection('# x\n## Acceptance\n'), null, 'a heading with nothing under it');
+  assert.deepEqual(loosenedLimits({ calls: 200, triangles: 4e5 }, { calls: 250, triangles: 3e5 }), [{ name: 'calls', from: 200, to: 250 }]);
+});
+
+test('autopilot needs the brief\'s acceptance checks before round 1', () => sandbox(({ run, put, dir }) => {
+  rmSync(path.join(dir, 'SCENE-BRIEF.md'));
+  assert.match(run(...START).stderr, /needs the brief/);
+  put('SCENE-BRIEF.md', '# Scene brief\n\n## 5. Acceptance criteria\n\n## 6. Praised\n');
+  assert.match(run(...START).stderr, /no acceptance section/);
+  put('other.md', BRIEF); assert.equal(run(...START, '--brief', 'other.md').status, 0);
+  assert.equal(run('init', '--mode', 'manual', '--force', '--brief', 'missing.md').status, 0, 'manual runs without a brief');
+}));
+
+test('a gate changed after the data came in is refused in autopilot unless the user agreed, and listed by show', () => sandbox(({ run, put, page, read }) => {
+  run(...START); put('c.json', crit(5, 1));
+  page('r', { a: true }); run('gates', '--check', 'r/check.json', '--max', 'calls=200', '--out', 'g.json');
+  assert.equal(run(...REC).status, 0); run('decide');
+  put('SCENE-BRIEF.md', BRIEF.replace('- [ ] `lamps', '- [x] `lamps'));
+  run('gates', '--check', 'r/check.json', '--max', 'calls=200', '--out', 'g.json');
+  assert.equal(run(...REC, '--judge', 'better').status, 0, 'ticking a box is not a change'); run('decide');
+  put('SCENE-BRIEF.md', BRIEF.replace('calls ≤ 200', 'calls ≤ 300'));
+  assert.match(run(...REC, '--judge', 'better').stderr, /gates changed after the data came in \(acceptance section\)/);
+  put('SCENE-BRIEF.md', BRIEF); run('gates', '--check', 'r/check.json', '--max', 'calls=300', '--out', 'g.json');
+  assert.match(run(...REC, '--judge', 'better').stderr, /budget calls 200 → 300/);
+  assert.equal(run(...REC, '--judge', 'better', '--gates-changed', 'yes, 300 calls is fine on the target').status, 0);
+  assert.equal(read('LOOP.json').gateChanges[0].user, 'yes, 300 calls is fine on the target');
+  assert.match(run('show').stdout, /gate change before round 3: budget calls 200 → 300; user: "yes/);
+}));
+
+test('manual mode records a changed gate with a warning to show the user', () => sandbox(({ run, put, page, read }) => {
+  run('init', '--mode', 'manual'); put('c.json', crit(5, 1)); page('r', { a: true });
+  run('gates', '--check', 'r/check.json', '--out', 'g.json'); assert.equal(run(...REC).status, 0); run('decide'); run('resume', '--answer', 'next round');
+  put('SCENE-BRIEF.md', BRIEF.replace('(why: integrated GPU)', ''));
+  const o = run(...REC, '--judge', 'same'); assert.equal(o.status, 0); assert.match(o.stdout, /WARNING: gates changed/);
+  assert.equal(read('LOOP.json').gateChanges[0].user, null);
+  assert.match(run('show').stdout, /not asked \(manual round\)/);
+}));
+
+test('a mode with no GPU renderer says info.render: null and skips the budget; a missing render is still an error', () => sandbox(({ run, put, page, read }) => {
+  page('gl', { a: true }); put('fb/check.json', { errors: [], overlaps: [], fuzz: [], info: { render: null, invariants: [{ name: 'fallback', ok: true }] } }); put('fb/console.log', '');
+  assert.equal(run('gates', '--check', 'gl/check.json', '--check', 'fb/check.json', '--max', 'calls=200', '--out', 'g.json').status, 0);
+  assert.equal(read('g.json').hard.calls, 0); assert.equal(read('g.json').source.noRender.length, 1);
+  assert.equal(run('gates', '--check', 'fb/check.json', '--max', 'calls=200', '--out', 'g.json').status, 2, 'no budget measured at all');
+  put('miss/check.json', { errors: [], info: { invariants: [{ name: 'x', ok: true }] } }); put('miss/console.log', '');
+  assert.equal(run('gates', '--check', 'gl/check.json', '--check', 'miss/check.json', '--max', 'calls=200').status, 2);
+}));
+
+test('a budget first given in a later round becomes the baseline, and raising it then is refused', () => sandbox(({ run, put, page }) => {
+  run(...START); put('c.json', crit(5, 1)); page('r', { a: true });
+  run('gates', '--check', 'r/check.json', '--out', 'g.json'); assert.equal(run(...REC).status, 0); run('decide');
+  run('gates', '--check', 'r/check.json', '--max', 'calls=200', '--out', 'g.json'); assert.equal(run(...REC, '--judge', 'better').status, 0); run('decide');
+  run('gates', '--check', 'r/check.json', '--max', 'calls=300', '--out', 'g.json');
+  assert.match(run(...REC, '--judge', 'better').stderr, /budget calls 200 → 300/);
 }));

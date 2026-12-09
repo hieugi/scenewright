@@ -164,6 +164,9 @@ example the version called "a picture laid out flat" had only color, pattern and
 
 - **Waves:** 8–16 Gerstner waves (as in the harbor FPS, code generated from a parameter table), or an **FFT ocean**
   (Tessendorf, "Simulating Ocean Water") in compute for a wide realistic sea.
+- **Timing from wavelength:** deep water ω² = gk (a 10 m wave has a 2.5 s period, a 1 m ripple 0.8 s); shallow water
+  slows waves (ω² = gk·tanh kh), so crests bunch near the shore. Give each wave its speed from its length
+  (`templates/physical-timing.js` `waveSpeed`) instead of one speed for all, or small and large waves slide together.
 - **Shading:** Schlick Fresnel F0 ≈ 0.02; sky LUT along the reflected ray; deep-water color at steep angles; **sun glint**
   with roughness rising with distance (folding in unrenderable small waves); crest foam from the FFT Jacobian or Gerstner
   slope.

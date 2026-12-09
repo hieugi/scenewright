@@ -16,6 +16,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { decodePNG } from './lib/png.mjs';
 import { orbitStability } from './lib/measure-core.mjs';
+import { waitReady } from './lib/ready.mjs';
 const require = createRequire(process.env.TB_PLAYWRIGHT_DIR || import.meta.url);
 const { chromium } = require('playwright-core');
 const args = process.argv.slice(2), opt = (k, d) => (args.find(a => a.startsWith(`--${k}=`)) || `--${k}=${d}`).split('=').slice(1).join('='); // keep every '=' after the first (--query=a=1&b=2)
@@ -27,8 +28,8 @@ const p = await b.newPage({ viewport: { width: W, height: H } });
 const base = /^https?:\/\//.test(file) ? file : 'file://' + path.resolve(file);
 const errors = []; p.on('pageerror', (e) => errors.push(e.message));
 await p.goto(base + (base.includes('?') ? '&' : '?') + 'manual=1&scale=1' + (query ? '&' + query : ''));
-// __renderAt exists before the content is built: wait for __ready too (conventions.md), or the frames come out black
-await p.waitForFunction(() => typeof window.__renderAt === 'function' && window.__ready !== false, null, { timeout: 600000 });
+// __renderAt exists before the content is built: wait for __ready (lib/ready.mjs), or the frames come out black or stale
+await waitReady(p, { timeout: 600000 });
 if (orbit) {
   const N2 = +(Ns || 7), pivot = Number(opt('pivot', 10)), out = opt('out', ''), shots = [];
   const ok = await p.evaluate(() => !!(window.__ctx && window.__ctx.camera && (window.__ctx.THREE || window.THREE)));

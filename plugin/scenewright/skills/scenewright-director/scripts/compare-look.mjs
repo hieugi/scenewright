@@ -1,6 +1,7 @@
 // Compare the look of two versions of one scene at the same time t (frame-exact rendering).
 // Usage: node compare-look.mjs <base.html | http URL> <new.html | http URL> <out_dir> [t1 t2 ...] [--size=640x360] [--warm=3]
 // Needs ?manual=1 + window.__renderAt(t[, warm]); without it, falls back to ?t=<t> in real time and shoots at 6 s.
+// CSS animations and transitions of the page are set to the same t (lib/css-seek.mjs; --css=off to leave them running).
 // Writes: side-<t>.png (left = base, right = new), base-<t>.png and new-<t>.png, look.json (mean luma, contrast = luma
 // std dev, ratio to base; pixel parity: maxDiff, PSNR dB, % pixels differing by more than 3 levels, MAD).
 // A speed-only change should read maxDiff 0, or pctGt3 <= 0.004 % and PSNR >= 65 dB (references/verify.md §5).
@@ -9,10 +10,13 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { decodePNG } from './lib/png.mjs';
 import { imageDiff } from './lib/measure-core.mjs';
+import { seekCss, warmCss } from './lib/css-seek.mjs';
+import { waitReady } from './lib/ready.mjs';
 const require = createRequire(process.env.TB_PLAYWRIGHT_DIR || import.meta.url);
 const { chromium } = require('playwright-core');
 const args = process.argv.slice(2), opt = (k, d) => (args.find(a => a.startsWith(`--${k}=`)) || `--${k}=${d}`).split('=').slice(1).join('=');
 const [A, B, out, ...ts] = args.filter(a => !a.startsWith('--'));
+const css = opt('css', 'on') !== 'off';
 const [W, H] = opt('size', '640x360').split('x').map(Number), warm = +opt('warm', 3), times = ts.length ? ts.map(Number) : [30, 90, 150, 220];
 mkdirSync(out, { recursive: true });
 const b = await chromium.launch({ executablePath: process.env.TB_CHROME || undefined, headless: true,
@@ -22,9 +26,9 @@ async function grab(file, t) {
   p.on('pageerror', e => errs.push(e.message));
   const url = /^https?:\/\//.test(file) ? file : 'file://' + path.resolve(file), sep = url.includes('?') ? '&' : '?';
   await p.goto(url + sep + 'manual=1&scale=1');
-  const manual = await p.waitForFunction(() => window.__ready === true || (window.__ready === undefined && typeof window.__renderAt === 'function'), null, { timeout: 120000 }).then(() => p.evaluate(() => typeof window.__renderAt === 'function')).catch(() => false);
+  const manual = await waitReady(p, { timeout: 120000 }).then(() => p.evaluate(() => typeof window.__renderAt === 'function')).catch(() => false);
   let mode = 'manual';
-  if (manual) await p.evaluate(([t, w]) => window.__renderAt(t, w), [t, warm]);
+  if (manual) { await p.evaluate(([t, w]) => window.__renderAt(t, w), [t, warm]); if (css) { await warmCss(p, t); await seekCss(p, t); } }
   else { mode = 'realtime'; await p.goto(url + sep + `t=${t}`); await p.waitForTimeout(6000); }
   const png = await p.screenshot(); await p.close(); return { png, mode, errs };
 }

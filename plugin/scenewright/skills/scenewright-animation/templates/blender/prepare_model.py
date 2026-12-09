@@ -165,7 +165,7 @@ for mname, mc in cfg["materials"].items():
     m = bpy.data.materials.get(mname)
     if not m:
         continue
-    m.use_nodes = True
+    if m.node_tree is None: m.use_nodes = True  # Blender 6.0 drops use_nodes; 5.x+ materials already have nodes
     nt = m.node_tree
     nt.nodes.clear()
     out = nt.nodes.new("ShaderNodeOutputMaterial")

@@ -19,6 +19,7 @@ Contents
 8. Post-processing
 9. Performance
 10. Version and GPU pitfalls
+11. Renderer choice (WebGL + GLSL or WebGPU + TSL) and official docs
 
 ## 1. When to use
 
@@ -124,3 +125,21 @@ working around it, and keep the workaround behind a flag so it can be dropped on
 - **`polygonOffset` with `reversedDepthBuffer`.** Only the factor was negated, so decals and coplanar overlays
   flickered; re-issue the offset with both factor and units negated (or lift decals a few mm instead).
 - **Mixed batched and plain shadow casters** rebuild the depth program twice per frame: `perf-scale.md` §12.
+
+## 11. Renderer choice (WebGL + GLSL or WebGPU + TSL) and official docs
+
+- **Two renderers, two shader systems.** `WebGLRenderer` (from `three`) runs GLSL: `ShaderMaterial`,
+  `RawShaderMaterial` and `onBeforeCompile` patches. `WebGPURenderer` (from `three/webgpu`, `await renderer.init()`)
+  runs **node materials written in TSL** (`three/tsl`: `MeshStandardNodeMaterial`, `colorNode`, `positionNode`...)
+  and falls back to a WebGL2 backend where WebGPU is missing. Why it matters: **GLSL materials and `onBeforeCompile`
+  patches do not run under `WebGPURenderer`**, so switching the renderer is a rewrite of every custom material, not a
+  flag. Post-processing differs too (`EffectComposer` passes are WebGL-only; WebGPU uses node post-processing).
+- **Default for this skill: `WebGLRenderer` + GLSL.** Templates, recipes, `glsl-lint` / `glsl-check` and the shader
+  patches in §4 are GLSL, and WebGL2 runs on every target browser today. **Pick `WebGPURenderer` + TSL** when the scene
+  needs compute (GPU particles or simulation that WebGL can only fake with ping-pong textures), or the user's project
+  already uses it. Mixing is not possible inside one renderer: decide before writing materials, record it in the brief.
+- Hand-written WebGPU without Three.js (WGSL, one full-screen pass) stays the choice for raymarched scenes (§1).
+- **Official docs written for models:** Three.js `https://threejs.org/docs/llms.txt`, React Three Fiber
+  `https://r3f.docs.pmnd.rs/llms.txt`, drei `https://drei.docs.pmnd.rs/llms.txt`. Read the one for the library in use
+  when an API name is in doubt. They tell you to use the newest release; **keep the pinned version** (§2) and check
+  names against it, because a demo that silently moves to a new release changes look and APIs.

@@ -5,7 +5,7 @@ Read this when: you verify anything: stills and frame runs, determinism, focused
 The shared verification loop for every sibling skill. Siblings add their own checks (clay render and `__check().light` in
 `scenewright-lighting`, the lookdev room in `scenewright-materials`, silhouette IoU in `scenewright-models`); this file is the shell around them.
 
-Contents (section numbers are stable; moved sections keep their numbers: §8–12 in `verify-gates.md`)
+Contents (section numbers are stable; moved sections keep their numbers: §8–10 in `verify-gates.md`, §11–12 in `verify-live.md`)
 1. What to capture: stills and frame runs
 2. Image-only critic
 3. Keep verification rounds lean: passes, budgets, stopping rules

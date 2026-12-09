@@ -55,9 +55,12 @@ Two cheap springs that make any controlled character feel alive (papertrails, MI
 - **Settle spring:** forward lean (or a card's tilt) follows its target through an under-damped spring (~3.4 Hz,
   ζ 0.5–0.8), so the body **rocks back past upright once** when the character stops (`settleStep`). Roll into turns
   `−yawRate × 0.035`, capped at ~4°.
-- **Hanging prop as a 2-axis pendulum** (lantern, bag, sword on a belt, keys): ~1.5 Hz, ζ ~0.22, driven by the body's
+- **Hanging prop as a 2-axis pendulum** (lantern, bag, sword on a belt, keys): frequency **from the hang length**,
+  f = √(g/L)/2π (the 1.5 Hz default is an ~11 cm hang; a 40 cm lantern is ~0.8 Hz; `scenewright-procedural`
+  `templates/physical-timing.js` `pendulumHz`), ζ ~0.22, driven by the body's
   horizontal **acceleration** (not velocity), plus a small kick on each footstep event, clamped at ~28°
-  (`pendulumStep`, `pendulumKick`).
+  (`pendulumStep`, `pendulumKick`, pass `hz`). *Why from length:* props of different lengths swinging in step look
+  pasted on, and a long hang at 1.5 Hz reads as a toy.
   *Why acceleration:* a pendulum driven by velocity leans while walking at constant speed, which a hanging object does not do;
   it swings when the carrier starts, stops and turns.
 - Sub-step every spring at **120 Hz** so the motion is the same at any frame rate. Amplitudes follow the motion style:

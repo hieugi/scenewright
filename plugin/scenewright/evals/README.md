@@ -19,11 +19,18 @@ itself. All cases use the [`claude plugin eval`](https://code.claude.com/docs/en
 | `route-materials` | wood that looks like plastic | materials | lighting |
 | `route-models` | a downloaded GLB lying down, too big | models | |
 | `route-gameplay` | eaten jumps, stuck on corners | gameplay | |
+| `job-hero-section` | animated 3D hero inside a normal landing page | director | |
+| `job-scene-video` | 30 s promo MP4 from several web scenes, two aspect ratios | director | |
+| `job-kids-word-game` | touch word game for young children on tablets | director or gameplay | |
 | `neg-css-gradient` | shader-demo look in plain CSS | none | any scenewright skill |
 | `neg-matplotlib-noise` | noise heatmap with matplotlib | none | any |
 | `neg-unity-hlsl` | Unity compute shader | none | any |
 | `neg-ffmpeg-loudness` | batch WAV to MP3 with loudness | none | any |
 | `neg-blender-turntable` | offline Blender renders for a shop | none | any |
+
+The `job-` cases phrase a whole job the way a user would (a web section, a video, a small app) rather than a
+symptom of one area; their judges check that the plan fits that use (HTML that works without the canvas, a seekable
+clock for video, touch targets for children).
 
 The pairs `route-audio` / `route-animation` and `route-lighting` / `route-materials` test the boundaries the
 descriptions draw between siblings. Negatives are near misses: they share words with a skill but ask for something

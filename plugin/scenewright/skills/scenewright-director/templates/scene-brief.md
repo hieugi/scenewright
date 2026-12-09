@@ -9,6 +9,11 @@
 ## 1. Purpose and profile
 
 - **Purpose:** <scene to look at / game / product showcase / animated wallpaper / intro / video>
+- **Uses** (`conventions.md` §10): <embedded section of a page / recorded video / interactive: any combination>
+  - Embedded: host element and layout <...>; fallback without WebGL <still made by the scene / CSS gradient>; props
+    with default and range <name: default (min–max), ...>; reduced-motion pose at t = <...>
+  - Recorded: sizes <16:9, 9:16 ...>, length <...>; DOM layers in the frame <captions, title>
+  - Interactive: inputs <pointer, touch, keys>; replayable script <?reel=...>
 - **Profile:** <light / showcase / video> — reason: <...> (`scenewright-director/references/profiles.md`)
 - **Reference device for measuring:** <e.g. integrated-GPU laptop, 1080p, Chrome>
 - **Speed target:** <e.g. ≥ 30 fps>
@@ -52,11 +57,14 @@
 ## 5. Acceptance criteria
 
 - [ ] <criteria the user cares about, measurable where possible>
-- Acceptance checks for the loop (each one a named `__check()` invariant, range or gate; `autopilot.md` §2):
+- Acceptance checks for the loop (each one a named `__check()` invariant, range or gate, with its threshold and why;
+  written before round 1 and not loosened later without the user: `verify-gates.md` §8, `autopilot.md` §2):
   - [ ] <e.g. `lampsOffRoad = 0` (lamps only on road verges)>
   - [ ] <e.g. `sheepAtNight = 0`>
-  - [ ] <movable camera: `screenLockedObjects = 0` (`scripts/screen-lock.mjs`, `verify-gates.md` §12)>
+  - [ ] <movable camera: `screenLockedObjects = 0` (`scripts/screen-lock.mjs`, `verify-live.md` §12)>
   - [ ] <each place, sign or event named above: `<thing>InView = true` in at least one view>
+- [ ] Embedded section (if used): text readable and button clickable with WebGL off and after a lost context; paused
+  off screen; reduced-motion pose; every prop changes the image (`conventions.md` §10, `verify-live.md` §11)
 - [ ] No page errors in a long run of 60–120 s
 - [ ] Speed target met on the reference device (the user measures with the HUD)
 - [ ] Clay render shows no lighting or shadow bugs (3D scenes)

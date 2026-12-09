@@ -29,7 +29,8 @@ if clay or wbone:
     for o in bpy.data.objects:
         if o.type != "MESH":
             continue
-        m = bpy.data.materials.new("clay"); m.use_nodes = True
+        m = bpy.data.materials.new("clay")
+        if m.node_tree is None: m.use_nodes = True  # Blender 5.x+ new materials already have nodes; 6.0 drops use_nodes
         b = m.node_tree.nodes["Principled BSDF"]; b.inputs["Roughness"].default_value = 0.7
         if wbone:
             vg = o.vertex_groups.get(wbone)
@@ -67,7 +68,8 @@ def apply_pose(pose):
         pb.rotation_quaternion = R.inverted() @ d @ R
     bpy.context.view_layer.update()
 
-w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True
+w = bpy.data.worlds.new("w"); sc.world = w
+if w.node_tree is None: w.use_nodes = True
 w.node_tree.nodes["Background"].inputs["Color"].default_value = (0.42, 0.44, 0.48, 1)
 L = bpy.data.lights.new("sun", "SUN"); L.energy = 3.2
 lo = bpy.data.objects.new("sun", L); sc.collection.objects.link(lo); lo.rotation_euler = (math.radians(50), 0, math.radians(-30))

@@ -5,7 +5,7 @@ license: MIT
 compatibility: Built and tested with Claude Code (Claude models); follows the Agent Skills format, so other clients can load it, untested there. Output runs in a modern browser (Canvas 2D, WebGL2, WebGPU, Web Audio). Templates are plain ES modules, tested with Node 20+; ffmpeg optional for video.
 metadata:
   suite: "scenewright"
-  version: "0.43.1"
+  version: "0.44.0"
 ---
 
 # scenewright-procedural: content generated in code, minimal assets
@@ -110,6 +110,7 @@ Used directly, still ask briefly as in director stage 1 (purpose first, at most 
 | Endless seeded overworld (safe start, biomes, roads, towns, finds, names, difficulty by distance) | Stateless fields gated by distance from home; softmax biomes dithered per cell; sites on lattice crossings | `worldgen.md`, `templates/worldgen.js` |
 | Seeded dungeon or cave with entrance, boss and treasure rooms | Rejection rooms, Prim corridors with loops, BFS step map | `recipes/dungeon-rooms.md`, `templates/dungeon.js` |
 | Pencil / ballpoint / sketch look, hatching, pen outlines, hand-drawn item icons | Constant-width strokes by detail level held in paper space, one-sided ink edges, seeded pen runs | recipes `pencil-hatching`, `ink-edges-one-sided`, `pencil-icons-canvas` |
+| Anything that swings, bobs or sways (hanging toys, lanterns, waves, trees, poles) | Frequency from size (pendulum, wave dispersion, cantilever), closed-form damped motion, measured frequency and damping | `animation-video.md` §2, `templates/physical-timing.js` |
 | Variants / modes / toggles (hour, season, weather, biome, difficulty) | Preset table per axis → `combine()` → interpolate; banded re-bake into a spare buffer; events as `f(t)`; state in the URL | `variants.md` |
 | Optimizing an existing or approved scene | Baseline captures at fixed `t` → one step at a time → A/B on contrast, brightness, side by side → real-hardware fps | `raymarch.md` §7–8 |
 | Full-screen ray-marched scenes (clouds, fog, sky, heightmap) | Bake the static, clouds at ¼ pixels, detail by distance, skip empty space, staggered updates, anti-firefly | `raymarch.md` |
