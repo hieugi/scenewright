@@ -4,6 +4,89 @@ What changed in each version of the `scenewright` skills, why, and which demo it
 plugin (`plugin/scenewright/.claude-plugin/plugin.json`). The review rounds of a demo are in its own `CHANGELOG.md`.
 "Laptop" means an integrated-GPU laptop. Skill files are cited as `file.md §N`.
 
+## v0.46.0
+
+What a one-page product showcase taught, and what it cost. The test was one scroll page: a hero with a small word
+game grows into a full-screen film, then shrinks into a later section. It ran for over 15 hours in three milestones
+without a finished page, most of it in automated check matrices on a CPU, and was stopped: a user on an ordinary plan
+could never finish a page that way. The techniques that worked go into the skills; the page and the earlier hero demo
+built for it (Cosmic Mobile) are withdrawn from the public demos.
+
+### Added
+- **Size the job before building** (`scenewright-director` `SKILL.md` stage 1): estimate rounds and time, plan rounds
+  that each end in something the user can open within about an hour, and start with the smallest version that shows
+  the idea.
+- **Price a check run before starting it** (`verify.md` §3): pages × sizes × variants × minutes per run; about 20–30
+  minutes of automated checking per round, the full matrix once before delivery; what software rendering cannot
+  measure (latency, fps, hidden-tab pausing) goes to the list for the user's device.
+- **One canvas for a scroll page** (`scenewright-procedural` `recipes/one-canvas-scroll-page.md`): one WebGL context
+  over a sticky stage, a view rect that follows DOM placeholders from hero to full screen to section, equal handover
+  frames, a subject that never shrinks while the frame grows, section text that enters only where the frame has left,
+  rects snapped to device pixels.
+- **A game inside a scrolling page** (`scenewright-gameplay` `loop-input.md` §8): only the playable pieces take the
+  touch (DOM hit proxies with `touch-action: none`), pointer capture once picked, drag on a plane with a snap within
+  reach and a calm drift home, the same move by drag, tap-tap and keyboard, hit areas that do not overlap.
+- **Games for young children** (`feedback.md` §10): touch areas ≥ 48 px and visible targets ≥ about 28 px measured on
+  screen, no penalty, timer or score, response within 100 ms measured on the real device, saves that survive a reload.
+
+### Changed
+- **The size matrix runs before delivery, not every round** (`verify.md` §1): iterate at a small size plus the one
+  target size most at risk.
+- **Random combinations are priced first** (`scenewright-procedural` `variants.md` §14, `verify.md` §1): check all of
+  them when a run takes seconds, otherwise a sample with every kind in every slot once plus the extremes.
+- **Touch trap** (`scenewright-gameplay` `SKILL.md`): `touch-action: none` on the whole canvas is for full-screen games
+  only.
+
+## v0.45.0
+
+Films made of several shots: scene transitions in the gl-transitions format, checked at both ends, a public recorder
+for MP4, and a film that is also a scroll page. Built while making the promo film of a test page (eight manual
+rounds; the page was stopped before it was finished, see v0.46.0, and is not published).
+
+### Added
+- **Scene transitions** (`scenewright-procedural` `recipes/scene-transition.md`, `templates/gl-transition.js` with a
+  test): the GL Transition Specification v1 (progress 0 is only the outgoing shot, 1 only the incoming one; `uv` and
+  `ratio` only, so it holds at any frame shape); shots render to targets and a full-screen pass mixes them; effects load
+  from the pinned `gl-transitions` package on a CDN, each credited with its author and licence. Two files of the
+  collection are BSD, not MIT.
+- **Both ends of a transition checked** (`scenewright-director` `scripts/glsl-check.mjs --transition`,
+  `verify-gates.md` §8): progress 0 and 1 must give the outgoing and incoming image, 0.5 must differ from both, every
+  parameter is set; `--self-test` proves the check catches a transition that ignores progress, swaps the images or
+  cuts hard.
+- **Films** (`formats.md` §6a): storyboard in the brief and in `window.__film`, DOM captions on the same `t`, sound
+  rendered on video time through `window.__renderAudio`, and `scripts/record.mjs` (with `lib/record-core.mjs` and a
+  test), which draws each frame with `__renderAt`, sets the CSS, encodes the MP4 with the page's sound and checks the
+  first frame and the loudness.
+- **A film that is also a scroll page plays one segment per gesture** (`recipes/scroll-segment-player.md`,
+  `templates/scroll-segments.js` with a test): one wheel burst, swipe or key plays at real speed to the next rest point
+  with the scroll bar driven from `t`; a gesture mid-play extends or reverses; dragging the bar scrubs and releasing
+  plays to the nearest rest; Home and End cross-fade; reduced motion cross-fades. A free scrub stalls the film half-way
+  and loses its timing and sound.
+- **Content picked at random per load** (`scenewright-procedural` `variants.md` §14, `conventions.md` §1): a seeded
+  generator with `?seed=` to replay, the pick in the hooks, one module that everything reads, layout per slot from each
+  item's size, an invariant that labels, DOM text and pick agree, and the checks run for every combination.
+- **Felt toys** (`recipes/felt-toys.md`): a silhouette that names the object at phone size (rounded rays read as a
+  flower, pointed ones as a sun), stitches along the outline and never across a stroke, letters as one smooth-union
+  piece so overlapping strokes show no seams, details flush with the felt.
+- **A review server that does not cache** (`scripts/serve.py`, `conventions.md` §7): `Cache-Control: no-store`; a
+  plain static server let the browser mix cached modules of the previous round with new ones.
+
+### Changed
+- **Lay out by aspect ratio and check at real sizes** (`formats.md` §2 and §8, `verify.md` §1): every block is a
+  fraction of the frame, recomputed per size; layout checks run at 1920×1080, 2560×1080, 1080×1920 and 390×844, not
+  only at the capture size. Two checks passed at 960×540 and failed at 1080p.
+- **Nothing pops at the frame edges at wide aspects** (`formats.md` §2): place the world for 21:9 and wider, and check
+  the projected bounds at 4:3, 16:9, 21:9, 32:9 and 9:16.
+- **The safe box is for social video only** (`formats.md` §4): on a web page, captions sit at the bottom and an end
+  card is centred.
+- **The first frame of a video is complete** (`formats.md` §4): no fade-in; fade out if wanted, sound ramped in over
+  20 ms.
+- **Open the AudioContext at load, suspended, and resume it on the gesture** (`scenewright-audio` `synthesis.md` §8,
+  SKILL.md step 3): creating it at the click put a visible hitch in the first frames.
+- **Captures a judge will see run one at a time** (`verify.md` §1): under load, a caption left from the check pass
+  leaked into a first frame and the blind judge marked the build down for it; re-capture any frame that shows what the
+  live page does not, before judging.
+
 ## v0.44.1
 
 The wait and the entrance of an embedded scene. From demo 17a, round 4: the published page showed an empty night sky

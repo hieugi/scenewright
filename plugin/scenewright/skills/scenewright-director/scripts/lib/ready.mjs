@@ -1,7 +1,7 @@
 // Wait until a page is ready to be captured (references/conventions.md §3). A page that defines __renderAt at the top of
 // its module and builds the scene after an await (a dynamic import, a model) has a window in which __renderAt exists but
 // draws nothing, or draws into a scene that is reset a moment later: a tool that accepts "__renderAt exists" there
-// captures the first frame for every request, so two variants compare as identical (found on demo 17: every prop read
+// captures the first frame for every request, so two variants compare as identical (found on a landing-page hero: every prop read
 // "changes nothing"). So: `__ready === true` is the signal; `false` means wait; a page that never sets it is accepted
 // 3 s after its load event, with a warning.
 

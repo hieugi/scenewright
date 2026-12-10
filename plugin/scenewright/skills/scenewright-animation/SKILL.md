@@ -5,7 +5,7 @@ license: MIT
 compatibility: Built and tested with Claude Code (Claude models); follows the Agent Skills format, so other clients can load it, untested there. Three.js in a modern browser; Blender LTS (headless) for rigging scripts; templates tested with Node 20+.
 metadata:
   suite: "scenewright"
-  version: "0.44.1"
+  version: "0.46.0"
 ---
 
 # scenewright-animation — rigging, clips, runtime motion, secondary motion

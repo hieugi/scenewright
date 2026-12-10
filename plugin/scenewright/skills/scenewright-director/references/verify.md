@@ -30,6 +30,19 @@ Contents (section numbers are stable; moved sections keep their numbers: §8–1
   `scripts/frames.mjs` (page clock via `__renderAt`, `--query=reel=<name>`), not `shot.sh`. *Why:* `shot.sh` waits in
   real time; under software rendering at < 1 fps the demo 09 traveller had barely left the start after 20 s.
 - A shot run that logged page errors exits non-zero (`shot.sh`, code 3): fix the page before any critic sees it.
+- **Run the size matrix before delivery, not every round.** Small captures (960×540) are for iteration, plus the one
+  target size most at risk (the phone for a layout); before delivery, layout and "stays on screen" checks also run at
+  the real target sizes: 1920×1080, 2560×1080 (21:9), 1080×1920 and a 390 px phone, plus the brief's own
+  (`formats.md` §2, §8). *Why:* a check that passes at the capture size is not a pass at 1080p; two did
+  exactly that in a film page, because a block kept a px height and a word had zero margin.
+- **Captures a critic or judge will see run one at a time**, on a page loaded fresh for them (not the page a check pass
+  just drove), never in parallel with other captures or checks. Before judging, look at each frame for anything the
+  live page does not show at that `t` (a caption, a fade, a hint left over) and re-capture it. *Why:* under CPU load a
+  DOM fade left over from a check pass leaked into the first frame of a sheet, and the blind judge marked the round
+  down for it; the recapture was clean.
+- **Content picked at random per load** (`scenewright-procedural` `variants.md` §14): one lucky seed proves nothing.
+  Check every combination when there are few and a run takes seconds; otherwise a seeded sample that covers every
+  value of every axis once, plus the extremes (the widest item, the longest word).
 
 *Why frame runs:* in the sky-flight demo a critic shown only stills missed constantly stretching cirrus and sparkling
 grain, which a viewer saw at once.
@@ -84,6 +97,13 @@ passes**; the default for a feedback round is 2.
 - **No unattended critic loops**, no parallel heavy captures: a cap on rounds is not a cap on time. An autopilot loop is
   attended by rule instead: the user agreed its cost, it has a round cap and a time budget, and every round is recorded
   and decided by `scripts/loop.mjs` (`autopilot.md` §4).
+
+- **Price a check run before starting it**: pages × sizes × variants × minutes per run. Keep a round's automated
+  checking within about 20–30 minutes; the full matrix runs once, before delivery. Checks that software rendering
+  cannot measure (input latency, fps, pausing in a hidden tab) are not run there: they go on the list for the user's
+  device. *Why:* in the merged scroll-page build each page check took 3–9 minutes on a CPU, and one milestone's
+  matrix (47 checks × 8 sizes × 5 words × seeds) took about 1.5 hours of a 2.5-hour milestone; latency measured on
+  the CPU (300–1000 ms) said nothing about the real device.
 
 With software rendering (no GPU, under 1 fps): intermediate shots at 480×270, only final shots large; warm temporal
 smoothing with about 3 frames (`__renderAt(t, 3)`).

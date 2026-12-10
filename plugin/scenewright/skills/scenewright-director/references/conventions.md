@@ -23,7 +23,7 @@ Contents
 |---|---|---|
 | `?hud=1` | Show the HUD (key **H** toggles) | Yes |
 | `?q=auto\|low\|med\|high\|ultra` | Lock the quality level; `auto` (default) picks at load, then locks | If there are levels |
-| `?seed=<string>` | Seed of generated content | If content is seeded |
+| `?seed=<string>` | Seed of generated content; content random per load takes a fresh seed when absent and reports it and the pick in `__check().info` (and `__film`) | If content is seeded |
 | `?t=<seconds>` | Start at time `t` (path, animation) | If there is timed motion |
 | `?view=<name>` | Open at a preset viewpoint | Recommended |
 | `?manual=1` | Stop the self-running loop; frames come from `window.__renderAt` | If there is motion |
@@ -51,6 +51,9 @@ internal / display resolution, quality level and whether it is locked; draw call
 - `window.__renderAt(t, warm = 3)`: draw exactly the frame at `t`, after `warm` frames to settle temporal smoothing; resolves
   when done. Used for reproducible shots, frame runs and A/B (`scripts/compare-look.mjs`, `flicker.mjs`).
 - `window.__setView(name)` or `window.__setCamera({pos, target, fov})`: place the camera.
+- Films (`formats.md` §6a) add `window.__film = { duration, shots: [{ t, name }], cuts: [{ t, dur, name }] }` (the
+  storyboard as the page plays it) and `window.__renderAudio(from, seconds, sampleRate)`, which renders the sound for
+  that span on video time in an `OfflineAudioContext` and resolves to its `AudioBuffer`; `scripts/record.mjs` uses both.
 - `window.__check()`: `{ errors: [...], overlaps: [...], fuzz: [...], info: {...} }`: frame-loop errors, overlapping pairs
   (`scenewright-procedural` `references/scene-assembly.md`), camera violations (`scenewright-procedural` `references/camera.md` §9). 3D scenes
   add `light: { regions, ratios, contacts, warnings }` with `?check=1`, defined in `scenewright-lighting` `references/verify.md` §4.
@@ -101,8 +104,11 @@ Short, in the user's language, in this order:
 ## 7. Viewing over the LAN
 
 When the build machine has no GPU or isn't the target device, the user views and measures on another machine in the LAN:
-- Serve with `timeout 2h python3 -m http.server <port> --bind <LAN IP> --directory <folder>`. **Bind to the machine's LAN IP,
+- Serve with `timeout 2h python3 -I scripts/serve.py <LAN IP> <port> <folder>`. **Bind to the machine's LAN IP,
   not `0.0.0.0`**, so the page isn't exposed on every interface; always use `timeout` and tell the user when it shuts down.
+- **A review server sends `Cache-Control: no-store`** (`serve.py` does; any other server must too). *Why:*
+  `python3 -m http.server` sends none, so between rounds the browser ran cached modules of the old round next to new
+  ones, and a change the user asked for looked absent on their device although the files on disk had it.
 - Expose a port that only listens on `127.0.0.1` (a review viewer, say): `python3 -I scripts/lanfwd.py <LAN IP> <outer port>
   <inner port>`.
 - WebGPU needs a secure context (https or localhost), so it won't run over LAN `http://`; the light profile uses WebGL2.
@@ -144,19 +150,20 @@ no `performance.now()` or `Date` inside drawing code, only in the loop that adva
 where it can (`scenewright-procedural` `templates/physical-timing.js` `dampedFree`); driven motion (pointer wind)
 steps a spring with `dt`. CSS animations of the section start at scene time 0 (or declare their offset), so the capture
 tools can set them to the canvas's `t` (`scripts/frames.mjs`). Live, start the scene clock when the scene first runs,
-not at the page's load: an entrance timed from load is half over, or gone, after a slow load (demo 17a).
+not at the page's load: an entrance timed from load is half over, or gone, after a slow load (a landing-page hero test).
 
 **Embedded: the DOM comes first.** The page's HTML decides size and position with ordinary CSS; the canvas follows
 its element (`ResizeObserver` on the element, `getBoundingClientRect` for one shared canvas behind several sections,
-`runtime.md` "WebGL context"). Checklist, each item checked by `verify-live.md` §11:
+`runtime.md` "WebGL context"; a hero that grows into a full-screen film and shrinks into a later section:
+`scenewright-procedural` `recipes/one-canvas-scroll-page.md`). Checklist, each item checked by `verify-live.md` §11:
 - Headline, text and buttons are **real HTML**, readable and clickable before the scene is ready, without WebGL and
   after a lost context; the canvas is `aria-hidden="true"` and takes no pointer events it does not use.
 - A **fallback** for no WebGL or a failed shader: a still image made by the scene itself, or an SVG/CSS drawing of
   the same subject in the same place, chosen in the brief; never a blank box or an error in the layout. A gradient
-  with one token shape where the subject was reads as broken (demo 17: a lone CSS crescent, severity 5); an inline SVG
+  with one token shape where the subject was reads as broken (a landing-page hero: a lone CSS crescent, severity 5); an inline SVG
   drawn from the scene's own layout data keeps the composition without loading anything.
 - **The wait and the entrance.** While the engine and the generated textures load, show a waiting state in the
-  scene's own language where the subject will be (demo 17a: a felt moon sewn with a running stitch), not a bar or a
+  scene's own language where the subject will be (a felt mobile hero: a felt moon sewn with a running stitch), not a bar or a
   spinner: shown only if the wait passes ~0.25 s counted from navigation start (`performance.now()`), so a cached load
   never flashes it; driven by the real load stages with a slow creep between them (approach a target, but treat
   "within 0.5 %" as arrived, or an exponential approach never moves on); no CSS `filter` on an SVG redrawn every frame

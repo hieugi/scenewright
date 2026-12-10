@@ -5,7 +5,7 @@ license: MIT
 compatibility: Built and tested with Claude Code (Claude models); follows the Agent Skills format, so other clients can load it, untested there. Pages run in a modern browser (WebGL2/WebGPU). Test scripts need Node 20+; capture tools need playwright-core and a Chromium (env TB_PLAYWRIGHT_DIR, TB_CHROME).
 metadata:
   suite: "scenewright"
-  version: "0.44.1"
+  version: "0.46.0"
 ---
 
 # scenewright-director: coordinating the `scenewright` skills
@@ -91,6 +91,13 @@ stopping to ask. Bundle it into **one round of at most 4 questions**:
   happen). Details: `references/autopilot.md` §1–2.
   *Why:* demo 09 stopped for the user after each of nine rounds; for public use the user wanted a closed loop, with its
   token cost stated and manual rounds kept as an option.
+- **Size the job before building** (several parts on one page, a game in a page, a film plus a page): estimate the
+  rounds and the time of each, and plan rounds that each end in something the user can open within about an hour. If
+  the estimate runs to many hours, propose the smallest version that shows the idea first (one part, one size, one
+  variant) and grow it after the user has seen it. Checking cost scales the same way (`references/verify.md` §3).
+  *Why:* a test build that merged a hero, a word game and a film into one scroll page ran over 15 hours in three
+  milestones without a finished page, most of it in automated check matrices; the user stopped it, because a user on
+  an ordinary plan could never finish a page that way.
 - **Reference photos** (habit 3): ask when the result depends on understanding a real thing (a plant species, a dish, a
   product, a specific place), when realism is the goal, or when the brief is vague. One question; with no photos, carry on
   and list the features yourself.

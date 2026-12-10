@@ -5,7 +5,7 @@ license: MIT
 compatibility: Built and tested with Claude Code (Claude models); follows the Agent Skills format, so other clients can load it, untested there. Runs in a modern browser (Web Audio); the governor template is a plain ES module tested with Node 20+; offline checks use an OfflineAudioContext.
 metadata:
   suite: "scenewright"
-  version: "0.44.1"
+  version: "0.46.0"
 ---
 
 # scenewright-audio: sound and music generated in code
@@ -40,8 +40,8 @@ are shared with the other generated content: `scenewright-procedural` `templates
    events exist and how often they fire.
 2. **List the sounds** as a recipe table: name, generator, variants, sample rate, peak, bus, voice cap, priority, boot or
    deferred (§3). Add ambience that fits the place even when the brief does not ask (§9).
-3. **Synthesize** boot sounds at start and the rest in time slices of about 6 ms so loading never hitches (§7); start the
-   context on the first user gesture, with a mute key and a separate music toggle.
+3. **Synthesize** boot sounds at start and the rest in time slices of about 6 ms so loading never hitches (§7); open the
+   context at load and resume it on the first user gesture (§8), with a mute key and a separate music toggle.
 4. **Wire buses** (world, near, ambience, music → lowpass → gentle or no compressor → soft clip → out) and reverb (§5).
 5. **Route events** through `templates/sfx-governor.js` when anything can fire more than a few times per second (§11).
 6. **Measure and listen**: loudness, peaks, loop seams, variant similarity, the subject layer vs the music; then let the

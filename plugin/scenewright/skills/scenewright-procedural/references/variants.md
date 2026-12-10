@@ -15,6 +15,7 @@ Contents (section numbers are stable; moved sections keep their numbers: §11–
 8. Screen overlays: raindrops, dust, mist on glass, scratches
 9. Toggle interface
 10. Verifying many variants
+14. Content picked at random per load
 
 ## 1. The approved version is one point in parameter space
 
@@ -103,3 +104,28 @@ Benefits (core principle 5, "time is a parameter"): every frame renders correctl
 - **Ask the critic variant-specific questions:** can the label be read from the image; which variants are confused with which; does anything show that should be hidden.
 - **Sort motion frame sequences numerically.** Alphabetical order puts `t120.2` before `t120`, and the critic reads it as a jump. Put `t` on the labels.
 - **Check the live mode too:** click every button through an automated browser, check page errors, URL, HUD, and re-baking when an axis changes.
+
+## 14. Content picked at random per load
+
+When the user expects code-made content to differ on every visit (which toys the rocket passes, which creature greets
+the reader, a word of the day), the random pick is an axis like any other (§2), with a seed instead of a button.
+- **A seeded generator, a fresh seed per load, `?seed=` to replay.** Draw the seed from `crypto.getRandomValues` when
+  the URL has none; derive every pick from it (mulberry32 in `templates/procgen-core.js`), never from `Math.random()`
+  at the place of use. *Why:* a reviewer who reports "the comet tag is cut off" can only be helped if that exact load
+  can be opened again.
+- **One module owns the pick**, with no renderer imports so the tools can load it in Node: the kinds per slot and
+  their labels. The meshes, the words, the sound, the DOM text and the checks all read it. *Why:* a second copy of the
+  choice (a hard-coded list in a DOM card, a chime table keyed by slot) drifts, and the page shows a star tagged "sun".
+- **Expose the pick in the hooks**: `__film.seed` and the kinds, and `__check().info.pick` (`scenewright-director`
+  `conventions.md` §1, §3), so every capture records which combination it shows.
+- **Lay out per slot from each item's own size**, not per kind: an item's position, scale and its label's place follow
+  its bounds and the label's length in that slot. *Why:* positions tuned for the two kinds of the first build
+  overlapped or left the frame when a wider kind or a longer word landed in that slot.
+- **Check the combinations, priced first**: find one seed per combination (search seeds until each ordered pick is
+  found; 5 kinds in 2 slots is 20). When a run takes seconds, check them all; when it takes minutes, check a sample
+  that holds every kind in every slot once plus the extremes (widest item, longest label), and the rest once before
+  delivery (`scenewright-director` `verify.md` §1, §3). One lucky seed proves nothing.
+- **An invariant that the parts agree**: the visible labels, the DOM text and the sound all name the pick, and two
+  fresh loads without `?seed=` give different picks.
+- **Fewer distinct results than combinations** (20 picks, 3 distinct tunes) is a design gap: count the distinct
+  outputs of each dependent part, not only the inputs.

@@ -6,7 +6,7 @@ where they can act.
 
 Contents: 1 Collectibles · 2 Activation curve · 3 Momentum rewards · 4 Explored-area map · 5 Anchor / grapple /
 lock-on · 6 Sound hooks · 7 Taking and dealing hits in 2D games · 8 Teach and show what can be used ·
-9 Accessibility settings
+9 Accessibility settings · 10 Games for young children
 
 ## 1. Collectibles
 
@@ -124,3 +124,20 @@ saved apart from progress (`references/systems.md` §2), with the default as des
   *Why:* a warning that exists only as sound is invisible to deaf players and to anyone playing muted.
 - [ ] **Controls:** every action rebindable (two keys and a pad button), camera speed and inversion, aim-assist
   strength, auto-attack, rumble off.
+
+## 10. Games for young children
+
+For a game a child of about 4–7 plays on a phone or tablet (from a word game built into a kids' app landing page).
+- **Targets measured on screen**: every touch area ≥ 48 px at the smallest supported size (a 390 px wide phone),
+  measured from the projected bounds, not the model size; the **visible** target ≥ about 28 px. *Why:* the stars of
+  the word game had 60 px touch zones and played fine, but their drawn outlines were 15–18 px and hard to see.
+- **No penalty, no timer, no score**: a wrong answer only sends the piece home (`references/loop-input.md` §8); a right
+  answer lights, sounds and moves once (a glow, a chime, one turn), then rests.
+- **Every success is heard and seen at once**: the response appears within 100 ms of the input, measured on the real
+  device (software rendering cannot measure it).
+- **Progress survives a reload** with the failure-safe store (`references/systems.md` §2); corrupt storage starts a
+  fresh game silently.
+- **Sound only after a tap**, quiet levels (touch sounds around −26 dBFS peak), and a visible sound switch.
+- **One idle hint** after several seconds without input (a gentle pulse on the next piece), once per round.
+- **Reduced motion** keeps the game: no spin or sway, the pieces still move to their places.
+

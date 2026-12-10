@@ -95,6 +95,14 @@ density, local contrast, palette in CIELAB) and prints PASS/WARN with a fix hint
   wind deformation, engraving and coating SDFs, and a reflection path. *Why:* a constant missing from a phase function
   (`scenewright-procedural` `references/raymarch.md` §5) shows only as fireflies far away; a known answer finds it in
   one run, and a check whose negative control still passes tests nothing.
+- **A scene transition is checked at both ends before it is shown.** `scripts/glsl-check.mjs --transition
+  Name.glsl [--param=k=v] --out=dir` draws a file in the gl-transitions format between two test images that differ at
+  every pixel: progress 0 must give the outgoing image and 1 the incoming one (99.5 % of pixels within 3/255), and 0.5
+  must differ from both; every parameter is set from its default or `--param`, and a missing one is an error, as it
+  would read 0. The strip (`progress` 0, .25, .5, .75, 1) shows the shape: `CircleOpen` is an ellipse at 16:9, page
+  curls leave alpha near 0. `--transition --self-test` proves the checks catch a transition that ignores progress, one
+  that swaps the images and a hard cut. *Why:* a swapped or unfinished transition flashes the wrong shot for one
+  frame, which a still from the middle never shows (`scenewright-procedural` `recipes/scene-transition.md`).
 
 ## 9. Gaps pass against a target
 

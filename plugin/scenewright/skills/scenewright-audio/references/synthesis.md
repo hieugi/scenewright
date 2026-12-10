@@ -133,6 +133,12 @@ Sixty sounds × variants can take seconds of CPU. Synthesise `boot` sounds immed
 - Normalise each sound to its `peak` and limit the master; raw signal never reaches the speakers (a DSP bug can be very loud).
 - Change gains with `setTargetAtTime` or ramps (no clicks). Target −16 to −19 LUFS, peaks below −1 dBFS.
 - Start silent, enable on user interaction, provide a mute key.
+- **Open the `AudioContext` at load, resume it on the gesture.** Create it (and synthesise the boot sounds at its
+  `sampleRate`) while the page loads; browsers leave a context made before any gesture `suspended`, which is allowed.
+  The first click or key only calls `ctx.resume()` and schedules. *Why:* opening the audio device can take a few hundred
+  ms on some machines; created at the click of "Play the film", it showed as one long frame (367 ms) in the first
+  frames, and opened at load the same click ran at p95 17 ms. Chrome logs a console warning for the early context;
+  it is expected, not a page error.
 - **Loudness QA per file or generated sound:** record integrated LUFS, true peak, the level step at the loop seam, band
   energies and spectral centroid in the recipe table or manifest; check them like any other number before delivery
   (`scenewright-director` `scripts/record-sfx.mjs` gives the raw recording).

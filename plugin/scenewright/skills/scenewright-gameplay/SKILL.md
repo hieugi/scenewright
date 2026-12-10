@@ -5,7 +5,7 @@ license: MIT
 compatibility: Built and tested with Claude Code (Claude models); follows the Agent Skills format, so other clients can load it, untested there. Runs in a modern browser (keyboard, mouse, touch, gamepad); templates are plain ES modules tested with Node 20+.
 metadata:
   suite: "scenewright"
-  version: "0.44.1"
+  version: "0.46.0"
 ---
 
 # scenewright-gameplay — loop, input, movement, creatures, systems
@@ -99,11 +99,11 @@ Parts are adapted from papertrails (MIT, © 2026 Shikhar; see `THIRD_PARTY_NOTIC
 
 | Task | Read |
 |---|---|
-| Frame loop, pause and flow modes, input map per device, coyote / buffers / hold / cancel, click-to-walk, touch zoom and page life | `references/loop-input.md` |
+| Frame loop, pause and flow modes, input map per device, coyote / buffers / hold / cancel, click-to-walk, touch zoom and page life, a game inside a scrolling page (pick, drag, snap) | `references/loop-input.md` |
 | Event bus, save game, invariants, progression, collectibles placement, scripted runs, attract mode, room transitions and checkpoints, fair randomness | `references/systems.md` |
 | Character controller, sliding, walk field for decks and stairs, wall vs pole, collision data | `references/movement-collision.md` |
 | Ambient creature archetypes, spawning, enemy turn-taking, targeting, gap closing, difficulty, noticing the player, 2D telegraphs | `references/creatures-ai.md` |
-| Pickups, activation curve, momentum rewards, map page, grapple / lock-on picking, 2D hit feedback, first-sighting tips, visible interactive spots, accessibility settings | `references/feedback.md` |
+| Pickups, activation curve, momentum rewards, map page, grapple / lock-on picking, 2D hit feedback, first-sighting tips, visible interactive spots, accessibility settings, games for young children | `references/feedback.md` |
 | Hit pipeline, stat buckets, level curves, monster and difficulty scaling, loot rarity and affixes, skill trees and refunds, build compiler and item comparison, errands, death and night stakes, hero saves | `references/rpg-systems.md` |
 
 ## Common traps
@@ -114,7 +114,8 @@ Parts are adapted from papertrails (MIT, © 2026 Shikhar; see `THIRD_PARTY_NOTIC
 - **Saving under screenshots** overwrites the player's progress and makes shots depend on the last session.
 - **`Math.random` in spawns** → streamed cells change on revisit. Hash the cell.
 - **Collision from a separate, hand-made mesh** drifts from what is drawn. Emit it from the same build step.
-- **Touch scrolls or zooms the page** → `touch-action: none` on the canvas; one active pointer.
+- **Touch scrolls or zooms the page** → a full-screen game: `touch-action: none` on the canvas, one active pointer; a
+  game inside a page that must still scroll: only the playable pieces take the touch (`references/loop-input.md` §8).
 - **Pointer lock lost without pausing** → the camera spins on the next mouse move.
 - **Everything bold in a calm piece**: one-off events may be bold; anything seen for minutes stays quiet
   (`scenewright-animation` `references/game-feel.md`).

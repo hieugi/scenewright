@@ -2,8 +2,8 @@
 
 One scene, many frames: a 16:9 film, a 9:16 Reel, a square or 4:5 post, a 4K master, an ultrawide still, a phone page.
 What changes per shape, the standard sizes, where vertical platforms cover the frame, what scales with resolution and an
-encode every platform accepts. Frame-exact capture itself (fixed time step, offline audio): `scenewright-procedural`
-`references/animation-video.md` §4.
+encode every platform accepts, and how a film page is cut and recorded (§6a, `scripts/record.mjs`). Frame-exact capture
+inside a page (WebCodecs, fixed time step): `scenewright-procedural` `references/animation-video.md` §4.
 
 Read this when: the brief names a platform, screen or size (Reels, TikTok, Shorts, YouTube, a poster, 4K, "for mobile"),
 or any frame that is not 16:9; before capturing deliverables; before exporting a video.
@@ -16,7 +16,7 @@ Contents
 3. Composition by shape
 4. Standard sizes and vertical safe areas
 5. What scales with resolution
-6. Video encode
+6. Video encode (6a. Films: storyboard, transitions, recording)
 7. Interactive pages on phones
 8. Checks
 
@@ -50,6 +50,18 @@ largest frame of that shape in the window), else the window.
 - **Narrow frames swing toward the subject** (the hero or landmark), so a subject on the right third of 16:9 does not
   fall off a 9:16 frame.
 - **Things that scale with pixels scale with the short side** (§5).
+- **Lay out by aspect ratio, never by pixels.** Every block on the frame (a title card, a caption zone, the clear box
+  around the subject) is a fraction of the frame's width or height, recomputed on every resize and every capture size;
+  never a CSS px height measured once. Keep a margin on every "stays on screen" quantity (≥ 10 % of its limit), not an
+  exact fit. *Why:* in a film page two checks passed at 960×540 and failed at 1920×1080: a title block kept its height
+  in CSS px from the first layout while the checks re-laid the page out at another size, and a word in the tall frame
+  had zero margin at its edge.
+- **Nothing pops at the frame edges at wide aspects.** Whatever is in frame at a cut or a rest point either enters
+  from outside the frame or is there from the start; nothing appears or vanishes while visible. Place the world for the
+  widest supported frame (21:9, even 32:9), not for 16:9. *Why:* a 21:9 frame shows sides that 16:9 never showed, so
+  props parked "off screen" at 16:9 blink in and out there; on an ultrawide monitor planets vanished as they left the
+  16:9 composition. Check by projecting each object's bounds per frame at 4:3, 16:9, 21:9, 32:9 and 9:16: count the
+  frames where an object's visible area jumps from 0 or to 0 away from the frame edge.
 
 ## 3. Composition by shape
 
@@ -76,7 +88,9 @@ knows the names in bold.
 On a 1080×1920 frame the platforms cover: top ≈ 288 px (15 %), bottom ≈ 672 px (35 %), left ≈ 120 px, right ≈ 192 px
 (button column). **The box every platform leaves clear: x 120–888, y 288–1248.** Keep the subject, the landmark and any
 burned-in text inside it. Feed crops of a 9:16 frame (centred): 4:5 keeps y 285–1635, 1:1 y 420–1500. A `?safe=1` overlay
-that draws the box is a preview aid, never in a deliverable.
+that draws the box is a preview aid, never in a deliverable. **The box is for social video only**: on a web page in a
+portrait phone nothing covers the frame, so captions sit at the bottom (above `env(safe-area-inset-bottom)`) and an
+end card is centred. *Why:* a promo page that used the platform box put its captions and tagline mid-screen on phones.
 
 Frame rates: 30 or 60 for web and social, 24 for a film look, 25/50 in PAL regions.
 
@@ -102,7 +116,34 @@ ffmpeg -i out.mp4 -i sound.wav -c:v copy -c:a aac -ar 48000 -b:a 192k -shortest 
 
 - Loudness about **−16 LUFS** integrated for the web, true peak ≤ −1 dBTP (`scenewright-audio` (`references/synthesis.md`)).
 - CRF 18 is visually clean; for a bitrate target: 1080p ≈ 8 Mbps (12 at 60 fps), 2160p ≈ 35–45 Mbps.
+- **The first frame is complete**: every platform shows it as the preview before play, so no fade-in from black or
+  from a blank; the shot is already lit and composed at `t = 0`. Fade out at the end if wanted (~0.4 s, picture and
+  sound together), and ramp the sound in over 20 ms so the first sample does not click.
 - Reels and Shorts loop: let the last frame lead back to the first.
+
+### 6a. Films: storyboard, transitions, recording
+
+A promo or an intro is one page that plays a film: shots on one clock, transitions between them, captions in the DOM.
+- **Storyboard first, in the brief**: per shot its start, length, camera move, the one thing the viewer must read, the
+  caption and its time on screen, the transition out and its length. Keep it in the page too as `window.__film`
+  (`conventions.md` §3), so captures and gates read the same cut times as the film.
+- **Captions**: DOM text over the canvas, animated with CSS on the same `t` (`frames.mjs` and `record.mjs` set the
+  CSS to the frame's time). A caption stays at least 1.5 s plus 0.3 s per word, and leaves before a transition starts.
+- **Transitions** between shots: `scenewright-procedural` `recipes/scene-transition.md` (gl-transitions, every frame
+  through targets, checked with `glsl-check.mjs --transition`). Match the transition to the motion, one or two kinds
+  per film.
+- **Sound** follows the cuts: `__renderAudio` builds the same graph as the live page in an `OfflineAudioContext` and
+  schedules every event on video time (`scenewright-audio`; `animation-video.md` §5).
+- **Record**: `scripts/record.mjs page.html out.mp4 --size=hd --fps=60 [--fade-out=0.4] [--gpu]` draws each frame with
+  `__renderAt(t)`, sets the CSS, pipes the frames to ffmpeg with the settings above, adds the page's sound, and checks
+  the first frame (not black, not blank, not the start of a fade) and the loudness. One run per shape (`--size=reel`
+  with its own framing, §2). Software rendering takes about 0.5 s per 960×540 frame; record finals on a GPU.
+- **A film that is also a scroll page** plays one segment per gesture at 1x to the next rest point, the scroll bar
+  driven from `t`, never a free scrub: `scenewright-procedural` `recipes/scroll-segment-player.md`
+  (`templates/scroll-segments.js`). Mark the rest points in the storyboard and in `__film`.
+- **Gates for a film**: the frame at each cut's start and end equals the shot alone (`recipes/scene-transition.md`,
+  How to verify), no one-frame pop across each cut (`frames.mjs --dense` then `motion.mjs jumps`), every caption fully
+  on screen for its time, and the contact sheet (`sheet.mjs`) read as a story before delivery.
 
 ## 7. Interactive pages on phones
 
@@ -117,5 +158,9 @@ ffmpeg -i out.mp4 -i sound.wav -c:v copy -c:a aac -ar 48000 -b:a 192k -shortest 
       checks).
 - [ ] Tall frames: subject inside the safe box, lower third calm, no empty top; narrow frames: subject still in frame.
 - [ ] `measure.mjs` per format: it measures at the same short side, so numbers compare across shapes.
-- [ ] Video: plays from the first frame (`+faststart`), right frame rate, BT.709, loudness checked; a contact sheet at
-      1 frame per second (`sheet.mjs`) looked at before delivery.
+- [ ] Video: plays from the first frame (`+faststart`), first frame complete (no fade-in), right frame rate, BT.709,
+      loudness checked; a contact sheet at 1 frame per second (`sheet.mjs`) looked at before delivery.
+- [ ] Film: storyboard in the brief and in `window.__film`; every transition passes `glsl-check.mjs --transition`.
+- [ ] Layout checks pass at the **real target sizes**, not only the capture size: 1920×1080, 2560×1080 (21:9),
+      1080×1920 and a 390 px wide phone (390×844), plus any size the brief names (`verify.md` §1).
+- [ ] No pops at the edges at 4:3, 16:9, 21:9, 32:9 and 9:16 (§2).

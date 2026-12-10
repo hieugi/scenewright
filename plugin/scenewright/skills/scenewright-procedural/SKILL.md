@@ -5,7 +5,7 @@ license: MIT
 compatibility: Built and tested with Claude Code (Claude models); follows the Agent Skills format, so other clients can load it, untested there. Output runs in a modern browser (Canvas 2D, WebGL2, WebGPU, Web Audio). Templates are plain ES modules, tested with Node 20+; ffmpeg optional for video.
 metadata:
   suite: "scenewright"
-  version: "0.44.1"
+  version: "0.46.0"
 ---
 
 # scenewright-procedural: content generated in code, minimal assets
@@ -228,7 +228,7 @@ audio are outside this skill; their sources, licences and attribution belong to 
 | `references/gaps.md` | What neither source teaches: atmosphere, volumetric and cheap clouds, far terrain, sea from above, sense of speed |
 | `references/cities-fields.md` | Cities, fields and roads from above or walkable: flat paint vs real volume (§5) |
 | `references/wfc.md` | Endless tile worlds: chunked wave function collapse with seamless borders, planned rivers and roads, soft composition rules, tests |
-| `references/variants.md` | Variants and toggles on approved content: axes + `combine`, derived parameters, hidden things off, transitions, events as `f(t)`, overlays, toggles, checking many variants |
+| `references/variants.md` | Variants and toggles on approved content: axes + `combine`, derived parameters, hidden things off, transitions, events as `f(t)`, overlays, toggles, checking many variants; content picked at random per load (§14) |
 | `references/reveals-blending.md` | Streamed content rising in on approach, look blending between biomes and day/night, build-up and scan reveals (§11–13) |
 | `references/threejs.md` | Three.js: when to use, packaging, builder + merge, PBR bake, shader patches, instancing, skeletons, performance |
 | `references/characters.md` | Characters: 2D Canvas skeletons and cycles driven by distance walked, IK, sprite atlas, seeded generation, 3D parts and skinning, lifelike motion, flat cards in 3D, card puppets, crowds |
@@ -242,5 +242,7 @@ audio are outside this skill; their sources, licences and attribution belong to 
 | `templates/pixel-font.js` | Bitmap font and icons as strings, cached whole-scale drawing, clipped-corner plates, HUD scale; read with `recipes/pixel-font-hud.md`; tested |
 | `templates/worldgen.js` | Seeded overworld fields: terrain with a home floor, lattice roads, climate and softmax biomes, prop rows, sites per block, finds, place names, stamping; read with `worldgen.md`; tested |
 | `templates/oklab.js` | Oklab / OkLCh mixing for gradients, sky and palette ramps, gamut clamp, baked lookup row, GLSL version; read with `recipes/oklab-gradients.md`; tested |
+| `templates/gl-transition.js` | Scene transitions in the gl-transitions format for Three.js: parse parameters and credits, wrap the shader, a pass that tone-maps like a direct render; read with `recipes/scene-transition.md`; tested |
+| `templates/scroll-segments.js` | A film that is also a scroll page: rest points, a player that plays one segment per gesture at 1x and drives the scroll bar from `t`, wheel-burst grouping, swipes, keys, scroll map, DOM wiring; read with `recipes/scroll-segment-player.md`; tested |
 | `templates/sdf-props.glsl` | GPU property checks for SDF blocks (exact projection, signs, Lipschitz of a twist, smooth-union band) with negative controls; run with `scenewright-director` `scripts/glsl-check.mjs`; read with `raymarch-sdf.md` §11 |
 | `templates/dungeon.js` | `generateDungeon(seed, w, h)`: rooms, Prim corridors and loops, entrance, boss and hoard by BFS, caves; read with `recipes/dungeon-rooms.md`; tested |
